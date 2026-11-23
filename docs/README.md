@@ -34,6 +34,7 @@ A spec owns requirements and acceptance; a plan owns tasks, progress, verificati
 | Session glance widget | [spec](specs/2026-11-19-session-glance-widget.md) | [plan](plans/2026-11-19-session-glance-widget.md) | active |
 | Limit reset countdown | [spec](specs/2026-11-19-limit-reset-countdown.md) | the widget plan (its task GL-T13) | active |
 | App-wide redesign (macOS frame, v2) | [spec](specs/2026-11-20-spacevibe-redesign.md) | [build plan](plans/2026-11-21-spacevibe-redesign-build.md) | spec decided and plan approved 2026-11-21; nothing built, next RB-T0 |
+| Redesign fixes before the owner's eye pass (backlog BL4, BL1, BL3, BL2) | the [redesign spec](specs/2026-11-20-spacevibe-redesign.md) | [eye-readiness plan](plans/2026-11-23-redesign-eye-readiness.md) | built on branch `fix/redesign-eye-readiness` 2026-11-23; the owner's eye and keyboard pass open |
 | Design system of the redesign | [spec](specs/2026-11-21-spacevibe-design-system.md) | the redesign build plan (RB-S1, RB-S4) | decided 2026-11-21; nothing built |
 | Clean | [spec](specs/2026-11-18-clean.md), absorbed by the redesign spec | none | draft |
 | Tokens page | [product spec, "Tab: Tokens"](specs/2026-11-02-spacevibe.md#tab-tokens) | [plan](plans/2026-11-03-spacevibe-tokens.md) | active: not built |
