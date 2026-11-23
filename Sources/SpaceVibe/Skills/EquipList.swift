@@ -111,6 +111,9 @@ struct EquipList: View {
         let picked = list.picked
         if !picked.isEmpty {
             GroupHead("\(NumberWording.count(picked.count)) selected") {
+                // The way back from `Select N Suggested` and from any ticks: this head replaces the Never ran head while a
+                // row is ticked, so the pick's `Clear Selection` sits here.
+                ClearSelectionButton { state.clearSelection() }
                 Button("Add to…") { state.openSheet(.add, rows: picked.map(\.id)) }
                     .buttonStyle(PushButtonStyle(.control, size: .small))
                     .focusEffectDisabled()
@@ -120,12 +123,9 @@ struct EquipList: View {
             }
         } else if list.showsNeverRanHead {
             GroupHead("Never ran", count: list.neverRan.count, severity: list.neverRanSeverity) {
+                // Shown only while nothing is ticked (a tick turns the head into `N selected`), so it is always the pick.
                 if !list.suggested.isEmpty {
-                    if list.allSuggestedTicked {
-                        ClearSelectionButton { state.selectSuggested() }
-                    } else {
-                        SelectSuggestedButton(count: list.suggested.count) { state.selectSuggested() }
-                    }
+                    SelectSuggestedButton(count: list.suggested.count) { state.selectSuggested() }
                 }
             }
         }

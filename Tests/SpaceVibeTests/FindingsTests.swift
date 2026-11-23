@@ -108,6 +108,26 @@ struct FindingsTests {
         if case .balance(_, let missing, let sessions)? = found?.subject { #expect(missing == "codex" && sessions == 30) } else { Issue.record("no Balance subject") }
     }
 
+    @Test("a kept Balance finding never hides the next gap: the next most-used one is the finding, the kept one stays kept")
+    func balanceAfterKeep() {
+        let snapshot = D.snapshot(D.loadout([
+            D.item("big", cells: ["claude": D.sessions(30), "codex": .missing]),
+            D.item("small", cells: ["claude": D.sessions(3), "codex": .missing]),
+        ]))
+        var facts = FrameFacts()
+        facts.findings.pinned = ["claude", "codex"]
+        #expect(world(snapshot, facts: facts).findings.map(\.id) == ["bal:skill::big"])
+        facts.findings.kept = ["bal:skill::big"]
+        let next = world(snapshot, facts: facts)
+        #expect(next.findings.map(\.id) == ["bal:skill::small"], "the gap after the kept one")
+        #expect(next.keptFindings.map(\.id) == ["bal:skill::big"])
+        // Every gap kept: Inbox reaches zero (RD26), and each one is still listed under kept.
+        facts.findings.kept = ["bal:skill::big", "bal:skill::small"]
+        let none = world(snapshot, facts: facts)
+        #expect(none.findings.isEmpty && Set(none.keptFindings.map(\.id)) == ["bal:skill::big", "bal:skill::small"])
+        #expect(none.figure(for: .inbox, loading: [], failed: []) == .count(0, tone: nil))
+    }
+
     // MARK: Keep (RD-A9)
 
     @Test("a kept finding leaves the count and the groups, sits in kept, and comes back when no longer kept")

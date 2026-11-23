@@ -86,6 +86,14 @@ struct HooksList: View {
             RowGroup {
                 HooksTableHeader(list: list, foldsStatus: foldsStatus) { state.toggleAll(list.tickable) }
             } content: {
+                if let noMatch = list.noMatch {
+                    // The same quiet line the Skills table draws when its filters leave nothing.
+                    Text(noMatch)
+                        .typeRole(.quiet)
+                        .foregroundStyle(ColorRole.ink3)
+                        .frame(maxWidth: .infinity, minHeight: SizeRole.tableRow, alignment: .leading)
+                        .padding(.horizontal, SpaceRole.step12)
+                }
                 ForEach(list.stripedStages) { stage in
                     Text(verbatim: stage.stage)
                         .typeRole(.quietMedium)

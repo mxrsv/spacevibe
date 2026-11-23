@@ -70,6 +70,15 @@ struct EquipListModelTests {
         #expect(codex.visible.allSatisfy { $0.row.presence("codex") == .on })
         #expect(!codex.visible.contains { $0.name == "review-pr" })
         #expect(codex.noMatch == "No Skill is loaded by Codex.")
+        // `Never ran` over rows that all ran or cannot be judged: never "No Skill is loaded", which would be false.
+        let ran = Self.model(view: EquipViewState(filter: .neverRan)).all.filter { $0.row.status == .ran }
+        var none = Self.model(view: EquipViewState(filter: .neverRan))
+        none.inScope = ran
+        #expect(!ran.isEmpty && none.noMatch == "Every Skill loaded by these CLIs ran.")
+        none.inScope = none.all
+        #expect(none.noMatch == "Every Skill loaded by these CLIs ran or is Unmeasurable.")
+        none.inScope = []
+        #expect(none.noMatch == "No Skill is loaded by these CLIs.")
         let ticked = EquipViewState(ticked: ["skill::pdf-extract"])
         #expect(ticked.filtering(.neverRan).ticked.isEmpty && ticked.scoping("codex").ticked.isEmpty)
     }

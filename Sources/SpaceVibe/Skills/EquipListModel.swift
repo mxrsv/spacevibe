@@ -89,6 +89,8 @@ struct EquipListModel: Sendable {
     let roots: [String: String]
     /// The toolbar's search (⌘F): `visible` and `suggested` keep only the rows it matches; the hero counts every row.
     var query = FrameSearchQuery("")
+    /// The rows the CLI pick leaves, before `All / Never ran` and the search: what the empty table's sentence is about.
+    var inScope: [EquipListRow] = []
 
     static let scanningTitle = "Counting sessions in your logs…"
     static let loadingTitle = "Reading your CLI folders…"
@@ -105,7 +107,6 @@ struct EquipListModel: Sendable {
     /// The ticked rows shown that SpaceVibe may write: what `Remove N…`, `Add to…` and `Remove from…` act on.
     var picked: [EquipListRow] { visible.filter { view.ticked.contains($0.id) && $0.isTickable } }
     var tickable: [String] { visible.filter(\.isTickable).map(\.id) }
-    var allSuggestedTicked: Bool { !suggested.isEmpty && suggested.allSatisfy(view.ticked.contains) }
 
     func row(_ id: String?) -> EquipListRow? { id.flatMap { id in all.first { $0.id == id } } }
 
@@ -138,10 +139,14 @@ struct EquipListModel: Sendable {
     /// The search hides every row the filters would show: the page says "No skills match" with Clear Search.
     var isSearchMiss: Bool { phase == .normal && !query.isEmpty && visible.isEmpty }
 
-    /// The table's line when the filters leave nothing (the mock's wording).
+    /// The table's line when the filters leave nothing. The CLI pick leaves no row: the mock's "No Skill is loaded by Codex."
+    /// It leaves rows and `Never ran` hides them all: that sentence would be false, so it says what is true of them, every
+    /// one ran, or ran or cannot be measured (one word for what SpaceVibe cannot know, D65).
     var noMatch: String {
         let who = view.cli.flatMap { id in clis.first { $0.id == id }?.name } ?? "these CLIs"
-        return "No \(kind.noun) is loaded by \(who)."
+        guard view.filter == .neverRan, !inScope.isEmpty else { return "No \(kind.noun) is loaded by \(who)." }
+        let allRan = inScope.allSatisfy { $0.row.status == .ran }
+        return "Every \(kind.noun) loaded by \(who) ran\(allRan ? "" : " or is Unmeasurable")."
     }
 
     var emptyTitle: String { "No \(kind.plural) installed" }
@@ -202,7 +207,7 @@ struct EquipListModel: Sendable {
         }
         return EquipListModel(kind: kind, phase: phase, isScanning: scanning, figure: figure, view: view, clis: clis, all: all,
                               visible: visible, suggested: suggested, unreadable: unreadable, roots: snapshot.loadout?.roots ?? [:],
-                              query: query)
+                              query: query, inScope: inScope)
     }
 
     /// The quiet line under the name (the mock's `.nm i`): the project, the D63 "added …" note on a Never ran row once the scan

@@ -69,18 +69,32 @@ struct ActivityPageContext {
     }
 
     /// The row actions of a session (RD-R16: one list for the selected row's buttons, the context menu, the accessibility
-    /// actions and the Item menu). Stop… asks first; S is its key (RD39).
+    /// actions and the Item menu). A live session leads with Show Terminal (RD36), whose button is the inspector's, so the
+    /// row draws none for it (`isMenuOnly`): with it a waiting session's menu holds more than the destructive Stop…, and
+    /// ⇧⌘T brings its terminal forward as on Inbox. The host app is looked up on the press, never per row per render; with
+    /// none the press says "Terminal app not found". Stop… asks first; S is its key (RD39).
     @MainActor
-    func actions(for row: ActivitySessionRow) -> [FrameRowAction] {
+    func actions(for row: ActivitySessionRow, toasts: ToastCenter) -> [FrameRowAction] {
         let pending = model.writes.isPending(ActivityPageState.stopControl(row)) || model.writes.isPending(ActivityPageState.stopManyControl)
-        return [FrameRowAction(id: "stop", title: "Stop…", shortcut: FrameShortcut("s", modifiers: []), isDestructive: true,
-                               isEnabled: row.canStop && !pending) { state.requestStop([row]) }]
+        var list: [FrameRowAction] = []
+        if row.isLive {
+            list.append(FrameRowAction(id: "showTerminal", title: "Show Terminal", shortcut: .showTerminal, isMenuOnly: true) {
+                state.showTerminal(row, toasts: toasts)
+            })
+        }
+        list.append(FrameRowAction(id: "stop", title: "Stop…", shortcut: FrameShortcut("s", modifiers: []), isDestructive: true,
+                                   isEnabled: row.canStop && !pending) { state.requestStop([row]) })
+        return list
     }
 
+    /// A failure's row actions: Copy Command on the selected row, and Dismiss, whose button is the inspector's (`isMenuOnly`:
+    /// a context-menu item, an accessibility action and ⇧⌘D in the Item menu, RD-R16 Keyboard).
     @MainActor
     func actions(for row: ActivityFailureRow, toasts: ToastCenter) -> [FrameRowAction] {
         [FrameRowAction(id: "copyCommand", title: "Copy Command", shortcut: .copyCommand) {
             state.copyCommand(row, toasts: toasts)
+        }, FrameRowAction(id: "dismiss", title: "Dismiss", shortcut: .dismiss, isMenuOnly: true) {
+            state.dismiss(row, toasts: toasts, router: model.router)
         }]
     }
 }
@@ -141,7 +155,7 @@ private struct ActivityOverlayActions: View {
     var body: some View {
         let data = context.data()
         if let row = data.selectedSession {
-            FrameRowActionButtons(actions: context.actions(for: row))
+            FrameRowActionButtons(actions: context.actions(for: row, toasts: toasts))
         } else if let row = data.selectedFailure {
             FrameRowActionButtons(actions: context.actions(for: row, toasts: toasts))
         }

@@ -50,12 +50,15 @@ enum CLIMenuEntries {
     // MARK: Project picker (Rules › Project)
 
     struct Project: Hashable, Sendable {
+        /// The project's folder, whole: what a pick names. Two projects can show the same name (the same folder name under
+        /// the same parent name), never the same folder.
+        let id: String
         let name: String
         let path: String
     }
 
-    /// One line per project: its name, its path in mono (both cut in the middle), the chosen one checked.
+    /// One line per project: its name, its path in mono (both cut in the middle), the chosen one (by `id`) checked.
     static func projects(_ projects: [Project], chosen: String?) -> [MenuPanelEntry] {
-        projects.map { MenuPanelEntry(id: $0.name, title: $0.name, note: $0.path, noteIsPath: true, isChosen: $0.name == chosen) }
+        projects.map { MenuPanelEntry(id: $0.id, title: $0.name, note: $0.path, noteIsPath: true, isChosen: $0.id == chosen) }
     }
 }

@@ -163,7 +163,7 @@ struct ActivitySessionRow: Identifiable, Equatable, Sendable {
     }
 
     /// The Current tool section: the call on two lines, or why there is none.
-    var toolBlock: String? { session.currentTool.map { "\($0.name)\n\($0.target)" } }
+    var toolBlock: String? { session.currentTool.map { $0.target.isEmpty ? $0.name : "\($0.name)\n\($0.target)" } }
     var noToolNote: String {
         session.state == .unmeasurable ? "Unmeasurable: this CLI logs nothing while a tool runs." : "None running."
     }

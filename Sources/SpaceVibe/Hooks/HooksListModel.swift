@@ -136,6 +136,19 @@ struct HooksListModel: Sendable {
     let query: FrameSearchQuery
 
     var visible: [HooksListRow] { stages.flatMap(\.rows) }
+    /// The table's line when the strip's event and the CLI pick leave no row (a node with no Hook pressed, or a CLI with no
+    /// Hook on the chosen event): what is true of that pick, so the table is never a head row over nothing. Nil while rows
+    /// show, while the search hides them (that is "No hooks match") and outside the table.
+    var noMatch: String? {
+        guard phase == .normal, visible.isEmpty, query.isEmpty else { return nil }
+        let cli = view.cli.flatMap { id in clis.first { $0.id == id }?.name }
+        switch (view.event, cli) {
+        case (let event?, let cli?): return "No \(cli) Hook fires on \(event)."
+        case (let event?, nil): return "No Hook fires on \(event)."
+        case (nil, let cli?): return "\(cli) has no Hooks."
+        case (nil, nil): return nil
+        }
+    }
     /// The search hides every row the filters would show: "No hooks match" with Clear Search.
     var isSearchMiss: Bool { phase == .normal && !query.isEmpty && visible.isEmpty }
     var deadOrNeverRan: [HooksListRow] { all.filter(\.isDeadOrNeverRan) }
@@ -255,8 +268,11 @@ struct HooksListModel: Sendable {
         let withHooks = Set(all.map(\.stage))
         // No strip on the empty page (the mock's `band`), nor while no Hook could be read yet: its nodes would all read 0.
         let counted = world.snapshot.loadout != nil && !failed.contains(.loadout) && !loading.contains(.loadout)
+        // The events drawn are those of every Hook, so the strip keeps its shape under the CLI pick (FE-L1); each node counts
+        // the Hooks of the CLI picked, the rows a press on it then shows (FE-D3: the number on a node is the number of rows).
+        let scope = world.shownScope(view.cli)
         nodes = phase == .empty || !counted ? [] : HooksLifecycle.strip(order: order, stagesWithHooks: withHooks).map { event in
-            let here = all.filter { $0.stage == event }
+            let here = all.filter { row in row.stage == event && (scope.map { row.cli == $0 } ?? true) }
             let mark: LifecycleNode.Mark = here.isEmpty ? .empty
                 : here.contains { $0.status == .dead } ? .critical
                 : here.contains { ($0.errorsLastWeek ?? 0) > 0 } ? .attention : .plain
@@ -313,9 +329,11 @@ struct HooksListModel: Sendable {
         return .unmeasurable
     }
 
-    /// The mock's Status cell, in its order: failing in 7 days, dead, no run log, never ran, older errors, average time.
+    /// The Status cell: dead, failing in 7 days, no run log, never ran, older errors, average time. Dead comes first: a
+    /// missing script is why its runs fail, and the row's group head and strip node are already critical for it. (The mock
+    /// puts the 7-day errors first, which reads a dead Hook as only failing.)
     static func statusLine(_ row: FrameRow, errorsLastWeek: Int?, now: Date) -> HooksStatusLine {
-        if let errors = errorsLastWeek, errors > 0 {
+        if row.status != .dead, let errors = errorsLastWeek, errors > 0 {
             return HooksStatusLine(tone: .attention, text: "\(NumberWording.plural(errors, "error")) · 7 days")
         }
         switch row.status {
