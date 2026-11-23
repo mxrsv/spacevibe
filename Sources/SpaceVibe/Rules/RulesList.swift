@@ -22,6 +22,12 @@ struct RulesList: View {
         .frameListKeys(rows: list.rows.map(\.id), router: model.router, chrome: chrome)
         // RD44: the first rule is selected on opening and whenever the scope, the file or the search hides the selected one.
         .frameFirstRowSelection(page: .rules, rows: list.rows.map(\.id), router: model.router)
+        // Space ticks the selected rule, as on Inbox and Clean.
+        .onKeyPress(.space) {
+            guard let id = list.spaceTicks(model.router.route.selection) else { return .ignored }
+            state.toggle(id)
+            return .handled
+        }
         // The capability preview and a sheet the route hid never come back on the next visit.
         .onDisappear { state.pageLeft() }
     }

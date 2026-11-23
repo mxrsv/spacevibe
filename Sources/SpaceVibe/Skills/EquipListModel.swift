@@ -110,6 +110,11 @@ struct EquipListModel: Sendable {
 
     func row(_ id: String?) -> EquipListRow? { id.flatMap { id in all.first { $0.id == id } } }
 
+    /// The row Space ticks: the selected one while it is shown and can be ticked, as its checkbox would.
+    func spaceTicks(_ selection: String?) -> String? {
+        visible.first { $0.id == selection && $0.isTickable }?.id
+    }
+
     /// The hero (RD-R2): `N never ran`, `· N Unmeasurable` when some rows cannot be judged; `…` while scanning.
     var heroFigure: PageHero.Figure {
         switch figure {

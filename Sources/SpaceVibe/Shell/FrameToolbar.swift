@@ -55,7 +55,9 @@ struct FrameToolbar: View {
             if let controls = content.toolbarControls { controls }
             FrameToolbarTrailingGroup(searchItems: content.searchItems, search: search, searchFolds: searchFolds,
                                       hasInspector: content.inspector != nil, isInspectorShown: isInspectorShown,
-                                      pageTitle: page.title, primary: content.primary) { chrome.toggleInspector() }
+                                      pageTitle: page.title, primary: content.primary, leaveSearch: { chrome.focusList() }) {
+                chrome.toggleInspector()
+            }
         }
         .padding(.leading, leading)
         .padding(.trailing, FrameRole.toolbarTrailingInset)
@@ -89,13 +91,16 @@ struct FrameToolbarTrailingGroup: View {
     let isInspectorShown: Bool
     let pageTitle: String
     let primary: AnyView?
+    /// Esc on the empty search field: the frame gives the keyboard to the page's list.
+    var leaveSearch: () -> Void = {}
     let toggleInspector: () -> Void
 
     var body: some View {
         HStack(spacing: SpaceRole.step8) {
             if let searchItems, let search {
                 @Bindable var search = search
-                SearchField(text: $search.text, label: "Search \(searchItems)", folded: searchFolds, focusRequest: search.focusRequest)
+                SearchField(text: $search.text, label: "Search \(searchItems)", folded: searchFolds, focusRequest: search.focusRequest,
+                            onLeave: leaveSearch)
             } else {
                 Color.clear
                     .frame(width: searchFolds ? SizeRole.controlRegular : BlockRole.searchFieldWidth, height: SizeRole.controlRegular)

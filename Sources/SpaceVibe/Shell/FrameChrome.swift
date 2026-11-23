@@ -130,6 +130,9 @@ final class FrameChrome {
     /// Hide Sidebar (RD47): the toolbar's first button and ⌃⌘S fold the sidebar away and bring it back. The window keeps the
     /// choice across launches (`AppFrame` stores it per window with `@SceneStorage`).
     var isSidebarHidden = false
+    /// Bumped whenever the page's list should take the keyboard focus (`focusList()`); the list reads it through
+    /// `frameListKeys`.
+    private(set) var listFocusRequest = 0
     /// The page the frame shows, set when the route's page changes (`pageChanged(to:)`).
     private(set) var shownPage: FramePage?
     /// The page the overlay inspector was opened on: another page never draws it, not even in the first render after the
@@ -199,6 +202,10 @@ final class FrameChrome {
     /// A row click: the selection moved by pointer, so no row shows the focus bar.
     func pointerSelected() { keyboardRow = nil }
 
+    /// Gives the page's list the keyboard focus: the frame calls it when a page opens and when a dialog, the overlay
+    /// inspector or the search field gives the focus back, so ↑↓, j/k and Space act on the list without a click first.
+    func focusList() { listFocusRequest += 1 }
+
     /// Esc: closes the overlay inspector and the page help. False when nothing was open, so the key goes on.
     @discardableResult
     func closeOverlays() -> Bool {
@@ -234,7 +241,8 @@ extension View {
     /// than the router's (Skills and Subagents collapse the description), the same one its clicks use.
     func frameListKeys(rows: [String], router: FrameRouter, chrome: FrameChrome, select: ((String?) -> Void)? = nil) -> some View {
         listKeyboardSelection(ids: rows, selection: FrameListKeys.selection(router: router, select: select),
-                              keyboardRow: Binding(get: { chrome.keyboardRow }, set: { chrome.keyboardRow = $0 }))
+                              keyboardRow: Binding(get: { chrome.keyboardRow }, set: { chrome.keyboardRow = $0 }),
+                              focusRequest: chrome.listFocusRequest, revealRequest: router.revision)
     }
 
     /// RD44 on a page's list: `rows` are the ids it shows, in order (the same list `frameListKeys` takes). When the page

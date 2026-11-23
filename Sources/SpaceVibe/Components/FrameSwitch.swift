@@ -8,8 +8,9 @@ import SwiftUI
 /// a disabled Off switch still shows its knob. Keyboard focus is the RD29 bar at the switch's own edge, for its own focus
 /// only (`FocusBarRule`), never a ring (D57); the button takes focus as every macOS button does, under keyboard navigation.
 ///
-/// The whole switch is the hit area; the row beside it carries the visible name, and `label` is what VoiceOver reads with
-/// the switch's state.
+/// The switch sits in a 28 pt hit cell (DS-R5: a toggle sits in a 28 hit cell, no target under 24): the 20 pt track is drawn
+/// as before, centred, and the cell around it takes the click too. The row beside it carries the visible name, and `label`
+/// is what VoiceOver reads with the switch's state.
 struct FrameSwitch: View {
     static let trackWidth = BlockRole.switchTrackWidth
     static let trackHeight = BlockRole.switchTrackHeight
@@ -42,13 +43,15 @@ struct FrameSwitch: View {
                         .padding(SpaceRole.step2)
                 }
                 .animation(reduceMotion ? nil : .easeOut(duration: MotionRole.switchKnobDuration), value: isOn)
-                .contentShape(Capsule())
                 .opacity(isEnabled ? 1 : OpacityRole.disabled)
+                // The bar stays on the track, at its own edge, not on the cell around it.
+                .focusBar(FocusBarRule.isShown(ownFocus: isFocused), edge: .capsule)
+                .frame(height: SizeRole.hitCell)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .focused($isFocused)
         .focusEffectDisabled()
-        .focusBar(FocusBarRule.isShown(ownFocus: isFocused), edge: .capsule)
         .pointerCursor()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)

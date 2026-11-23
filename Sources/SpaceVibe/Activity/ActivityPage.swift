@@ -183,6 +183,12 @@ private struct ActivityPageBody: View {
                 .frame(maxWidth: .infinity, alignment: .topLeading)
             }
             .frameListKeys(rows: data.visibleIDs, router: context.model.router, chrome: chrome)
+            // Space ticks the selected session, as on Inbox and Clean; Failures has no checkboxes (RD40).
+            .onKeyPress(.space) {
+                guard let id = data.spaceTicks(context.model.router.route.selection) else { return .ignored }
+                context.state.toggleTick(id)
+                return .handled
+            }
             // RD44: the first shown row is selected on opening and whenever the tab, the CLI menu or the search hides the
             // selected one (`FrameRouter.keepSelection`, the rule `frameFirstRowSelection` applies). Only once a reading is
             // shown: before the first report the session the glance widget opened (`FrameRoute.session`) must survive. A shot

@@ -62,6 +62,17 @@ struct EquipListModelTests {
         #expect(list.row("skill:~/work/payments-web:checkout-flows")?.subline?.hasPrefix("Project · payments-web · added 30 days ago") == true)
     }
 
+    @Test("Space ticks the selected row while it is shown and can be ticked; never a read-only row or one the filter hides")
+    func spaceTicks() {
+        let list = Self.model()
+        #expect(list.spaceTicks("skill::pdf-extract") == "skill::pdf-extract")
+        #expect(list.spaceTicks("skill::brand-voice") == nil, "a plugin row has no checkbox to tick")
+        #expect(list.spaceTicks(nil) == nil && list.spaceTicks("skill::gone") == nil)
+        let ran = try? #require(list.all.first { !$0.isNeverRan && $0.isTickable })
+        let never = Self.model(view: EquipViewState(filter: .neverRan))
+        #expect(ran != nil && never.spaceTicks(ran?.id) == nil, "a row the filter hides is never ticked")
+    }
+
     @Test("Never ran and a CLI pick filter the rows; a new filter clears the ticks")
     func filters() {
         let never = Self.model(view: EquipViewState(filter: .neverRan))

@@ -28,6 +28,12 @@ struct EquipList: View {
         // RD44: the first shown row is selected on opening and whenever the filter, the CLI menu or the search hides the
         // selected one.
         .frameFirstRowSelection(page: list.kind.page, rows: list.visible.map(\.id), router: state.router ?? FrameRouter()) { state.select($0) }
+        // Space ticks the selected row, as on Inbox and Clean.
+        .onKeyPress(.space) {
+            guard let id = list.spaceTicks(state.router?.route.selection) else { return .ignored }
+            state.toggle(id)
+            return .handled
+        }
         .onDisappear { state.closeOverlays() }
     }
 

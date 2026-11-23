@@ -176,6 +176,8 @@ private struct FrameWindow: View {
         .onAppear {
             // A shot draws the state it was given; the app takes the window's stored one.
             if !isShotRendering, chrome.isSidebarHidden != storedSidebarHidden { chrome.isSidebarHidden = storedSidebarHidden }
+            // The window opens with its list holding the keyboard.
+            chrome.focusList()
         }
         .onChange(of: chrome.isSidebarHidden) { _, hidden in if !isShotRendering { storedSidebarHidden = hidden } }
         .onChange(of: parts.inspector != nil, initial: true) { _, has in chrome.pageHasInspector = has }
@@ -184,14 +186,26 @@ private struct FrameWindow: View {
             chrome.isDialogOpen = new != nil
             if new != nil, old == nil { focusBeforeDialog = focus }
             if new != nil { focus = .dialog }
-            if new == nil, old != nil { focus = FrameFocusTarget.returning(to: focusBeforeDialog) }
+            if new == nil, old != nil {
+                let target = FrameFocusTarget.returning(to: focusBeforeDialog)
+                focus = target
+                // Back to the page: its list takes the keys, not the wrapper around it.
+                if target == .content { chrome.focusList() }
+            }
         }
         // The search is cleared by the router itself, before the new page's first-row rule runs (`FrameRouter.open`).
-        .onChange(of: page) { chrome.pageChanged(to: page) }
+        .onChange(of: page) {
+            chrome.pageChanged(to: page)
+            // The list of the page before is gone and took the focus with it: the new page's list takes the keys.
+            chrome.focusList()
+        }
         .onChange(of: presentation) { old, new in
             let opened = new == .overlay, closed = old == .overlay && !opened
             if opened { focus = .inspector }
-            if closed { focus = .content }
+            if closed {
+                focus = .content
+                chrome.focusList()
+            }
         }
         // Esc closes the dialog first, then every overlay the frame holds; popovers and menus close themselves on Esc.
         .onExitCommand {

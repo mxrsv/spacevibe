@@ -121,6 +121,16 @@ struct HooksListModelTests {
         #expect(Self.model(claudeOnly, view: HooksViewState(cli: "codex")).noMatch == "Codex has no Hooks.")
     }
 
+    @Test("Space ticks the selected Hook while it is shown and the page may write it; never a Codex or project Hook")
+    func spaceTicks() {
+        let list = Self.model()
+        #expect(list.spaceTicks("hook::lint@claude") == "hook::lint@claude")
+        #expect(list.spaceTicks("hook::cx-guard@codex") == nil, "SpaceVibe writes Hooks only into Claude Code")
+        #expect(list.spaceTicks(nil) == nil)
+        let stop = Self.model(view: HooksViewState(event: "Stop"))
+        #expect(stop.spaceTicks("hook::lint@claude") == nil, "a row the strip hides is never ticked")
+    }
+
     @Test("a dead Hook reads Script missing even with errors in the last 7 days: the missing script is why it fails")
     func deadBeforeFailing() {
         let hooks = [Self.hook("gone", dead: true, cells: ["claude": Self.runs(12, errors: 5, week: [1, 1, 1, 0, 0, 1, 1]), "codex": .missing])]

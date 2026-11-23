@@ -106,6 +106,17 @@ struct AppFrameTests {
         #expect(chrome.keyboardRow == nil && router.route.selection == "a")
     }
 
+    @Test("the frame hands the keyboard to the page's list by a request the list reads: each call is a new request")
+    func listFocusRequest() {
+        let chrome = FrameChrome()
+        let before = chrome.listFocusRequest
+        chrome.focusList()
+        chrome.focusList()
+        #expect(chrome.listFocusRequest == before + 2, "two requests are two changes, so the list takes the focus each time")
+        chrome.pageChanged(to: .hooks)
+        #expect(chrome.listFocusRequest == before + 2, "the chrome's own state change asks nothing; the frame asks")
+    }
+
     // MARK: Toasts (AR4, RD-R16, RD-R17)
 
     @Test("the frame draws a write's toast with its action, a refusal as the refused toast that stays until dismissed")

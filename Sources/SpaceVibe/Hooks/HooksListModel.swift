@@ -214,6 +214,11 @@ struct HooksListModel: Sendable {
 
     func row(_ id: String?) -> HooksListRow? { id.flatMap { id in all.first { $0.id == id } } }
 
+    /// The row Space ticks: the selected one while it is shown and the page may write it, as its checkbox would.
+    func spaceTicks(_ selection: String?) -> String? {
+        visible.first { $0.id == selection && $0.isWritable }?.id
+    }
+
     /// The CLI that holds a row, for its logo and sentences; nil for a CLI the registry no longer lists.
     func holder(of row: HooksListRow) -> CoreRegistryCLI? { registry.first { $0.id == row.cli } }
 

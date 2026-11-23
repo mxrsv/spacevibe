@@ -249,6 +249,17 @@ struct ActivityPageTests {
         #expect(state.dismissed == [row.item.dismissKey])
     }
 
+    @Test("Space ticks the selected session while it can be stopped; never an ended one, and nothing on Failures")
+    func spaceTicks() {
+        let base = input([session("a", state: .running), session("e", state: .ended)])
+        let data = ActivityPageData(base)
+        #expect(data.spaceTicks("claude:a") == "claude:a")
+        #expect(data.spaceTicks("claude:e") == nil && data.spaceTicks(nil) == nil)
+        var failures = base
+        failures.tab = .failures
+        #expect(ActivityPageData(failures).spaceTicks("claude:a") == nil)
+    }
+
     @Test("the Current tool block is the call on two lines, and one line when the tool has no target")
     func toolBlockWithoutTarget() {
         let bare = ActivitySessionRow(session("t", state: .running, tool: CoreActivityTool(name: "TodoWrite", target: "")), cliName: "Claude Code", elapsedMs: 0)

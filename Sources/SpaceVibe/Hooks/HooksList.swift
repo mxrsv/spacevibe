@@ -30,6 +30,12 @@ struct HooksList: View {
         // RD44: the first shown row is selected on opening and whenever the strip, the CLI menu or the search hides the
         // selected one.
         .frameFirstRowSelection(page: .hooks, rows: list.visible.map(\.id), router: model.router)
+        // Space ticks the selected row, as on Inbox and Clean.
+        .onKeyPress(.space) {
+            guard let id = list.spaceTicks(model.router.route.selection) else { return .ignored }
+            state.toggle(id)
+            return .handled
+        }
     }
 
     @ViewBuilder
