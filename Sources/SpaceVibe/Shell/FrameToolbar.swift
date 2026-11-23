@@ -113,7 +113,7 @@ struct FrameToolbarTrailingGroup: View {
     private var inspectorButton: some View {
         let shown = hasInspector && isInspectorShown
         let label = "\(shown ? "Hide" : "Show") Inspector (\(FrameCommandMap.inspector))"
-        return Button(action: toggleInspector) { SpaceVibeIcon(frame: .sidebarSimple, size: .control) }
+        return Button(action: toggleInspector) { InspectorGlyph() }
             .buttonStyle(PushButtonStyle(.icon, isActive: shown))
             .focusEffectDisabled()
             .disabled(!hasInspector)
@@ -154,5 +154,16 @@ struct FrameInspector: View {
         .frameInspectorSurface(overlay: isOverlay)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Inspector")
+    }
+}
+
+/// The inspector button's glyph: the sidebar glyph mirrored, so its panel sits on the trailing side, where the inspector
+/// opens, and the button no longer reads as a second Hide Sidebar. The mock draws `sidebar-simple` for both; Phosphor has no
+/// trailing variant, so the one glyph is flipped (the system's own mirroring, no second icon in the set).
+private struct InspectorGlyph: View {
+    var body: some View {
+        SpaceVibeIcon(frame: .sidebarSimple, size: .control)
+            .flipsForRightToLeftLayoutDirection(true)
+            .environment(\.layoutDirection, .rightToLeft)
     }
 }
