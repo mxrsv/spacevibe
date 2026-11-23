@@ -194,7 +194,9 @@ struct ActivityPageTests {
     @Test("the row action is Stop…, destructive, on S, and off for an ended row or one the core cannot name again")
     func rowActions() {
         let model = FrameModel(core: StopFakeCore(), toasts: ToastCenter(announce: false))
-        let context = ActivityPageContext(model: model, state: ActivityPageState())
+        let state = ActivityPageState()
+        state.hostApp = { _ in nil }
+        let context = ActivityPageContext(model: model, state: state)
         let rows = ActivityPageData(input([session("a", state: .running), session("e", state: .ended),
                                            session("pid:7:unknown", cli: .codex, state: .running)])).sessionRows
         let toasts = ToastCenter(announce: false)
@@ -209,16 +211,16 @@ struct ActivityPageTests {
         // A live session's menu leads with Show Terminal on ⇧⌘T (RD36, RD-R16), so Stop… is never its only action; an
         // ended one has no terminal to show.
         #expect(actions.map { $0.map(\.id) } == [["showTerminal", "stop"], ["stop"], ["showTerminal", "stop"]])
-        #expect(actions[0][0].shortcut == .showTerminal && !actions[0][0].isDestructive && actions[0][0].isEnabled)
+        #expect(actions[0][0].shortcut == .showTerminal && !actions[0][0].isDestructive && actions[0][0].isMenuOnly)
     }
 
-    @Test("Show Terminal from a session's menu brings its host app forward, or says none was found, without a host lookup per row")
-    func showTerminalFromTheMenu() {
+    @Test("Show Terminal in a session's menu brings its host app forward; with none it is disabled and says so (RD36); one lookup per pid")
+    func showTerminalFromTheMenu() throws {
         let model = FrameModel(core: StopFakeCore(), toasts: ToastCenter(announce: false))
         let state = ActivityPageState()
-        var lookups = 0, activated: [String] = []
+        var lookups: [Int] = [], activated: [String] = []
         state.hostApp = { pid in
-            lookups += 1
+            lookups.append(pid)
             return pid == 4242 ? HostApp(pid: 99, bundleIdentifier: "com.apple.Terminal", name: "Terminal") : nil
         }
         state.activateHost = { app in activated.append(app.name ?? ""); return true }
@@ -226,11 +228,16 @@ struct ActivityPageTests {
         let rows = ActivityPageData(input([session("a", state: .waiting, pid: 4242), session("b", state: .running, pid: 7)])).sessionRows
         let toasts = ToastCenter(announce: false)
         let actions = rows.map { context.actions(for: $0, toasts: toasts) }
-        #expect(lookups == 0, "the host app is found on the press only")
-        actions[0].first { $0.id == "showTerminal" }?.perform()
+        // A second draw of the same rows asks nothing new.
+        _ = rows.map { context.actions(for: $0, toasts: toasts) }
+        #expect(lookups.sorted() == [7, 4242], "one lookup per pid, not one per draw")
+        let hosted = try #require(actions.flatMap { $0 }.first { $0.id == "showTerminal" && $0.isEnabled })
+        #expect(hosted.title == "Show Terminal")
+        hosted.perform()
         #expect(activated == ["Terminal"] && toasts.current?.message.contains("Terminal") == true)
-        actions[1].first { $0.id == "showTerminal" }?.perform()
-        #expect(activated == ["Terminal"] && toasts.current?.message == ActivityPageState.noHost)
+        // No host app (tmux, screen, ssh): the same line, disabled, in the words the inspector uses.
+        let bare = actions.flatMap { $0 }.filter { $0.id == "showTerminal" && !$0.isEnabled }
+        #expect(bare.map(\.title) == [ActivityPageState.noHost] && bare.allSatisfy(\.isMenuOnly))
     }
 
     @Test("a failure's menu also holds Dismiss on ⇧⌘D; the row's one button stays Copy Command")

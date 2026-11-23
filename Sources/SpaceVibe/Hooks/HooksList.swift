@@ -213,10 +213,10 @@ private struct HooksRowTitle: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: SpaceRole.step2) {
-            MiddleTruncatedText(row.label)
+            // The tooltip is the block's own (`help:`): a second `.help` around it would sit behind the one it already has.
+            MiddleTruncatedText(row.label, help: row.command)
                 .typeRole(.mono)
                 .foregroundStyle(ColorRole.ink)
-                .help(row.command)
             HStack(spacing: 0) {
                 Text(verbatim: "\(row.subLine(foldsStatus: foldsStatus)) · ")
                     .typeRole(.quiet)

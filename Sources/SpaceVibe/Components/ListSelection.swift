@@ -35,9 +35,10 @@ extension View {
     /// The list is the one view the keys are read on, so the frame hands it the focus instead of holding it on a wrapper
     /// around the page: `focusRequest` changing gives the list the keyboard (a page just opened, a dialog or the overlay
     /// inspector just closed, Esc left the search field), and the arrows work without a click on a row first. A row the keys
-    /// move to is scrolled into view, as a native table does; `revealRequest` changing scrolls the selected row to the middle
-    /// (a route from outside the window names a row that may be far down the list). Rows are found by their id, the one
-    /// their `ForEach` gives them.
+    /// move to is scrolled into view, as a native table does. Each new `revealRequest` scrolls the selected row to the middle
+    /// once, as soon as the list shows it (a route from outside the window names a row that may be far down the list, on a
+    /// page that mounts with the request already made and may list the row only after its first reading). Rows are found by
+    /// their id, the one their `ForEach` gives them.
     func listKeyboardSelection(ids: [String], selection: Binding<String?>, keyboardRow: Binding<String?>, focusRequest: Int = 0,
                                revealRequest: Int = 0) -> some View {
         modifier(ListKeyboardSelection(ids: ids, selection: selection, keyboardRow: keyboardRow, focusRequest: focusRequest,
@@ -52,6 +53,8 @@ private struct ListKeyboardSelection: ViewModifier {
     let focusRequest: Int
     let revealRequest: Int
     @FocusState private var focused: Bool
+    /// The request already answered: nil until the first one is.
+    @State private var revealed: Int?
 
     func body(content: Content) -> some View {
         ScrollViewReader { scroll in
@@ -70,7 +73,20 @@ private struct ListKeyboardSelection: ViewModifier {
                 .onChange(of: focusRequest) { focused = true }
                 // No anchor: the least scroll that shows the whole row, and none when it already shows.
                 .onChange(of: keyboardRow) { _, row in if let row { scroll.scrollTo(row) } }
-                .onChange(of: revealRequest) { if let selection { scroll.scrollTo(selection, anchor: .center) } }
+                .onChange(of: ListReveal(request: revealRequest, row: selection.flatMap { ids.contains($0) ? $0 : nil }), initial: true) { _, reveal in
+                    guard let row = reveal.row, ListReveal.isDue(request: reveal.request, answered: revealed) else { return }
+                    revealed = reveal.request
+                    scroll.scrollTo(row, anchor: .center)
+                }
         }
     }
+}
+
+/// What the reveal watches: the request and the selected row while the list shows it. Pure, so the tests read the rule.
+struct ListReveal: Equatable {
+    let request: Int
+    let row: String?
+
+    /// A request is answered once: again only when a newer one comes.
+    static func isDue(request: Int, answered: Int?) -> Bool { answered != request }
 }

@@ -71,16 +71,17 @@ struct ActivityPageContext {
     /// The row actions of a session (RD-R16: one list for the selected row's buttons, the context menu, the accessibility
     /// actions and the Item menu). A live session leads with Show Terminal (RD36), whose button is the inspector's, so the
     /// row draws none for it (`isMenuOnly`): with it a waiting session's menu holds more than the destructive Stop…, and
-    /// ⇧⌘T brings its terminal forward as on Inbox. The host app is looked up on the press, never per row per render; with
-    /// none the press says "Terminal app not found". Stop… asks first; S is its key (RD39).
+    /// ⇧⌘T brings its terminal forward as on Inbox. With no host app (tmux, screen, ssh) it is disabled and reads "Terminal
+    /// app not found", as the inspector's button and Inbox's (RD36); the host is looked up once per report
+    /// (`ActivityPageState.host`). Stop… asks first; S is its key (RD39).
     @MainActor
     func actions(for row: ActivitySessionRow, toasts: ToastCenter) -> [FrameRowAction] {
         let pending = model.writes.isPending(ActivityPageState.stopControl(row)) || model.writes.isPending(ActivityPageState.stopManyControl)
         var list: [FrameRowAction] = []
         if row.isLive {
-            list.append(FrameRowAction(id: "showTerminal", title: "Show Terminal", shortcut: .showTerminal, isMenuOnly: true) {
-                state.showTerminal(row, toasts: toasts)
-            })
+            let hasHost = state.host(of: row) != nil
+            list.append(FrameRowAction(id: "showTerminal", title: hasHost ? "Show Terminal" : ActivityPageState.noHost, shortcut: .showTerminal,
+                                       isEnabled: hasHost, isMenuOnly: true) { state.showTerminal(row, toasts: toasts) })
         }
         list.append(FrameRowAction(id: "stop", title: "Stop…", shortcut: FrameShortcut("s", modifiers: []), isDestructive: true,
                                    isEnabled: row.canStop && !pending) { state.requestStop([row]) })

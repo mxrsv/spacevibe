@@ -179,11 +179,6 @@ struct InboxActions {
     /// change any item, so the press would be judged on the world before it (D53).
     func isItemLocked(_ rowID: String) -> Bool { isItemBusy(rowID) || writes.isUndoing }
 
-    /// Keep's move to the next finding, once the write landed: only on Inbox, and only while the kept row is still selected.
-    static func keepMovesSelection(route: FrameRoute, keptRow: String) -> Bool {
-        route.page == .inbox && route.selection == keptRow
-    }
-
     /// Where the selection goes when `removed` rows leave the list (a Remove that landed): the next row that stays, else the
     /// last one before it; a selection that stays is left alone. A removal never hands the selection to the first row, the
     /// page's top finding (`CurrentRow.neighbour`). A removed item takes its own other findings with it (a failing Hook's
@@ -194,11 +189,12 @@ struct InboxActions {
         return CurrentRow.neighbour(of: gone, current: selection, in: order)
     }
 
-    /// Runs once a removal of `ids` landed: only on Inbox, and only while the removed row is still the selected one (a page
-    /// change or another selection made while the write ran is never pulled back), as Keep does.
-    private func moveSelection(afterRemoving ids: [String], selected: String?, next: String?) {
-        guard let selected, ids.contains(selected), Self.keepMovesSelection(route: model.router.route, keptRow: selected) else { return }
-        model.router.select(next)
+    /// The rows a write is about to take off Inbox, told to the router before the write starts: when the selected one
+    /// leaves the list (as soon as its source is read again, before this write's task resumes), the first-row rule selects
+    /// `next` instead of the page's top row. Nothing when no leaving row is the selected one.
+    private func expectLeaving(_ ids: [String], next: String?) {
+        guard let selected = model.router.route.selection, ids.contains(selected) else { return }
+        model.router.expectLeaving(ids, next: next)
     }
 
     func select(_ id: String?) {
@@ -222,14 +218,14 @@ struct InboxActions {
             let next = order.firstIndex(of: row.id).flatMap { index in
                 index + 1 < order.count ? order[index + 1] : index > 0 ? order[index - 1] : nil
             }
-            let wasSelected = model.router.route.selection == row.id
+            // Only while Inbox still shows and the kept row is still the selected one: a page change or another selection
+            // made while the write ran is never pulled back (`FrameRouter.settleLeaving`).
+            expectLeaving([row.id], next: next)
+            let router = model.router
             Task {
-                if await writes.perform(.keep(findingID: finding.id)) {
-                    state.ticked.remove(row.id)
-                    // Only while Inbox still shows and the kept row is still the selected one: a page change or another
-                    // selection made while the write ran is never pulled back.
-                    if wasSelected, Self.keepMovesSelection(route: model.router.route, keptRow: row.id) { model.router.select(next) }
-                }
+                let kept = await writes.perform(.keep(findingID: finding.id))
+                if kept { state.ticked.remove(row.id) }
+                router.settleLeaving([row.id], onPage: .inbox, accepted: kept)
             }
         case .stopKeeping:
             Task { await writes.perform(.unkeep(findingID: finding.id)) }
@@ -318,13 +314,13 @@ struct InboxActions {
     func confirm() -> Task<Void, Never>? {
         guard let confirmation = state.confirming, let task = writes.start(confirmation.write) else { return nil }
         let state = state
-        let selected = model.router.route.selection
-        let next = Self.selectionAfterRemoval(of: confirmation.rowIDs, selection: selected, order: page.order)
+        let router = model.router
+        expectLeaving(confirmation.rowIDs, next: Self.selectionAfterRemoval(of: confirmation.rowIDs, selection: router.route.selection,
+                                                                             order: page.order))
         return Task {
-            if await task.value {
-                state.ticked.subtract(confirmation.rowIDs)
-                moveSelection(afterRemoving: confirmation.rowIDs, selected: selected, next: next)
-            }
+            let removed = await task.value
+            if removed { state.ticked.subtract(confirmation.rowIDs) }
+            router.settleLeaving(confirmation.rowIDs, onPage: .inbox, accepted: removed)
             state.confirming = nil
         }
     }
@@ -377,12 +373,12 @@ struct InboxActions {
     private func run(_ write: FrameWrite, unticking ids: [String]) {
         guard let task = writes.start(write) else { return }
         let state = state
-        let selected = model.router.route.selection
-        let next = Self.selectionAfterRemoval(of: ids, selection: selected, order: page.order)
+        let router = model.router
+        expectLeaving(ids, next: Self.selectionAfterRemoval(of: ids, selection: router.route.selection, order: page.order))
         Task {
-            guard await task.value else { return }
-            state.ticked.subtract(ids)
-            moveSelection(afterRemoving: ids, selected: selected, next: next)
+            let removed = await task.value
+            if removed { state.ticked.subtract(ids) }
+            router.settleLeaving(ids, onPage: .inbox, accepted: removed)
         }
     }
 

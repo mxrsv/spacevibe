@@ -38,10 +38,9 @@ struct ActivityFailuresList: View {
                     HStack(spacing: SpaceRole.step8) {
                         CLILogo(CLIIdentity(id: row.failure.cli.rawValue, name: row.cliName), size: SizeRole.logo16)
                         // The tooltip is the whole command, not the Hook's short name the row shows (the mock's `title`).
-                        MiddleTruncatedText(row.title)
+                        MiddleTruncatedText(row.title, help: row.failure.title)
                             .typeRole(.mono)
                             .foregroundStyle(ColorRole.ink)
-                            .help(row.failure.title)
                     }
                     Text(row.subLine)
                         .typeRole(.quiet)

@@ -90,6 +90,10 @@ struct EquipListModelTests {
         #expect(none.noMatch == "Every Skill loaded by these CLIs ran or is Unmeasurable.")
         none.inScope = []
         #expect(none.noMatch == "No Skill is loaded by these CLIs.")
+        // The model fills it itself: with only rows that ran, `Never ran` shows nothing and says so truthfully.
+        let onlyRan = Self.model(specs: Self.D.skills.filter { spec in Self.model().all.contains { $0.name == spec.name && $0.row.status == .ran } },
+                                 view: EquipViewState(filter: .neverRan))
+        #expect(onlyRan.visible.isEmpty && !onlyRan.inScope.isEmpty && onlyRan.noMatch == "Every Skill loaded by these CLIs ran.")
         let ticked = EquipViewState(ticked: ["skill::pdf-extract"])
         #expect(ticked.filtering(.neverRan).ticked.isEmpty && ticked.scoping("codex").ticked.isEmpty)
     }
