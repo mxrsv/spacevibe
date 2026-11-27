@@ -430,7 +430,9 @@ struct EquipWritesTests {
         let (_, model, _, _) = await setUp()
         for page in [FramePage.skills, .subagents] {
             let content = FramePageContent.region(page, model: model)
-            #expect(content.help == page.help && content.inspector != nil && content.primary != nil)
+            // RS-T4: Skills is its own region (its own `?` words, no `Select rows to remove` button); Subagents keeps the Equip one.
+            #expect(content.help == (page == .skills ? SkillsFrame.help : page.help) && content.inspector != nil)
+            #expect((content.primary != nil) == (page == .subagents))
             // The fake holds Skills only: Subagents is the empty state, which has no toolbar controls (the mock's `mid`).
             #expect((content.toolbarControls != nil) == (page == .skills))
         }

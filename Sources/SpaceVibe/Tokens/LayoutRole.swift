@@ -87,6 +87,8 @@ enum SizeRole {
     /// A table row whose logo toggles wrap to a second line (from 7 CLIs).
     static let tableRowWrapped: CGFloat = 60
     static let listRow: CGFloat = 44
+    /// A row of the ranked Skills list: one line, so one height whatever the data says.
+    static let rankedRow: CGFloat = 40
 
     /// Segmented controls (DS-R5) are a regular or small control: the track is `controlRegular` or `controlSmall`, and its
     /// segments sit `segmentedInset` inside the edge, so 28 and 22 high.

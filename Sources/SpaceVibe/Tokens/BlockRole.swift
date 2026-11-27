@@ -22,6 +22,11 @@ enum BlockRole {
     /// The lock, link or `?` glyph at a logo toggle's corner. The mock draws it 9 × 9 (`.tgl .lk .ic`); 12 is DS-R6's smallest
     /// icon size.
     static let toggleBadgeGlyph = SizeRole.icon12
+    /// A rank tile (the mock's `.rank .num`: 24 × 22, radius 6).
+    static let rankTileWidth: CGFloat = 24
+    static let rankTileHeight: CGFloat = 22
+    /// The gap between the logos of an agent strip, and the glyph beside a ranked row's name (lock, clock).
+    static let agentStripGap = SpaceRole.step4
     /// Logo toggles per line in a row before they wrap (RD-R11).
     static let togglesPerLine = 5
 

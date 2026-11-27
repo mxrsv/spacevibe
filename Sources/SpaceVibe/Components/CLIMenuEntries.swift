@@ -20,10 +20,10 @@ enum CLIMenuEntries {
 
     /// "All CLIs" with the CLI count, then every CLI in the fixed order; a CLI without the page's concept is listed, disabled,
     /// as Not supported. `scope` nil is All CLIs.
-    static func scope(_ options: [Option], scope: String?) -> [MenuPanelEntry] {
+    static func scope(_ options: [Option], scope: String?, allTitle: String = "All CLIs") -> [MenuPanelEntry] {
         // A pick no option names (a CLI hidden in Settings since) reads as All CLIs, as the lists apply it.
         let scope = options.contains { $0.cli.id == scope } ? scope : nil
-        let all = MenuPanelEntry(id: allID, title: "All CLIs", note: NumberWording.count(options.count), isChosen: scope == nil)
+        let all = MenuPanelEntry(id: allID, title: allTitle, note: NumberWording.count(options.count), isChosen: scope == nil)
         return [all] + options.map { option in
             MenuPanelEntry(id: option.cli.id, title: option.cli.name, lead: .cli(option.cli),
                            note: option.isSupported ? nil : "Not supported",
@@ -32,9 +32,12 @@ enum CLIMenuEntries {
     }
 
     /// The pop-up button's title: "All CLIs", or the chosen CLI's name.
-    static func scopeTitle(_ options: [Option], scope: String?) -> String {
-        options.first { $0.cli.id == scope }?.cli.name ?? "All CLIs"
+    static func scopeTitle(_ options: [Option], scope: String?, allTitle: String = "All CLIs") -> String {
+        options.first { $0.cli.id == scope }?.cli.name ?? allTitle
     }
+
+    /// The Skills page's word for the tools (SP-R16): "All agents".
+    static let allAgentsTitle = "All agents"
 
     // MARK: CLI picker (Rules)
 

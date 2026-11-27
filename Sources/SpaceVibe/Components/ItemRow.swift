@@ -1,17 +1,24 @@
 import SwiftUI
 
 /// A row's height (DS-R5): 48 in a table, 60 when its logo toggles wrap to a second line (from 6 CLIs at 5 per line), 44 in
-/// a list.
+/// a list, 40 in the ranked Skills list (one line, no sub-line).
 enum ItemRowHeight: Hashable, Sendable {
-    case table, tableWrapped, list
+    case table, tableWrapped, list, ranked
 
     var points: CGFloat {
         switch self {
         case .table: SizeRole.tableRow
         case .tableWrapped: SizeRole.tableRowWrapped
         case .list: SizeRole.listRow
+        case .ranked: SizeRole.rankedRow
         }
     }
+}
+
+/// How the selected row shows: the neutral selection fill across the row (every table), or in the ranked list the raised
+/// fill inside a 1 pt ring in the primary, rounded like the card's rows.
+enum ItemRowSelection: Hashable, Sendable {
+    case fill, ring
 }
 
 /// One row of a list or table in the new frame (DS-R10 "Row"; the mock's `.tr`), beside v5's `ListRow`. Plain, hover
@@ -40,6 +47,7 @@ struct ItemRow<Content: View, Actions: View>: View {
     }
 
     var height: Height = .table
+    var selection: ItemRowSelection = .fill
     var isSelected = false
     /// The arrow keys moved the selection here (draws the focus bar).
     var isKeyboardFocused = false
@@ -95,7 +103,7 @@ struct ItemRow<Content: View, Actions: View>: View {
         }
         .padding(.horizontal, SpaceRole.step12)
         .frame(maxWidth: .infinity, minHeight: height.points, alignment: .leading)
-        .background(Self.fill(selected: isSelected, hovered: hovered))
+        .modifier(ItemRowGround(selection: selection, isSelected: isSelected, hovered: hovered))
         .focusBar(FocusBarRule.isShown(ownFocus: isKeyboardFocused, specimen: specimen.contains(.focus)))
         .opacity(isEnabled ? 1 : OpacityRole.disabled)
         .contentShape(Rectangle())
@@ -106,6 +114,13 @@ struct ItemRow<Content: View, Actions: View>: View {
         .accessibilityLabel(label)
         .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : select == nil ? [] : .isButton)
         .accessibilityAction { select?() }
+    }
+
+    /// The ranked list's selected row: the raised fill and a ring in the primary (see `ItemRowSelection.ring`).
+    func selectionRing() -> Self {
+        var copy = self
+        copy.selection = .ring
+        return copy
     }
 
     /// Selected wins over hover; a plain row draws no ground.
@@ -127,6 +142,26 @@ extension ItemRow where Actions == EmptyView {
     init(label: String, height: Height = .table, isKeyboardFocused: Bool = false, @ViewBuilder content: () -> Content) {
         self.init(label: label, height: height, isSelected: false, isKeyboardFocused: isKeyboardFocused, check: nil,
                   cellWidth: nil, select: nil, content: content(), actions: EmptyView())
+    }
+}
+
+/// The ground of a row: the fill, or in the ring style the raised fill with the primary ring when selected, and the hover
+/// fill in the same rounded shape otherwise.
+private struct ItemRowGround: ViewModifier {
+    let selection: ItemRowSelection
+    let isSelected: Bool
+    let hovered: Bool
+
+    func body(content: Content) -> some View {
+        switch selection {
+        case .fill:
+            content.background(ItemRow<EmptyView, EmptyView>.fill(selected: isSelected, hovered: hovered))
+        case .ring:
+            let shape = CornerRoleShape(.radius(RadiusRole.step8))
+            content
+                .background(isSelected ? ColorRole.raisedSurface : hovered ? ColorRole.hoverFill : .clear, in: shape)
+                .overlay { if isSelected { shape.strokeBorder(ColorRole.primaryAction, lineWidth: StrokeRole.hairline) } }
+        }
     }
 }
 

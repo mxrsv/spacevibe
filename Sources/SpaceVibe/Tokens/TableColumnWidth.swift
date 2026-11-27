@@ -30,6 +30,9 @@ enum TableColumnWidth {
     static let sessions: CGFloat = 96
     /// The bar inside the Sessions cell (`.rch.tt`, `48px`); the count takes the rest.
     static let sessionsBar: CGFloat = 48
+    /// The ranked Skills list: the meter (the mock's `.r-bar`) and the count after it.
+    static let rankedMeter: CGFloat = 88
+    static let rankedCount: CGFloat = 44
     /// Last ran on Skills and Subagents: a day (`today`, `12 days ago`; `76px`).
     static let lastRan: CGFloat = 76
     /// A table's header line: the hit cell's 28 (the mock's final `.th{height:var(--h-hit)}`, which overrides its 30).

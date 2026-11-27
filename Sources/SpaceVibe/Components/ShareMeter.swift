@@ -28,6 +28,8 @@ struct ShareMeter: View {
         case quiet
         /// Data compared by eye (`dataBar`, Clean's selected amount).
         case data
+        /// A usage meter (SP-R18): green, bright for the busiest skills and dim after them.
+        case usage, usageDim
         case attention
         case critical
     }
@@ -84,6 +86,8 @@ struct ShareMeter: View {
         case .secondary: ColorRole.ink2
         case .quiet: ColorRole.ink3
         case .data: ColorRole.dataBar
+        case .usage: ColorRole.usageBar
+        case .usageDim: ColorRole.usageBarDim
         case .attention: ColorRole.attentionBar
         case .critical: ColorRole.criticalBar
         }

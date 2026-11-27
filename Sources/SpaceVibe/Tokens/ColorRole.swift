@@ -149,6 +149,9 @@ enum ColorRoleValues {
     static let groupSurface = ColorRoleValue(dark: 0x211F21, light: 0xFFFFFF)
     /// The Solid sidebar.
     static let sidebarSurface = ColorRoleValue(dark: 0x1B191A, light: 0xE9E9EB)
+    /// A step above `groupSurface` (the mock's `--raised`): the chosen filter pill, a rank tile from 4, the selected ranked
+    /// row. Opaque, so a label on it is judged against one ground; Increase Contrast keeps it (its own label inks lift).
+    static let raisedSurface = ColorRoleValue(dark: 0x2A282A, light: 0xEDEEF0)
 
     // Text
     /// Dark was the mock's `#F4F2F3` first; `#F7F5F6` is the least lightness step (OKLCH, hue and chroma kept) at which the ink
@@ -186,6 +189,19 @@ enum ColorRoleValues {
     static let primaryActionPressed = ColorRoleValue.mix(0x000000, share: 0.16, into: 0x7256F6)
     static let onPrimaryAction = ColorRoleValue(dark: 0xFFFFFF, light: 0xFFFFFF)
     static let link = ColorRoleValue(dark: 0xAC9CFF, light: 0x0A64D0)
+
+    // The medals of ranks 1, 2 and 3 (the mock's `.r1`, `.r2`, `.r3`, D8): the fill and the ink on it. The same in both themes:
+    // a medal is a gold, a silver and a bronze whatever the window looks like.
+    static let rankGold = ColorRoleValue(dark: 0xE9B949, light: 0xE9B949)
+    static let rankGoldInk = ColorRoleValue(dark: 0x2A1E02, light: 0x2A1E02)
+    static let rankSilver = ColorRoleValue(dark: 0xC5C9D1, light: 0xC5C9D1)
+    static let rankSilverInk = ColorRoleValue(dark: 0x1D2027, light: 0x1D2027)
+    static let rankBronze = ColorRoleValue(dark: 0xC58853, light: 0xC58853)
+    static let rankBronzeInk = ColorRoleValue(dark: 0x261403, light: 0x261403)
+
+    // The fill of a usage meter (SP-R18, NDS8: green is for usage meters): bright on the first three ranks, dim after.
+    static let usageBar = ColorRoleValue(dark: 0x49DE80, light: 0x17784C)
+    static let usageBarDim = ColorRoleValue(dark: 0x378855, light: 0x2E8A5E)
 
     // The two CLI logos only
     static let logoClaude = ColorRoleValue(dark: 0xE08463, light: 0xAD4A28)
@@ -320,13 +336,16 @@ enum ColorRoleValues {
     /// Every role: its name here, the spec's name, its value. In the spec's order; the specimen draws them, the tests walk them.
     static let all: [(name: String, specName: String, value: ColorRoleValue)] = [
         ("canvasSurface", "canvas", canvasSurface), ("groupSurface", "group", groupSurface),
-        ("sidebarSurface", "side", sidebarSurface), ("ink", "ink", ink), ("ink2", "ink2", ink2), ("ink3", "ink3", ink3),
+        ("sidebarSurface", "side", sidebarSurface), ("raisedSurface", "raised", raisedSurface), ("ink", "ink", ink), ("ink2", "ink2", ink2), ("ink3", "ink3", ink3),
         ("faint", "faint", faint), ("stateOk", "ok", stateOk), ("stateAttention", "warn", stateAttention),
         ("stateCritical", "crit", stateCritical), ("attentionBar", "warn-bar", attentionBar),
         ("criticalBar", "crit-bar", criticalBar), ("criticalInk", "crit-ink", criticalInk),
         ("primaryAction", "primary", primaryAction), ("primaryActionHover", "primary-h", primaryActionHover),
         ("primaryActionPressed", "primary-p", primaryActionPressed), ("onPrimaryAction", "on-primary", onPrimaryAction),
-        ("link", "link", link), ("logoClaude", "clay", logoClaude), ("logoCodex", "logo-codex", logoCodex),
+        ("link", "link", link), ("rankGold", "rank 1", rankGold), ("rankGoldInk", "ink on rank 1", rankGoldInk),
+        ("rankSilver", "rank 2", rankSilver), ("rankSilverInk", "ink on rank 2", rankSilverInk), ("rankBronze", "rank 3", rankBronze),
+        ("rankBronzeInk", "ink on rank 3", rankBronzeInk), ("usageBar", "usage bar", usageBar), ("usageBarDim", "usage bar dim", usageBarDim),
+        ("logoClaude", "clay", logoClaude), ("logoCodex", "logo-codex", logoCodex),
         ("toneSkills", "c-skills", toneSkills), ("toneSubagents", "c-subs", toneSubagents),
         ("toneHooks", "c-hooks", toneHooks), ("toneRules", "c-rules", toneRules),
         ("sessionWork", "s-work", sessionWork), ("sessionWait", "s-wait", sessionWait), ("sessionDone", "s-done", sessionDone),
@@ -354,6 +373,7 @@ enum ColorRole {
     static let canvasSurface = ColorRoleValues.canvasSurface.color
     static let groupSurface = ColorRoleValues.groupSurface.color
     static let sidebarSurface = ColorRoleValues.sidebarSurface.color
+    static let raisedSurface = ColorRoleValues.raisedSurface.color
     static let ink = ColorRoleValues.ink.color
     static let ink2 = ColorRoleValues.ink2.color
     static let ink3 = ColorRoleValues.ink3.color
@@ -369,6 +389,14 @@ enum ColorRole {
     static let primaryActionPressed = ColorRoleValues.primaryActionPressed.color
     static let onPrimaryAction = ColorRoleValues.onPrimaryAction.color
     static let link = ColorRoleValues.link.color
+    static let rankGold = ColorRoleValues.rankGold.color
+    static let rankGoldInk = ColorRoleValues.rankGoldInk.color
+    static let rankSilver = ColorRoleValues.rankSilver.color
+    static let rankSilverInk = ColorRoleValues.rankSilverInk.color
+    static let rankBronze = ColorRoleValues.rankBronze.color
+    static let rankBronzeInk = ColorRoleValues.rankBronzeInk.color
+    static let usageBar = ColorRoleValues.usageBar.color
+    static let usageBarDim = ColorRoleValues.usageBarDim.color
     static let logoClaude = ColorRoleValues.logoClaude.color
     static let logoCodex = ColorRoleValues.logoCodex.color
     static let toneSkills = ColorRoleValues.toneSkills.color

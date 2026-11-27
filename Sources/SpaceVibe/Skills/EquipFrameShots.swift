@@ -5,7 +5,8 @@ import SwiftUI
 /// (`mock.html?page=skills&state=<state>&nclis=<n>`). Files are `frame-<page>-<state>-<look>-<appearance>.png`:
 ///
 /// - `normal`, `normal-1000`, `normal-1600` (window widths), `sidebar-hidden` (Hide Sidebar, RD47), `selected` (a used row: its tiles), `neverran` (a Never ran row
-///   selected, the mock's `neverran`), `ticked` (Select N Suggested pressed: the `N selected` head and `Remove N…`);
+///   selected, the mock's `neverran`), `ticked` (Subagents: Select N Suggested pressed, the `N selected` head and `Remove N…`;
+///   Skills has `idle` instead: nothing selected, the mock's `skills-c-idle`);
 /// - `six-illustration`, `ten-illustration` (RD13, RD28: the same layout at 6 and 10 CLIs, a row selected; RD42 illustration);
 /// - `sheet` (an item's `Remove…`: the per-CLI sheet, nothing ticked), `dialog-six-illustration` (a shared file turned off:
 ///   the anchored confirmation), `inspop-six-illustration` (the same from the inspector's tile), `menu-six-illustration`
@@ -40,7 +41,12 @@ enum EquipFrameShots {
             Shot(name: "sidebar-hidden", scenario: .normal, sidebarHidden: true),
             Shot(name: "selected", scenario: .normal) { _, state in state.select(used) },
             Shot(name: "neverran", scenario: .normal) { _, state in state.select(never) },
-            Shot(name: "ticked", scenario: .normal) { _, state in state.selectSuggested() },
+            // The ranked Skills page has no ticks (RS-T4, the review panel comes back with select mode): its `ticked` state is gone.
+            kind == .skills ? Shot(name: "idle", scenario: .normal) { model, state in
+                SkillsPageState.of(model).opensOnFirstRow = false
+                state.select(nil)
+            }
+                : Shot(name: "ticked", scenario: .normal) { _, state in state.selectSuggested() },
             Shot(name: "six-illustration", scenario: .six) { _, state in state.select(used) },
             Shot(name: "ten-illustration", scenario: .ten) { _, state in state.select(used) },
             Shot(name: "sheet", scenario: .normal) { _, state in
