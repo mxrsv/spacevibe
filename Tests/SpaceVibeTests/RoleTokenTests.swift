@@ -160,7 +160,10 @@ struct RoleTokenTests {
         #expect(SpaceRole.titleBarClearance == 36 && SpaceRole.emptyStateTop == 72)
         #expect(InspectorWidth.standard.points == 308 && InspectorWidth.wide.points == 336)
         // The mock's `iw`: 336 where the inspector holds the CLI tile grid, 308 on every other page, at any width from 1100.
-        #expect(FramePage.allCases.filter { $0.inspectorWidth == .wide } == [.inbox, .skills, .subagents])
+        // Skills is the one page with a panel of its own (RS-T6, ND11): half the column right of the sidebar, 400 to 600.
+        #expect(FramePage.allCases.filter { $0.inspectorWidth == .wide } == [.inbox, .subagents])
+        #expect(FramePage.allCases.filter { $0.inspectorWidth == .panel } == [.skills])
+        #expect([InspectorWidth.panelShare, InspectorWidth.panelMinimum, InspectorWidth.panelMaximum] == [0.5, 400, 600])
         #expect(SpaceRole.inspectorOverlayBelowWindowWidth == 1100)
         #expect(RadiusRole.steps == [.radius(4), .radius(6), .radius(8), .radius(10), .radius(14), .radius(18), .capsule])
         #expect(RadiusRole.sidebarCorner(.glass) == .radius(18) && RadiusRole.sidebarCorner(.solid) == .radius(0))

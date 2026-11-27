@@ -27,6 +27,18 @@ enum BlockRole {
     static let rankTileHeight: CGFloat = 22
     /// The gap between the logos of an agent strip, and the glyph beside a ranked row's name (lock, clock).
     static let agentStripGap = SpaceRole.step4
+    /// The Skills panel's agent row (RS-T6; the mock's `.ag` rows): the row's height, the agent's name column, the meter and the
+    /// count of its own sessions, and the action slot (a trash button) after them. The Add button takes the room of the meter,
+    /// the count and the slot together, so every row's last column ends at one edge.
+    static let panelAgentRow: CGFloat = 38
+    static let panelAgentName: CGFloat = 104
+    static let panelMeter: CGFloat = 48
+    static let panelCount: CGFloat = 36
+    static let panelAction = SizeRole.controlSmall
+    /// The sessions and action columns together: what the Add button may take.
+    static let panelTrailing = panelMeter + SpaceRole.step8 + panelCount + SpaceRole.step8 + panelAction
+    /// The "Sessions" head sits over the count, so it keeps the action slot and its gap clear.
+    static let panelHeadInset = SpaceRole.step8 + panelAction
     /// Logo toggles per line in a row before they wrap (RD-R11).
     static let togglesPerLine = 5
 

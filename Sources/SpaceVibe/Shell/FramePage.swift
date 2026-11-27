@@ -106,10 +106,11 @@ enum FramePage: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// The inspector's width on this page: wide where it holds the CLI tile grid.
+    /// The inspector's width on this page: wide where it holds the CLI tile grid, the panel's own rule on Skills (ND11).
     var inspectorWidth: InspectorWidth {
         switch self {
-        case .skills, .subagents, .inbox: .wide
+        case .skills: .panel
+        case .subagents, .inbox: .wide
         case .clean, .hooks, .rules, .limits, .activity: .standard
         }
     }

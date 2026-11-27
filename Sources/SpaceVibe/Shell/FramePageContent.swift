@@ -17,6 +17,10 @@ struct FramePageContent {
     var primary: AnyView?
     var body: AnyView
     var inspector: AnyView?
+    /// The inspector lays itself out: the frame gives it the whole column, with no scroll view and no padding of its own, so a
+    /// page can scroll part of it and pin another part to the bottom (the Skills panel, RS-T6). False: the frame scrolls it and
+    /// pads it (every other page).
+    var inspectorOwnsLayout = false
     /// The selected row's actions, repeated at the overlay inspector's top below 1100 pt, where the overlay covers the row
     /// (DS-R10 Inspector).
     var overlayActions: AnyView?

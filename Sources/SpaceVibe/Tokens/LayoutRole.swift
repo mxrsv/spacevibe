@@ -37,12 +37,33 @@ enum SpaceRole {
 }
 
 /// The trailing inspector's width at any window width from `SpaceRole.inspectorOverlayBelowWindowWidth` up: `wide` on the
-/// pages whose inspector holds the CLI tile grid (Skills, Subagents, Inbox; `FramePage.inspectorWidth`), `standard` on every
-/// other page (the mock's `iw`, owner 2026-11-21: no 1600 rule).
+/// pages whose inspector holds the CLI tile grid (Subagents, Inbox; `FramePage.inspectorWidth`), `standard` on every other
+/// page (the mock's `iw`, owner 2026-11-21: no 1600 rule), and `panel` on Skills (ND11, SP-R3: the right panel is wider than
+/// the list card), the one width that follows the window.
 enum InspectorWidth: Hashable, Sendable {
-    case standard, wide
+    case standard, wide, panel
 
-    var points: CGFloat { self == .wide ? 336 : 308 }
+    /// The fixed widths; the `panel`'s narrowest, which is what it is at the overlay width and in a narrow window.
+    var points: CGFloat {
+        switch self {
+        case .standard: 308
+        case .wide: 336
+        case .panel: Self.panelMinimum
+        }
+    }
+
+    /// The panel's rule (ND11, SP-R3): half of the column right of the sidebar, never under `panelMinimum` or over
+    /// `panelMaximum`. In a 1440 window the half is 600 in Glass and 608 in Solid, so the panel is 600, and the list card (the
+    /// rest of the column less the content's 12 and 20 insets) is 568 or 584, never wider than the panel.
+    static let panelShare: CGFloat = 0.5
+    static let panelMinimum: CGFloat = 400
+    static let panelMaximum: CGFloat = 600
+
+    /// The width in a column `columnWidth` wide: the window less the sidebar (none while it is hidden).
+    func points(columnWidth: CGFloat) -> CGFloat {
+        guard self == .panel else { return points }
+        return min(Self.panelMaximum, max(Self.panelMinimum, (columnWidth * Self.panelShare).rounded(.down)))
+    }
 }
 
 /// A corner: a fixed radius, or a capsule (half the shorter side).

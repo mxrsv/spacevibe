@@ -138,7 +138,7 @@ private struct FrameWindow: View {
                                 return .handled
                             }
                         if presentation == .docked, let inspector = parts.inspector {
-                            FrameInspector(content: inspector, overlayActions: nil, isOverlay: false) { chrome.closeOverlays() }
+                            FrameInspector(content: inspector, overlayActions: nil, isOverlay: false, ownsLayout: parts.inspectorOwnsLayout) { chrome.closeOverlays() }
                                 .frame(width: layout.inspectorWidth)
                                 .padding(.top, layout.inspectorTop)
                         }
@@ -148,7 +148,7 @@ private struct FrameWindow: View {
             .animation(reduceMotion ? nil : .easeOut(duration: MotionRole.sidebarDuration), value: chrome.isSidebarHidden)
             .accessibilityHidden(modal)
             if presentation == .overlay, let inspector = parts.inspector {
-                FrameInspector(content: inspector, overlayActions: parts.overlayActions, isOverlay: true) { chrome.closeOverlays() }
+                FrameInspector(content: inspector, overlayActions: parts.overlayActions, isOverlay: true, ownsLayout: parts.inspectorOwnsLayout) { chrome.closeOverlays() }
                     .frame(width: layout.inspectorWidth)
                     .padding(.top, layout.inspectorTop)
                     .focusable(!modal)

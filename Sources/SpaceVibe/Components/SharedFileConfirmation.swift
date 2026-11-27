@@ -16,6 +16,13 @@ struct SharedFileConfirmation: View {
         let savable: [String]
         /// Short names for the copy button ("Cursor", "Amp").
         var savableShort: [String] = []
+        /// What the sentence and the button call an agent: "CLI" where the page says CLI, "agent" on Skills (SP-R16).
+        var noun = "CLI"
+
+        /// The same wording for a page that says "agent".
+        func saying(_ noun: String) -> Wording {
+            Wording(cli: cli, files: files, losers: losers, savable: savable, savableShort: savableShort, noun: noun)
+        }
 
         var others: [String] { losers.filter { $0 != cli } }
 
@@ -25,7 +32,7 @@ struct SharedFileConfirmation: View {
             let get = others.count > 1 ? "get" : "gets"
             // Another CLI reads the file but keeps the item from a folder of its own: only this CLI loses it.
             guard !others.isEmpty else {
-                return "\(what) \(verb) read by other CLIs too, but each of them keeps the item from another folder, so only \(cli) loses it."
+                return "\(what) \(verb) read by other \(noun)s too, but each of them keeps the item from another folder, so only \(cli) loses it."
             }
             var text = "\(what) \(verb) also how \(CLINames.sentence(others)) \(get) it. Removing it from \(cli) removes it for "
                 + "\(others.count > 1 ? "them" : "it") too."
@@ -35,7 +42,7 @@ struct SharedFileConfirmation: View {
             return text
         }
 
-        var removeTitle: String { "Remove for \(NumberWording.plural(losers.count, "CLI"))" }
+        var removeTitle: String { "Remove for \(NumberWording.plural(losers.count, noun))" }
 
         var copyTitle: String? {
             savable.isEmpty ? nil : "Copy to \((savableShort.isEmpty ? savable : savableShort).joined(separator: ", ")) first, then remove"

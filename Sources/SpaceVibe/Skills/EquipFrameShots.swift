@@ -4,8 +4,9 @@ import SwiftUI
 /// state of RD-R13 from the in-memory engine `EquipShotCore`, in both looks and appearances, beside the mock's same state
 /// (`mock.html?page=skills&state=<state>&nclis=<n>`). Files are `frame-<page>-<state>-<look>-<appearance>.png`:
 ///
-/// - `normal`, `normal-1000`, `normal-1600` (window widths), `sidebar-hidden` (Hide Sidebar, RD47), `selected` (a used row: its tiles), `neverran` (a Never ran row
-///   selected, the mock's `neverran`), `ticked` (Subagents: Select N Suggested pressed, the `N selected` head and `Remove N…`;
+/// - `normal`, `normal-1000`, `normal-1600` (window widths), `sidebar-hidden` (Hide Sidebar, RD47), `selected` (a used row: its tiles; on
+///   Skills its panel), `neverran` (a Never ran row selected, the mock's `neverran`), Skills only: `plugin` (a plugin's skill selected) and
+///   `selected-1440` (a used row at the mock's width), `ticked` (Subagents: Select N Suggested pressed, the `N selected` head and `Remove N…`;
 ///   Skills has `idle` instead: nothing selected, the mock's `skills-c-idle`);
 /// - `six-illustration`, `ten-illustration` (RD13, RD28: the same layout at 6 and 10 CLIs, a row selected; RD42 illustration);
 /// - `sheet` (an item's `Remove…`: the per-CLI sheet, nothing ticked), `dialog-six-illustration` (a shared file turned off:
@@ -34,7 +35,7 @@ enum EquipFrameShots {
 
     static func shots(_ kind: EquipKind) -> [Shot] {
         let used = used(kind.kind), never = neverRan(kind.kind), shared = shared(kind.kind)
-        return [
+        let all = [
             Shot(name: "normal", scenario: .normal),
             Shot(name: "normal-1000", scenario: .normal, width: 1000),
             Shot(name: "normal-1600", scenario: .normal, width: 1600),
@@ -71,7 +72,17 @@ enum EquipFrameShots {
             Shot(name: "write", scenario: .normal) { _, state in await press(used, cli: "codex", from: .row, state: state, add: true) },
             Shot(name: "refused", scenario: .refused) { _, state in await refuse(kind.kind, state: state) },
         ]
+        guard kind == .skills else { return all }
+        // The Skills panel (RS-T6): a plugin's skill selected (read-only: Open and Show in Finder only), and a used one at the
+        // mock's own 1440 pt, where the panel is as wide as the list card (ND11).
+        return all + [
+            Shot(name: "plugin", scenario: .normal) { _, state in state.select(plugin) },
+            Shot(name: "selected-1440", scenario: .normal, width: 1440) { _, state in state.select(used) },
+        ]
     }
+
+    /// A skill a plugin owns, and that never ran: the panel offers it no removal.
+    static let plugin = "skill::brand-voice"
 
     static func run(_ kind: EquipKind, into directory: URL) throws {
         for shot in shots(kind) {

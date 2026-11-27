@@ -27,9 +27,10 @@ struct SkillsRankedPage: View {
             }
         }
         // ↑↓ select through the page's own `select`, as a click does.
-        .frameListKeys(rows: shown.map(\.id), router: state.router ?? FrameRouter(), chrome: chrome) { state.select($0) }
+        .frameListKeys(rows: shown.map(\.id), router: state.router ?? FrameRouter(), chrome: chrome) { page.choose($0, in: state) }
         // RD44: the first shown row is selected on opening and whenever the pill, the agent menu or the search hides the selected one.
-        .frameFirstRowSelection(page: list.kind.page, rows: page.opensOnFirstRow ? shown.map(\.id) : [], router: state.router ?? FrameRouter()) {
+        // After the panel's close control the rule rests: a row the person chose stays, any other selection clears.
+        .frameFirstRowSelection(page: list.kind.page, rows: firstRowRule(shown), router: state.router ?? FrameRouter()) {
             state.select($0)
         }
         .onDisappear { state.closeOverlays() }
@@ -39,6 +40,13 @@ struct SkillsRankedPage: View {
     private func shownRows(list: EquipListModel, ranked: SkillsRankedModel) -> [SkillsRankedRow] {
         let visible = Set(list.visible.map(\.id))
         return ranked.rows(page.pill).filter { visible.contains($0.id) }
+    }
+
+    /// The rows the first-row rule works over (`frameFirstRowSelection`): every shown row, or after the close control only the
+    /// selected one, so the rule clears a selection the filters hide and never picks a first row.
+    private func firstRowRule(_ shown: [SkillsRankedRow]) -> [String] {
+        let ids = shown.map(\.id)
+        return page.opensOnFirstRow ? ids : ids.filter { $0 == state.router?.route.selection }
     }
 
     private func banner<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
@@ -134,7 +142,7 @@ struct SkillsRankedPage: View {
         let actions = EquipFrame.actions(for: row.item, list: list, state: state)
         return ItemRow(label: row.spoken, height: .ranked, isSelected: isSelected, isKeyboardFocused: chrome.keyboardRow == row.id,
                        select: {
-            state.select(row.id)
+            page.choose(row.id, in: state)
             chrome.pointerSelected()
             chrome.openInspector()
         }) {

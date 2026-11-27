@@ -146,6 +146,17 @@ final class EquipPageState {
             : .copyThenRemove(row.row, copyTo: copied, members: removal.members, registry: registry, control: control))
     }
 
+    // MARK: Keep
+
+    /// The Skills panel's Keep (RS-T6): `findings.keep` through the frame's write path (the same call Inbox's Keep makes), so it
+    /// shows its toast with Undo and the skill stops counting as ready to decide once the store has re-read the Keep list. Not
+    /// while a write of the row runs or an Undo does.
+    @discardableResult
+    func keep(_ row: EquipListRow) -> Task<Void, Never>? {
+        guard let model, !isRowBusy(row), !model.writes.isUndoing else { return nil }
+        return run(.keep(findingID: row.id, label: SkillPanelWording.kept))
+    }
+
     // MARK: The per-CLI sheet
 
     /// `Add to…`, `Remove from…` (the ticked rows), `Remove N…` (the same, Remove mode) and an item's `Remove…`.

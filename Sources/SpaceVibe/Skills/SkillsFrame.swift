@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The Skills region of the redesign's frame (RS-T4, RS-T5): the stat tiles, the filter pills and the ranked list of
-/// `SkillsRankedPage`, with the Equip state behind it for the rows, the selection and the inspector (`EquipInspector`, the sheet
-/// and the writes, unchanged). Subagents stays on `EquipFrame`.
+/// The Skills region of the redesign's frame (RS-T4 to RS-T6): the stat tiles, the filter pills and the ranked list of
+/// `SkillsRankedPage`, and the right panel `SkillPanel`, with the Equip state behind them for the rows, the selection, the sheet
+/// and the writes. Subagents stays on `EquipFrame` and its `EquipInspector`.
 enum SkillsFrame {
     /// The `?` text: the page in the new words (SP-R16: agents, never CLIs).
     static let help = "Every skill, the agents that can read it and how many sessions used it, most used first. "
@@ -20,7 +20,8 @@ enum SkillsFrame {
             searchItems: list.phase == .empty ? nil : EquipKind.skills.searchItems,
             primary: nil,
             body: AnyView(SkillsRankedPage(state: state, page: page)),
-            inspector: AnyView(EquipInspector(state: state)),
+            inspector: AnyView(SkillPanel(state: state, page: page)),
+            inspectorOwnsLayout: true,
             overlayActions: nil,
             dialog: state.sheet.map { _ in
                 FrameDialog(id: "\(EquipKind.skills.page.rawValue).sheet", cancel: { state.cancelSheet() }) { EquipSheetDialog(state: state) }
