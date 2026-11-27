@@ -127,3 +127,65 @@ struct PanelLinkRow: View {
         .accessibilityLabel(title)
     }
 }
+
+// MARK: - The removal review (RS-T9)
+
+/// One skill of the removal review (the mock's `skills-c-select` right half): its name over the agent logo strip and a quiet fact
+/// ("2 folders · 2 agents read them"), and on the right a small icon button that takes it out of the selection. The name is cut
+/// with an ellipsis and says its full text on hover.
+struct PanelReviewRow: View {
+    let name: String
+    let logos: [AgentLogo]
+    let fact: String
+    /// The icon button's sentence (tooltip and VoiceOver): "Take out of the selection".
+    let untickHelp: String
+    let untick: () -> Void
+
+    var body: some View {
+        HStack(spacing: SpaceRole.step12) {
+            VStack(alignment: .leading, spacing: SpaceRole.step4) {
+                Text(verbatim: name)
+                    .typeRole(.bodyText)
+                    .foregroundStyle(ColorRole.ink)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .help(name)
+                HStack(spacing: SpaceRole.step8) {
+                    AgentLogoStrip(logos: logos)
+                    Text(verbatim: fact).typeRole(.quiet).foregroundStyle(ColorRole.ink3).lineLimit(1).truncationMode(.tail)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            Button(action: untick) { SpaceVibeIcon(frame: .x, size: .small) }
+                .buttonStyle(PushButtonStyle(.icon, size: .small))
+                .focusEffectDisabled()
+                .help(untickHelp)
+                .accessibilityLabel("\(untickHelp): \(name)")
+        }
+        .padding(.horizontal, SpaceRole.step16)
+        .padding(.vertical, SpaceRole.step8)
+    }
+}
+
+/// The note under a panel's rows: a warning glyph in the attention colour and the sentence, on the raised surface. It is the
+/// shared-file warning's pairing (`PerCLISheet`) given a ground, so it reads as one block in a long panel.
+struct PanelNoteBox: View {
+    let text: String
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: SpaceRole.step8) {
+            FrameGlyph(.warningFill, side: SizeRole.icon12, ink: ColorRole.stateAttention, label: "Needs attention")
+            Text(verbatim: text)
+                .typeRole(.quiet)
+                .foregroundStyle(ColorRole.ink2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(SpaceRole.step12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(ColorRole.raisedSurface, in: CornerRoleShape(.radius(RadiusRole.step8)))
+        .padding(.horizontal, SpaceRole.step16)
+        .padding(.vertical, SpaceRole.step12)
+        .accessibilityElement(children: .combine)
+    }
+}

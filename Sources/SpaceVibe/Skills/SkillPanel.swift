@@ -16,7 +16,10 @@ struct SkillPanel: View {
     var body: some View {
         let selection = state.router?.route.selection
         let ranked = state.ranked()
-        if let row = ranked.rows.first(where: { $0.id == selection }) {
+        if page.isSelecting {
+            // Select mode (RS-T9): the removal review, whatever was selected before.
+            SkillsReviewPanel(state: state, page: page, ranked: ranked)
+        } else if let row = ranked.rows.first(where: { $0.id == selection }) {
             SkillPanelBody(row: row,
                            model: SkillPanelModel.make(row, kept: state.store?.appliedFacts.findings.kept ?? [], now: Date(),
                                                        windowDays: ranked.windowDays),

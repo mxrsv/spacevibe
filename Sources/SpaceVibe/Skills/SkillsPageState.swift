@@ -15,6 +15,57 @@ final class SkillsPageState {
     /// The "See all N skills that are missing somewhere" link turns it on, and choosing any pill turns it off (`choosePill`).
     private(set) var showsMissing = false
 
+    /// Select mode (RS-T9, SP-R15): rows show checkboxes, a click ticks instead of selecting, and the right panel is the removal
+    /// review. The ticks are the Equip view state's (`EquipViewState.ticked`), the same ones Subagents uses for its removal; the
+    /// write is the same `loadout.removeMany` (`EquipPageState.removeEverywhere`). Changing the agent menu clears the ticks, as it
+    /// does there; a pill or the search does not, and the review lists every ticked skill whatever the list shows.
+    private(set) var isSelecting = false
+
+    /// The toolbar's Select / Done.
+    func toggleSelecting(_ state: EquipPageState) {
+        if isSelecting { stopSelecting(state) } else { isSelecting = true }
+    }
+
+    /// Done, Cancel, Esc or a finished removal: select mode ends and the ticks go.
+    func stopSelecting(_ state: EquipPageState) {
+        isSelecting = false
+        state.view = EquipViewState(filter: state.view.filter, cli: state.view.cli)
+    }
+
+    /// Esc: leaves select mode. False when the page is not in it, so the frame's own Esc goes on.
+    func escape(_ state: EquipPageState) -> Bool {
+        guard isSelecting else { return false }
+        stopSelecting(state)
+        return true
+    }
+
+    /// A click on a row, or Space on the row the arrows reached, in select mode: ticks it or takes the tick off. A row that
+    /// cannot be ticked does nothing.
+    func tick(_ id: String, in state: EquipPageState) {
+        guard isSelecting, let row = state.ranked().rows.first(where: { $0.id == id }), SkillsSelectModel.tick(row).canTick else { return }
+        state.toggle(id)
+    }
+
+    /// The review's "take out of the selection".
+    func untick(_ id: String, in state: EquipPageState) {
+        guard state.view.ticked.contains(id) else { return }
+        state.toggle(id)
+    }
+
+    /// The review's Remove: every ticked skill, in every agent that has it, as one write with one Undo. When it was done, select
+    /// mode ends and the page shows its task lists again; when the core refused (its toast says so), the ticks stay for another try.
+    @discardableResult
+    func removeTicked(in state: EquipPageState) -> Task<Void, Never>? {
+        guard isSelecting else { return nil }
+        let ids = SkillsSelectModel.make(state.ranked(), ticked: state.view.ticked, registry: state.store?.snapshot.registry ?? []).ids
+        guard let task = state.removeEverywhere(ids) else { return nil }
+        return Task { @MainActor in
+            guard await task.value, isSelecting else { return }
+            stopSelecting(state)
+            state.select(nil)
+        }
+    }
+
     /// A pill chosen: it replaces the hidden filter.
     func choosePill(_ pill: SkillsPill) {
         self.pill = pill

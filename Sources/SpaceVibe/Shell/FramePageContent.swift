@@ -26,6 +26,9 @@ struct FramePageContent {
     var overlayActions: AnyView?
     /// The sheet or confirmation open on the page, drawn by the frame over the whole window (RD-R16 Dialogs).
     var dialog: FrameDialog?
+    /// What Esc does on this page before it closes the frame's overlays (Skills' select mode, RS-T9): true when it did something,
+    /// false to let the frame go on. Nil: the page has none.
+    var escape: (@MainActor () -> Bool)?
 
     /// A region that is not built yet (plan, FE-P9 shape): "Not built yet" on the list, and on a page that has an inspector
     /// the inspector's empty state.

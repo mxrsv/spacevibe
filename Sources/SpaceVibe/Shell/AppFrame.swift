@@ -197,7 +197,7 @@ private struct FrameWindow: View {
         .onExitCommand {
             switch FrameEscape.target(hasDialog: modal, presentation: presentation, isHelpOpen: chrome.isHelpOpen) {
             case .dialog: parts.dialog?.cancel()
-            case .overlays, .nothing: chrome.closeOverlays()
+            case .overlays, .nothing: if parts.escape?() != true { chrome.closeOverlays() }
             }
         }
         // Z undoes the newest write (RD39). This root is an ancestor of the toolbar's search field, and SwiftUI offers a key

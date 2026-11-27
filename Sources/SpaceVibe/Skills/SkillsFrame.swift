@@ -18,14 +18,16 @@ enum SkillsFrame {
             toolbarControls: list.phase == .empty ? nil : AnyView(SkillsToolbarControls(state: state)),
             // The mock draws no search on the empty page.
             searchItems: list.phase == .empty ? nil : EquipKind.skills.searchItems,
-            primary: nil,
+            // Select / Done (RS-T9): the fixed-width slot, so the search field never moves between the two.
+            primary: list.phase == .normal ? AnyView(SkillsSelectButton(state: state, page: page)) : nil,
             body: AnyView(SkillsRankedPage(state: state, page: page)),
             inspector: AnyView(SkillPanel(state: state, page: page)),
             inspectorOwnsLayout: true,
             overlayActions: nil,
             dialog: state.sheet.map { _ in
                 FrameDialog(id: "\(EquipKind.skills.page.rawValue).sheet", cancel: { state.cancelSheet() }) { EquipSheetDialog(state: state) }
-            })
+            },
+            escape: { page.escape(state) })
     }
 }
 

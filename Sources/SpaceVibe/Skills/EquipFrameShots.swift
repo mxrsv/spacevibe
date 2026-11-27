@@ -8,7 +8,7 @@ import SwiftUI
 ///   Skills its panel), `neverran` (a Never ran row selected, the mock's `neverran`), Skills only: `plugin` (a plugin's skill selected) and
 ///   `selected-1440` (a used row at the mock's width), `ticked` (Subagents: Select N Suggested pressed, the `N selected` head and `Remove N…`;
 ///   Skills has `idle` instead: nothing selected, the mock's `skills-c-idle`; Skills also `selected-1600`, `idle-1440` and `missing-1440`,
-///   the hidden "missing somewhere" filter on);
+///   the hidden "missing somewhere" filter on; `select`, select mode with two never-ran skills ticked and the removal review);
 /// - `six-illustration`, `ten-illustration` (RD13, RD28: the same layout at 6 and 10 CLIs, a row selected; RD42 illustration);
 /// - `sheet` (an item's `Remove…`: the per-CLI sheet, nothing ticked), `dialog-six-illustration` (a shared file turned off:
 ///   the anchored confirmation), `inspop-six-illustration` (the same from the inspector's tile), `menu-six-illustration`
@@ -82,6 +82,12 @@ enum EquipFrameShots {
             Shot(name: "missing-1440", scenario: .normal, width: 1440) { model, state in
                 SkillsPageState.of(model).showMissing()
                 state.select(nil)
+            },
+            // Select mode (RS-T9, the mock's `skills-c-select`): two never-ran skills ticked and the removal review in the panel.
+            Shot(name: "select", scenario: .normal, width: 1440) { model, state in
+                let page = SkillsPageState.of(model)
+                page.toggleSelecting(state)
+                for id in ["skill::pdf-extract", "skill::changelog-writer"] { page.tick(id, in: state) }
             },
         ]
     }

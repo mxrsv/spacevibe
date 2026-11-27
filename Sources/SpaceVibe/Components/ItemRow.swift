@@ -16,9 +16,20 @@ enum ItemRowHeight: Hashable, Sendable {
 }
 
 /// How the selected row shows: the neutral selection fill across the row (every table), or in the ranked list the raised
-/// fill inside a 1 pt ring in the primary, rounded like the card's rows.
+/// fill inside a 1 pt ring in the primary, rounded like the card's rows, or the raised fill alone for a row ticked in select mode
+/// (the ring means "open in the panel", RS-T9).
 enum ItemRowSelection: Hashable, Sendable {
-    case fill, ring
+    case fill, ring, raised
+}
+
+/// A row's checkbox (see `ItemRow.Check`).
+struct ItemRowCheck {
+    let value: CheckboxValue
+    let label: String
+    let toggle: () -> Void
+    /// A box that cannot be ticked (a plugin's skill): dimmed and inert, its `help` saying why.
+    var isEnabled = true
+    var help: String?
 }
 
 /// One row of a list or table in the new frame (DS-R10 "Row"; the mock's `.tr`), beside v5's `ListRow`. Plain, hover
@@ -39,12 +50,9 @@ enum ItemRowSelection: Hashable, Sendable {
 struct ItemRow<Content: View, Actions: View>: View {
     typealias Height = ItemRowHeight
 
-    /// The row's checkbox, when the list has a bulk action.
-    struct Check {
-        let value: CheckboxValue
-        let label: String
-        let toggle: () -> Void
-    }
+    /// The row's checkbox, when the list has a bulk action. One type whatever the row's content (`ItemRowCheck`), so a page can
+    /// build it before it has its content's type.
+    typealias Check = ItemRowCheck
 
     var height: Height = .table
     var selection: ItemRowSelection = .fill
@@ -89,7 +97,7 @@ struct ItemRow<Content: View, Actions: View>: View {
         let hovered = isEnabled && (hovering || specimen.contains(.hover))
         HStack(spacing: SpaceRole.step12) {
             if let check {
-                CheckboxCell(check.value, label: check.label, toggle: check.toggle)
+                checkbox(check)
             }
             content
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -116,10 +124,30 @@ struct ItemRow<Content: View, Actions: View>: View {
         .accessibilityAction { select?() }
     }
 
+    @ViewBuilder
+    private func checkbox(_ check: Check) -> some View {
+        let box = CheckboxCell(check.value, label: check.label, toggle: check.toggle).disabled(!check.isEnabled)
+        if let help = check.help { box.help(help) } else { box }
+    }
+
     /// The ranked list's selected row: the raised fill and a ring in the primary (see `ItemRowSelection.ring`).
     func selectionRing() -> Self {
         var copy = self
         copy.selection = .ring
+        return copy
+    }
+
+    /// The selection style by value (the ranked Skills list picks ring or raised per row).
+    func selectionStyle(_ style: ItemRowSelection) -> Self {
+        var copy = self
+        copy.selection = style
+        return copy
+    }
+
+    /// A row ticked in select mode: the raised fill, no ring (the ring means "open in the panel").
+    func selectionRaised() -> Self {
+        var copy = self
+        copy.selection = .raised
         return copy
     }
 
@@ -156,6 +184,9 @@ private struct ItemRowGround: ViewModifier {
         switch selection {
         case .fill:
             content.background(ItemRow<EmptyView, EmptyView>.fill(selected: isSelected, hovered: hovered))
+        case .raised:
+            let shape = CornerRoleShape(.radius(RadiusRole.step8))
+            content.background(isSelected ? ColorRole.raisedSurface : hovered ? ColorRole.hoverFill : .clear, in: shape)
         case .ring:
             let shape = CornerRoleShape(.radius(RadiusRole.step8))
             content

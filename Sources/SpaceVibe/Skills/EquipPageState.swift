@@ -216,6 +216,22 @@ final class EquipPageState {
         }
     }
 
+    /// The Skills review's Remove (RS-T9): the sheet's removal with every installed agent ticked, for `ids` (those that can be
+    /// written), as ONE write: one `loadout.removeMany` of exactly the folders `EquipSheet.removal` names (or, for rows without a
+    /// readers map, the per-row fallback), one toast, one Undo. The review panel is the confirmation, so no sheet opens. Nil when
+    /// nothing can be removed, a write on one of the rows runs, or an Undo does; else the write's task, true when the core answered
+    /// without a refusal. Pending before this returns, as every press (`FrameWrites.start`).
+    @discardableResult
+    func removeEverywhere(_ ids: [String]) -> Task<Bool, Never>? {
+        guard let model, !model.writes.isUndoing else { return nil }
+        let current = list()
+        let rows = ids.filter { current.row($0)?.isTickable == true }
+        guard !rows.isEmpty else { return nil }
+        let everyone = Set(model.store.snapshot.registry.map(\.id))
+        guard let write = sheetWrite(EquipSheetState(mode: .remove, rowIDs: rows, ticked: everyone)) else { return nil }
+        return model.writes.start(write)
+    }
+
     /// The rows the sheet acted on leave the selection either way (a refusal said so in its toast), and it closes.
     private func close(_ current: EquipSheetState) {
         view = EquipViewState(filter: view.filter, cli: view.cli, ticked: view.ticked.subtracting(current.rowIDs))

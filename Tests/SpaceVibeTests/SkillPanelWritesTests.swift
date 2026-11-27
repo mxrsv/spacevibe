@@ -46,6 +46,9 @@ final class PanelFakeCore: UnservedCore, @unchecked Sendable {
     override func loadoutRemoveFrom(id: String, clis: [String]) async throws -> CoreRemoveFromResult {
         CoreRemoveFromResult(entry: write("removeFrom \(id) \(clis)"), lost: clis, stillHave: [])
     }
+    override func loadoutRemoveMany(ids: [String]) async throws -> CoreRemoveManyResult {
+        CoreRemoveManyResult(entry: write("removeMany \(ids)"), lost: registry.map(\.id))
+    }
     override func journalUndo(id: String) async throws -> CoreUndoResult {
         lock.withLock { _writes.append("undo \(id)") }
         return CoreUndoResult(label: "")

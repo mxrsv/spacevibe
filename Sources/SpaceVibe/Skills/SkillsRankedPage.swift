@@ -34,7 +34,16 @@ struct SkillsRankedPage: View {
                                 router: state.router ?? FrameRouter()) {
             state.select($0)
         }
-        .onDisappear { state.closeOverlays() }
+        // Space ticks the row the arrows reached while select mode is on (RS-T9); outside it the key is left alone.
+        .onKeyPress(.space) {
+            guard page.isSelecting, let id = state.router?.route.selection else { return .ignored }
+            page.tick(id, in: state)
+            return .handled
+        }
+        .onDisappear {
+            state.closeOverlays()
+            page.stopSelecting(state)
+        }
     }
 
     /// The rows the list draws: the pill's (or, with the hidden filter on, the skills missing somewhere), among those the agent menu
@@ -141,24 +150,37 @@ struct SkillsRankedPage: View {
     }
 
     private func rankedRow(_ row: SkillsRankedRow, top: Int, list: EquipListModel) -> some View {
-        let isSelected = state.router?.route.selection == row.id
+        let selecting = page.isSelecting
+        let tick = SkillsSelectModel.tick(row)
+        let isTicked = selecting && tick.canTick && state.view.ticked.contains(row.id)
+        // In select mode a row is ticked, never "open in the panel": the ring (open in the panel) is off, and the raised fill
+        // alone says ticked.
+        let isSelected = !selecting && state.router?.route.selection == row.id
         let actions = EquipFrame.actions(for: row.item, list: list, state: state)
-        return ItemRow(label: row.spoken, height: .ranked, isSelected: isSelected, isKeyboardFocused: chrome.keyboardRow == row.id,
-                       select: {
-            page.choose(row.id, in: state)
-            chrome.pointerSelected()
-            chrome.openInspector()
+        let check = selecting
+            ? ItemRowCheck(value: isTicked ? .on : .off, label: "Select \(row.name)",
+                                                  toggle: { page.tick(row.id, in: state) }, isEnabled: tick.canTick, help: tick.help)
+            : nil
+        return ItemRow(label: row.spoken, height: .ranked, isSelected: isSelected || isTicked,
+                       isKeyboardFocused: chrome.keyboardRow == row.id, check: check, select: {
+            if selecting {
+                page.tick(row.id, in: state)
+            } else {
+                page.choose(row.id, in: state)
+                chrome.pointerSelected()
+                chrome.openInspector()
+            }
         }) {
             HStack(spacing: SpaceRole.step12) {
-                RankTile(row.rank, isSelected: isSelected)
+                RankTile(row.rank, isSelected: isSelected || isTicked)
                 name(row)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 AgentLogoStrip(logos: row.reach.map { AgentLogo(cli: $0.cli, isLit: $0.reach.isLit, help: $0.help) })
                 RankedSessionsCell(Self.sessions(row, top: top))
             }
         }
-        .selectionRing()
-        .frameRowActions(actions)
+        .selectionStyle(isTicked ? .raised : .ring)
+        .frameRowActions(selecting ? [] : actions)
         .frameSelectedRowActions(isSelected ? actions : nil)
     }
 
@@ -194,8 +216,27 @@ struct SkillsRankedPage: View {
     }
 }
 
-/// The Skills toolbar's own control: the agent menu (SP-R1; the Equip toolbar's `All / Never ran` and `Remove N…` are gone, the
-/// pills filter and removing several comes back with the review panel).
+/// The Select / Done button in the toolbar's fixed-width slot (RS-T9; the mock's `skills-c-select` top right): "Select" turns select
+/// mode on, "Done" turns it off and clears the ticks. The slot holds one width, so the search field beside it does not move.
+struct SkillsSelectButton: View {
+    let state: EquipPageState
+    let page: SkillsPageState
+
+    var body: some View {
+        let selecting = page.isSelecting
+        Button { page.toggleSelecting(state) } label: {
+            PushButtonLabel(selecting ? SkillsSelectModel.doneButton : SkillsSelectModel.selectButton,
+                            icon: selecting ? .check : .checkCircle)
+        }
+        .buttonStyle(PushButtonStyle(.control, isActive: selecting))
+        .focusEffectDisabled()
+        .help(selecting ? "Leave select mode (Esc)" : "Choose several skills to remove")
+        .accessibilityValue(selecting ? "On" : "Off")
+    }
+}
+
+/// The Skills toolbar's own control: the agent menu (SP-R1; the Equip toolbar's `All / Never ran` is gone, the pills filter, and
+/// removing several is Select, `SkillsSelectButton`).
 struct SkillsToolbarControls: View {
     let state: EquipPageState
 
