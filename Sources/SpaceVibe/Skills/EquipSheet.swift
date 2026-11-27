@@ -22,9 +22,32 @@ enum EquipSheet {
         let items = sheet.rowIDs.compactMap { id in rows.first { $0.id == id } }
         let shown = clis.filter { $0.supports.supports(kind.kind) }
         let lines = sheet.mode == .add ? addLines(items, clis: shown) : removeLines(items, clis: shown)
+        // Skills only: a skill linked to another one's folder goes with it, and the sheet names it. Subagents keep their sheet.
+        let also = sheet.mode == .remove && kind.kind == .skill ? names(of: reached(removal(sheet, rows: rows)?.members ?? [], rows: items)) : []
         return PerCLISheetModel(mode: sheet.mode, itemName: items.count == 1 ? items[0].name : nil, itemCount: items.count,
                                 noun: kind.noun, lines: lines, ticked: sheet.ticked,
-                                removalLosers: sheet.mode == .remove ? removalLosers(sheet, items: items) : nil)
+                                removalLosers: sheet.mode == .remove ? removalLosers(sheet, items: items) : nil, alsoRemoves: also)
+    }
+
+    /// The members of other rows that removing `members` takes along, because they share a file with a member of `rows` (a link
+    /// to it under another name, or the same folder spelled another way: the core takes them and refuses unless they are named,
+    /// `expandRemoval`). Rows the call picks itself (`rows`) are not "other". In the readers map's order, one entry per member.
+    static func reached(_ members: [String], rows: [EquipListRow]) -> [ItemReaders.Member] {
+        let own = Set(rows.map(\.id))
+        var seen: Set<String> = []
+        var out: [ItemReaders.Member] = []
+        for row in rows {
+            for member in row.readers.readers?.reachedOtherRows(Set(members)) ?? [] where !own.contains(member.rowKey) && seen.insert(member.id).inserted {
+                out.append(member)
+            }
+        }
+        return out
+    }
+
+    /// The names of the rows those members belong to, each once, in order.
+    static func names(of reached: [ItemReaders.Member]) -> [String] {
+        var seen: Set<String> = []
+        return reached.filter { seen.insert($0.rowKey).inserted }.map(\.name)
     }
 
     /// Every CLI, hidden ones included, that loses at least one row when the ticked CLIs' files go together, in the fixed

@@ -76,9 +76,19 @@ struct SkillsRankedRow: Identifiable, Sendable {
     var isNeverRan: Bool { sessions == .zero && item.isNeverRan }
     /// A plugin owns it: read-only, a lock after the name.
     var isLocked: Bool { item.row.isPlugin }
+    /// It belongs to a project (read-only, listed beside a user skill of the same name): the project folder's own name, which
+    /// the row's glyph and the panel's sub-line say. Nil for a skill that is not a project's; empty when the core names no project.
+    var isProject: Bool { item.row.isProject }
+    var projectName: String? { item.row.isProject ? CLIToggleStates.projectName(item.row) : nil }
     /// Its usage cell carries the "added recently" note (D63; `FrameRow.isRecentlyAdded`): a clock after the name.
     var isRecentlyAdded: Bool { item.row.isRecentlyAdded }
     var total: Int { if case .count(let n) = sessions { n } else { 0 } }
+
+    /// "Belongs to project payments-web"; "Belongs to a project" when the core names none.
+    static func projectHelp(_ name: String?) -> String {
+        guard let name, !name.isEmpty else { return "Belongs to a project" }
+        return "Belongs to project \(name)"
+    }
 
     func matches(_ pill: SkillsPill) -> Bool {
         switch pill {
@@ -101,6 +111,7 @@ struct SkillsRankedRow: Identifiable, Sendable {
         }
         parts += reach.map(\.help)
         if isLocked { parts.append("read-only plugin skill") }
+        if isProject { parts.append(Self.projectHelp(projectName)) }
         if isRecentlyAdded { parts.append("added recently") }
         return parts.joined(separator: ", ")
     }

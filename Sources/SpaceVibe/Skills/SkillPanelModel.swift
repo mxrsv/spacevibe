@@ -98,6 +98,9 @@ struct SkillPanelModel: Equatable, Sendable {
     /// How many agents can read it of how many the page shows ("Available in N of M agents").
     let readableBy: Int
     let shown: Int
+    /// Why the panel's Remove is disabled: removing the skill would also take a member the core refuses to remove (a link in a
+    /// project, a plugin's). Nil when Remove works. The disabled button's tooltip.
+    let removeBlock: String?
 
     // MARK: Building
 
@@ -111,6 +114,7 @@ struct SkillPanelModel: Equatable, Sendable {
         }
         let readable = row.reach.filter(\.reach.isLit).count
         let removable = !item.isReadOnly && !item.row.writableMembers.isEmpty
+        let block = SkillsSelectModel.reachBlock(row)?.help
         var leading: [Leading] = []
         var trailing: [Trailing] = []
         let file = item.row.items.first { !$0.file.isEmpty }?.file
@@ -120,7 +124,7 @@ struct SkillPanelModel: Equatable, Sendable {
         if removable {
             if row.sessions == .zero && !isKept {
                 // The page recommends the removal only for a skill it counts as ready to decide: a new one is not.
-                leading = [.remove(isFilled: row.isReadyToDecide), .keep]
+                leading = [.remove(isFilled: row.isReadyToDecide && block == nil), .keep]
             } else {
                 trailing.append(.remove)
             }
@@ -129,10 +133,11 @@ struct SkillPanelModel: Equatable, Sendable {
         return SkillPanelModel(
             rowID: row.id, name: row.name, rank: row.rank, subline: subline(row, isKept: isKept),
             description: description.flatMap { $0.isEmpty ? nil : $0 }, figures: figures(row, readable: readable, now: now, windowDays: windowDays),
-            agents: agents, leading: leading, trailing: trailing, file: file, folder: folder, readableBy: readable, shown: row.reach.count)
+            agents: agents, leading: leading, trailing: trailing, file: file, folder: folder, readableBy: readable, shown: row.reach.count,
+            removeBlock: block)
     }
 
-    /// "Skill · in use", "Skill · never ran", then " · from a plugin" or " · project", " · added recently" and, for a skill that
+    /// "Skill · in use", "Skill · never ran", then " · from a plugin" or " · project payments-web", " · added recently" and, for a skill that
     /// never ran and was kept, " · kept". A skill whose usage is not known says so, and one still being counted says that.
     static func subline(_ row: SkillsRankedRow, isKept: Bool = false) -> String {
         var parts = ["Skill"]
@@ -142,7 +147,11 @@ struct SkillPanelModel: Equatable, Sendable {
         case .unknown: parts.append("usage unknown")
         case .pending: parts.append("counting sessions")
         }
-        if row.isLocked { parts.append("from a plugin") } else if row.item.row.isProject { parts.append("project") }
+        if row.isLocked {
+            parts.append("from a plugin")
+        } else if row.item.row.isProject {
+            parts.append(row.projectName.map { "project \($0)" } ?? "project")
+        }
         if row.isRecentlyAdded { parts.append("added recently") }
         if isKept && row.sessions == .zero { parts.append("kept") }
         return parts.joined(separator: " \u{00B7} ")

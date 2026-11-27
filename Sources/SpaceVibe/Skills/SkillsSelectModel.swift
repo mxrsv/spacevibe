@@ -9,6 +9,11 @@ import Foundation
 /// ticked skill's own folders and any link to the same files), and `RowReaders.fileReaders` names every agent that reads them.
 /// The folder count and the reader count in the review are those two answers, and the write (`EquipPageState.removeEverywhere`)
 /// is built from the same `EquipSheet.removal`, so what the review counts is what `loadout.removeMany` is given.
+///
+/// Removing a folder also takes every other skill that is a link to it (the core requires those members to be named and removes
+/// them): the review names them on the row that causes it ("Also removes pdf-link"), counts them in the folder total and in the
+/// button's number, and a skill whose removal would reach a member the core refuses (a project's link, a plugin's) cannot be
+/// ticked, because the whole call would fail with nothing removed.
 struct SkillsSelectModel: Equatable, Sendable {
     /// Whether a row can be ticked, and when it cannot, why.
     enum Tick: Equatable, Sendable {
@@ -21,6 +26,10 @@ struct SkillsSelectModel: Equatable, Sendable {
         case counting
         /// None of its folders may be written.
         case notRemovable
+        /// Removing it would also remove a link to it that lives in a project: the core refuses, so it is not offered.
+        case projectLink
+        /// Removing it would also remove a plugin's member that shares its folder: the core refuses.
+        case pluginLink
 
         var canTick: Bool { self == .ok }
 
@@ -32,6 +41,8 @@ struct SkillsSelectModel: Equatable, Sendable {
             case .project: "Belongs to a project: change it in the project"
             case .counting: "Still counting sessions: it can be ticked in a moment"
             case .notRemovable: "SpaceVibe cannot remove this skill"
+            case .projectLink: "A project links to this skill: remove the link in the project first"
+            case .pluginLink: "A plugin shares this skill\u{2019}s folder: remove the plugin instead"
             }
         }
     }
@@ -46,6 +57,13 @@ struct SkillsSelectModel: Equatable, Sendable {
         /// no readers map for it).
         let folders: Int?
         let readers: Int?
+        /// The names of the other skills this removal also takes (links to its folder under another name); empty when none.
+        var alsoRemoves: [String] = []
+        /// A write on this skill, started elsewhere, still runs.
+        var isBusy = false
+
+        /// "Also removes pdf-link", "Also removes a and b"; nil when the removal takes nothing else.
+        var also: String? { alsoRemoves.isEmpty ? nil : PerCLISheetModel.alsoRemovesText(alsoRemoves) }
 
         /// "2 folders · 2 agents read them", "1 folder · 1 agent reads it"; "1 skill" without folder information.
         var fact: String {
@@ -59,12 +77,19 @@ struct SkillsSelectModel: Equatable, Sendable {
 
     /// The ticked skills that can be removed, in the list's order.
     let entries: [Entry]
-    /// Every folder the removal takes, counted once; nil when some ticked skill has no folder information.
+    /// Every folder the removal takes, counted once, the folders of the links it also removes included; nil when some ticked skill
+    /// has no folder information.
     let folderTotal: Int?
+    /// How many skills beyond the ticked ones the removal takes (each linked skill once, even when two ticked skills reach it).
+    var otherSkills = 0
 
     var ids: [String] { entries.map(\.id) }
     var count: Int { entries.count }
-    var canRemove: Bool { !entries.isEmpty }
+    /// What will really go: the ticked skills and the linked ones they take along.
+    var removeCount: Int { count + otherSkills }
+    /// A write on a ticked skill, started elsewhere, still runs: Remove would start nothing.
+    var isBusy: Bool { entries.contains(where: \.isBusy) }
+    var canRemove: Bool { !entries.isEmpty && !isBusy }
 
     // MARK: Which rows can be ticked
 
@@ -74,32 +99,71 @@ struct SkillsSelectModel: Equatable, Sendable {
         if item.row.isProject { return .project }
         if item.isPending { return .counting }
         if item.row.writableMembers.isEmpty { return .notRemovable }
-        return .ok
+        return reachBlock(row) ?? .ok
+    }
+
+    /// The agents whose removal of `item` counts: every installed agent, hidden ones included (removing a folder takes it from
+    /// every agent that reads it).
+    private static func everyone(_ item: EquipListRow) -> Set<String> { Set(item.readers.registry.map(\.id)) }
+
+    /// The members of other skills that removing `item` from every agent takes along (empty without a readers map).
+    static func reached(_ item: EquipListRow) -> [ItemReaders.Member] {
+        guard let map = item.readers.readers, !map.elsewhere.isEmpty else { return [] }
+        let sheet = EquipSheetState(mode: .remove, rowIDs: [item.id], ticked: everyone(item))
+        guard let removal = EquipSheet.removal(sheet, rows: [item]) else { return [] }
+        return EquipSheet.reached(removal.members, rows: [item])
+    }
+
+    /// Why removing the skill would be refused by the core because of what it takes along: `.projectLink` or `.pluginLink`; nil when
+    /// nothing it takes along is refused. The page offers no Remove for such a skill, the panel's and the idle list's included.
+    static func reachBlock(_ row: SkillsRankedRow) -> Tick? {
+        let reached = reached(row.item)
+        if reached.contains(where: { $0.refusal == .project }) { return .projectLink }
+        if reached.contains(where: { $0.refusal == .plugin }) { return .pluginLink }
+        return nil
     }
 
     // MARK: The review
 
     /// `ticked` are the ids the page holds; an id that is not a row any more, or cannot be ticked, is left out. `registry` is
     /// every installed agent, hidden ones included: removing a folder takes it from every agent that reads it.
-    static func make(_ ranked: SkillsRankedModel, ticked: Set<String>, registry: [CoreRegistryCLI]) -> SkillsSelectModel {
+    static func make(_ ranked: SkillsRankedModel, ticked: Set<String>, registry: [CoreRegistryCLI], busy: Set<String> = []) -> SkillsSelectModel {
         let everyone = Set(registry.map(\.id))
-        var entries: [Entry] = []
+        struct Draft {
+            let row: SkillsRankedRow
+            let folders: Int?
+            let readers: Int?
+            let also: [String]
+        }
+        var drafts: [Draft] = []
         var folders: Set<String> = []
+        var otherKeys: Set<String> = []
         var allKnown = true
         for row in ranked.rows where ticked.contains(row.id) && tick(row).canTick {
             let sheet = EquipSheetState(mode: .remove, rowIDs: [row.id], ticked: everyone)
             var count: Int?
             var readers: Int?
+            var also: [String] = []
             if let removal = EquipSheet.removal(sheet, rows: [row.item]), !removal.members.isEmpty {
                 count = removal.members.count
                 folders.formUnion(removal.members)
                 readers = row.item.readers.fileReaders(removing: Set(removal.members))?.count
+                let reached = EquipSheet.reached(removal.members, rows: [row.item])
+                also = EquipSheet.names(of: reached)
+                otherKeys.formUnion(reached.map(\.rowKey))
             } else {
                 allKnown = false
             }
-            entries.append(Entry(id: row.id, name: row.name, reach: row.reach, folders: count, readers: readers))
+            drafts.append(Draft(row: row, folders: count, readers: readers, also: also))
         }
-        return SkillsSelectModel(entries: entries, folderTotal: allKnown && !entries.isEmpty ? folders.count : nil)
+        // One row without a readers map turns the whole removal into the per-agent fallback: nothing then says which folders go.
+        let entries = drafts.map { draft in
+            Entry(id: draft.row.id, name: draft.row.name, reach: draft.row.reach, folders: allKnown ? draft.folders : nil,
+                  readers: allKnown ? draft.readers : nil, alsoRemoves: allKnown ? draft.also : [], isBusy: busy.contains(draft.row.id))
+        }
+        let tickedIDs = Set(entries.map(\.id))
+        return SkillsSelectModel(entries: entries, folderTotal: allKnown && !entries.isEmpty ? folders.count : nil,
+                                 otherSkills: allKnown ? otherKeys.subtracting(tickedIDs).count : 0)
     }
 
     // MARK: Words
@@ -120,15 +184,23 @@ struct SkillsSelectModel: Equatable, Sendable {
     var note: String? {
         guard !entries.isEmpty else { return nil }
         guard let folderTotal else {
-            return "Their folders will be removed. Every agent that reads them loses the skill. Undo brings them back."
+            // No readers map for some skill: the removal goes agent by agent over the agents the page shows, and the core's own
+            // refusal names any other agent that still reads a file.
+            return "The skills are removed from the agents shown here. Undo brings them back."
         }
         let pronoun = folderTotal == 1 ? "it" : "them"
         return "\(NumberWording.plural(folderTotal, "folder")) will be removed. Every agent that reads \(pronoun) loses the skill. "
             + "Undo brings \(pronoun) back."
     }
 
-    /// "Remove 2 skills", "Remove 1 skill"; "Remove skills" while nothing is ticked (the button is then disabled).
+    /// "Remove 2 skills" (what really goes, linked skills included), "Remove 1 skill"; "Remove skills" while nothing is ticked (the button is then disabled).
     var removeTitle: String {
-        entries.isEmpty ? "Remove skills" : "Remove \(NumberWording.plural(count, "skill"))"
+        entries.isEmpty ? "Remove skills" : "Remove \(NumberWording.plural(removeCount, "skill"))"
     }
+
+    static let busyHelp = "A change to one of these skills is still running."
+    static let removeHelp = "Remove the ticked skills from every agent that reads them"
+
+    /// The Remove button's tooltip: why it is disabled, or what it does.
+    var removeButtonHelp: String { isBusy ? Self.busyHelp : canRemove ? Self.removeHelp : subline }
 }

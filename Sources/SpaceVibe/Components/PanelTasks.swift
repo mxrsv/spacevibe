@@ -137,6 +137,8 @@ struct PanelReviewRow: View {
     let name: String
     let logos: [AgentLogo]
     let fact: String
+    /// A second quiet line: what else the removal takes ("Also removes pdf-link"). Nil when it takes nothing more.
+    var also: String? = nil
     /// The icon button's sentence (tooltip and VoiceOver): "Take out of the selection".
     let untickHelp: String
     let untick: () -> Void
@@ -153,6 +155,9 @@ struct PanelReviewRow: View {
                 HStack(spacing: SpaceRole.step8) {
                     AgentLogoStrip(logos: logos)
                     Text(verbatim: fact).typeRole(.quiet).foregroundStyle(ColorRole.ink3).lineLimit(1).truncationMode(.tail)
+                }
+                if let also {
+                    Text(verbatim: also).typeRole(.quiet).foregroundStyle(ColorRole.ink2).lineLimit(2).truncationMode(.tail).help(also)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

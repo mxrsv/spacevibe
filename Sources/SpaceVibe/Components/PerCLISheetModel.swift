@@ -42,6 +42,9 @@ struct PerCLISheetModel: Hashable, Sendable {
     /// `losersOf` over all ticked folders). Two lines can each leave a reader its other copy and together take both, so the
     /// per-line `losers` alone can undercount; when set, `affected` is this.
     var removalLosers: [CLIIdentity]?
+    /// Remove only: the other items (by name) the ticked lines' removal also takes, because they share a file with a picked one
+    /// (a link to the same folder under another name). The sheet says so before anything is written.
+    var alsoRemoves: [String] = []
 
     // MARK: Derived
 
@@ -91,6 +94,17 @@ struct PerCLISheetModel: Hashable, Sendable {
     var sharedWarning: String? {
         guard mode == .remove, !alsoAffected.isEmpty else { return nil }
         return "Shared files: this also removes \(itemCount == 1 ? "it" : "them") for \(CLINames.sentence(alsoAffected))."
+    }
+
+    /// "Also removes pdf-link." / "Also removes a and b."; nil when the removal takes nothing else.
+    var alsoRemovesWarning: String? {
+        guard mode == .remove, canConfirm, !alsoRemoves.isEmpty else { return nil }
+        return PerCLISheetModel.alsoRemovesText(alsoRemoves) + "."
+    }
+
+    /// "Also removes a", "Also removes a and b", "Also removes a, b and c": the one wording the Skills review and the sheet share.
+    static func alsoRemovesText(_ names: [String]) -> String {
+        "Also removes \(CLINames.sentence(names))"
     }
 
     /// Ticking a line that cannot be ticked does nothing.

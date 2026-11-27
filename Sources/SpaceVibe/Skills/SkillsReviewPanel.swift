@@ -11,7 +11,7 @@ struct SkillsReviewPanel: View {
     let ranked: SkillsRankedModel
 
     var body: some View {
-        let model = SkillsSelectModel.make(ranked, ticked: state.view.ticked, registry: state.store?.snapshot.registry ?? [])
+        let model = state.review(ranked)
         VStack(alignment: .leading, spacing: 0) {
             header(model)
             PanelDivider()
@@ -20,7 +20,7 @@ struct SkillsReviewPanel: View {
                     ForEach(model.entries) { entry in
                         PanelReviewRow(name: entry.name,
                                        logos: entry.reach.map { AgentLogo(cli: $0.cli, isLit: $0.reach.isLit, help: $0.help) },
-                                       fact: entry.fact, untickHelp: SkillsSelectModel.untickHelp) {
+                                       fact: entry.fact, also: entry.also, untickHelp: SkillsSelectModel.untickHelp) {
                             page.untick(entry.id, in: state)
                         }
                         PanelDivider()
@@ -56,7 +56,7 @@ struct SkillsReviewPanel: View {
                 .buttonStyle(PushButtonStyle(.primary, size: .small, isLoading: busy))
                 .focusEffectDisabled()
                 .disabled(!model.canRemove)
-                .help(model.canRemove ? "Remove the ticked skills from every agent that reads them" : model.subline)
+                .help(model.removeButtonHelp)
             Button { page.stopSelecting(state) } label: { PushButtonLabel(SkillsSelectModel.cancel, size: .small) }
                 .buttonStyle(PushButtonStyle(.control, size: .small))
                 .focusEffectDisabled()

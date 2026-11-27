@@ -11,12 +11,19 @@ import Foundation
 struct SkillsIdleModel: Sendable {
     /// What a never-ran row offers.
     enum Decision: Hashable, Sendable {
+        /// Why SpaceVibe does not change a read-only skill.
+        enum Why: Hashable, Sendable {
+            case plugin, project
+            /// Neither, but none of its folders is one SpaceVibe may write.
+            case noFolder
+        }
+
         /// Ready to decide: the buttons "Keep" and "Remove".
         case decide
         /// Added in the last 24 hours: too new to judge, no buttons.
         case tooNew
-        /// A plugin's or a project's skill, or one with no folder SpaceVibe may write: SpaceVibe does not change it.
-        case readOnly
+        /// SpaceVibe does not change it, for the reason given.
+        case readOnly(Why)
         /// The person kept it: it stays and is not suggested again.
         case kept
 
@@ -35,7 +42,9 @@ struct SkillsIdleModel: Sendable {
             switch self {
             case .decide: nil
             case .tooNew: "Added recently: too new to judge"
-            case .readOnly: "Owned by a plugin or a project: SpaceVibe does not change it"
+            case .readOnly(.plugin): "Owned by a plugin: SpaceVibe does not change it"
+            case .readOnly(.project): "Belongs to a project: SpaceVibe does not change it"
+            case .readOnly(.noFolder): "None of its folders is one SpaceVibe may change"
             case .kept: "Kept: SpaceVibe does not suggest removing it"
             }
         }
@@ -47,12 +56,15 @@ struct SkillsIdleModel: Sendable {
         let decision: Decision
         /// "added 41 days ago", when the core gave a first-seen time.
         let added: String?
+        /// Why Remove is disabled on a row ready to decide: the removal would also take a member the core refuses (a link in a
+        /// project, a plugin's). Nil when Remove works.
+        var removeBlock: String?
 
         var id: String { row.id }
         var name: String { row.name }
         var agents: [AgentLogo] { row.reach.map { AgentLogo(cli: $0.cli, isLit: $0.reach.isLit, help: $0.help) } }
         var spoken: String {
-            ([name, "never ran"] + [added, decision.help ?? "ready to decide"].compactMap { $0 }).joined(separator: ", ")
+            ([name, "never ran"] + [added, decision.help ?? "ready to decide", removeBlock].compactMap { $0 }).joined(separator: ", ")
         }
     }
 
@@ -127,8 +139,10 @@ struct SkillsIdleModel: Sendable {
 
     static func make(_ ranked: SkillsRankedModel, kept: Set<String>, now: Date) -> SkillsIdleModel {
         let never = ranked.rows.filter(\.isNeverRan).map { row -> NeverRan in
-            NeverRan(row: row, decision: decision(row, kept: kept),
-                     added: row.item.row.firstSeen.map { DayWording.added(secondsAgo: now.timeIntervalSince($0)) })
+            let decided = decision(row, kept: kept)
+            return NeverRan(row: row, decision: decided,
+                            added: row.item.row.firstSeen.map { DayWording.added(secondsAgo: now.timeIntervalSince($0)) },
+                            removeBlock: decided == .decide ? SkillsSelectModel.reachBlock(row)?.help : nil)
         }
         let worth = ranked.rows.filter(\.isWorthAdding).map { row -> Worth in
             let targets = row.reach.filter { $0.reach == .missing && SkillPanelModel.action(row.item, cli: $0.cli.id) == .add }.map(\.cli)
@@ -138,11 +152,12 @@ struct SkillsIdleModel: Sendable {
     }
 
     /// Which mark or buttons a never-ran row gets. A skill the page calls ready to decide (never ran, writable, not kept, not new)
-    /// gets the buttons; otherwise the first reason it cannot be decided: owned elsewhere, kept, too new, else nothing writable.
+    /// gets the buttons; otherwise the first reason it cannot be decided: a plugin's or a project's, kept, too new, else nothing writable.
     static func decision(_ row: SkillsRankedRow, kept: Set<String>) -> Decision {
-        if row.item.isReadOnly { return .readOnly }
+        if row.item.row.isPlugin { return .readOnly(.plugin) }
+        if row.item.row.isProject { return .readOnly(.project) }
         if kept.contains(row.id) { return .kept }
         if row.isRecentlyAdded { return .tooNew }
-        return row.isReadyToDecide ? .decide : .readOnly
+        return row.isReadyToDecide ? .decide : .readOnly(.noFolder)
     }
 }

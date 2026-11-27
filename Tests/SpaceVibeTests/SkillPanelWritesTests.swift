@@ -2,8 +2,10 @@ import Foundation
 import Testing
 @testable import SpaceVibe
 
-/// The engine the panel's write tests talk to: the shot data's skills at two agents, a log of every write, and a Keep list that
-/// `findings.keep` fills, as the core's would.
+/// The engine the panel's write tests talk to: the shot data's skills at two agents, a log of every write, a Keep list that
+/// `findings.keep` fills, and rows that change as the core's would: `loadout.removeMany` takes its members out of `loadout.rows`
+/// and `journal.undo` puts them back. A test can make a method refuse (`refuse`), which changes nothing, as the core's refusals
+/// do (every check comes before the first write).
 final class PanelFakeCore: UnservedCore, @unchecked Sendable {
     let registry: [CoreRegistryCLI]
     /// The log window `usage.scan` reports: none until a test sets one.
@@ -11,15 +13,43 @@ final class PanelFakeCore: UnservedCore, @unchecked Sendable {
     private let lock = NSLock()
     private var _writes: [String] = []
     private var _kept: [String] = []
+    private var _many: [[String]] = []
+    /// The members removed now, and what each journal entry removed (for its Undo).
+    private var _removed: Set<String> = []
+    private var _entries: [String: Set<String>] = [:]
+    private var _refusals: [String: CoreError] = [:]
+    private let whole: CoreLoadoutRows
     var writes: [String] { lock.withLock { _writes } }
-    let rows: CoreLoadoutRows
+    /// The ids of every `loadout.removeMany` call that was accepted, in order.
+    var removeManyCalls: [[String]] { lock.withLock { _many } }
+    /// `loadout.rows` now: every member that is not removed.
+    var rows: CoreLoadoutRows {
+        lock.withLock {
+            var rows = whole
+            rows.items = whole.items.filter { !_removed.contains($0.id) }
+            return rows
+        }
+    }
 
     init(clis: Int = 2, windows: CoreUsageWindows? = nil) {
         let none = CoreLogWindow(files: 0, oldest: nil, newest: nil)
         self.windows = windows ?? CoreUsageWindows(claude: none, codex: none)
         registry = EquipShotData.registry(count: clis)
-        rows = EquipShotData.loadout(.skill, specs: EquipShotData.skills, registry: registry, now: Date())
+        whole = EquipShotData.loadout(.skill, specs: EquipShotData.skills, registry: registry, now: Date())
         super.init()
+    }
+
+    /// The next call of `method` (`copyTo`, `removeFrom`, `removeMany`, `keep`) answers with this refusal, until `allow`.
+    func refuse(_ method: String, _ message: String, status: Int = 409) {
+        lock.withLock { _refusals[method] = CoreError(message, status: status) }
+    }
+
+    func allow(_ method: String) {
+        lock.withLock { _refusals[method] = nil }
+    }
+
+    private func check(_ method: String) throws {
+        if let refusal = lock.withLock({ _refusals[method] }) { throw refusal }
     }
 
     private func write(_ line: String) -> CoreJournalEntry {
@@ -37,20 +67,33 @@ final class PanelFakeCore: UnservedCore, @unchecked Sendable {
     override func journalHistory() async throws -> CoreJournalHistory { CoreJournalHistory(entries: []) }
     override func findingsKept() async throws -> CoreKeptFindings { CoreKeptFindings(kept: lock.withLock { _kept }) }
     override func findingsKeep(id: String) async throws -> CoreEntryResult {
+        try check("keep")
         lock.withLock { _kept.append(id) }
         return CoreEntryResult(entry: write("keep \(id)"))
     }
     override func loadoutCopyTo(id: String, targets: [String]) async throws -> CoreCopyToResult {
-        CoreCopyToResult(entry: write("copyTo \(id) \(targets)"), alsoReaders: [])
+        try check("copyTo")
+        return CoreCopyToResult(entry: write("copyTo \(id) \(targets)"), alsoReaders: [])
     }
     override func loadoutRemoveFrom(id: String, clis: [String]) async throws -> CoreRemoveFromResult {
-        CoreRemoveFromResult(entry: write("removeFrom \(id) \(clis)"), lost: clis, stillHave: [])
+        try check("removeFrom")
+        return CoreRemoveFromResult(entry: write("removeFrom \(id) \(clis)"), lost: clis, stillHave: [])
     }
     override func loadoutRemoveMany(ids: [String]) async throws -> CoreRemoveManyResult {
-        CoreRemoveManyResult(entry: write("removeMany \(ids)"), lost: registry.map(\.id))
+        try check("removeMany")
+        let entry = write("removeMany \(ids)")
+        lock.withLock {
+            _many.append(ids)
+            _removed.formUnion(ids)
+            _entries[entry.id] = Set(ids)
+        }
+        return CoreRemoveManyResult(entry: entry, lost: registry.map(\.id))
     }
     override func journalUndo(id: String) async throws -> CoreUndoResult {
-        lock.withLock { _writes.append("undo \(id)") }
+        lock.withLock {
+            _writes.append("undo \(id)")
+            _removed.subtract(_entries[id] ?? [])
+        }
         return CoreUndoResult(label: "")
     }
 }
@@ -179,14 +222,15 @@ struct SkillPanelWritesTests {
         #expect(toasts.current?.message == "Added review-pr to Codex" && toasts.undoStack.count == 1)
     }
 
-    @Test("Add to All k agents is one copyTo naming every agent that cannot read it, with one Undo; an agent that can read it is left out")
+    @Test("Add to every agent is one copyTo naming only the agents that cannot read it and that the core writes (Claude Code and Codex); one that reads it is left out")
     func addToAllAgents() async {
-        let (core, _, state, _, toasts) = await setUp(clis: 5)
+        // The real core copies only into Claude Code's and Codex's folders (`loadout.copyTo` refuses any other agent with 400),
+        // so the write is judged with those two. The menu with several targets is `SkillsIdleModelTests.addToTwo` and `addToThree`.
+        let (core, _, state, _, toasts) = await setUp()
         let item = row(state, "review-pr").item
-        // Cursor CLI reads ~/.claude/skills already: asking for it adds nothing there.
-        await state.add(item, to: ["codex", "cursor", "copilot"])?.value
-        #expect(core.writes == ["copyTo claude:skill:review-pr [\"codex\", \"copilot\"]"])
+        await state.add(item, to: ["claude", "codex"])?.value
+        #expect(core.writes == ["copyTo claude:skill:review-pr [\"codex\"]"])
         #expect(toasts.undoStack.count == 1)
-        #expect(state.add(item, to: ["cursor"]) == nil, "nothing to add: no write")
+        #expect(state.add(item, to: ["claude"]) == nil, "Claude Code reads it already: nothing to add, no write")
     }
 }

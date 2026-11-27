@@ -28,7 +28,7 @@ struct SkillPanelModelTests {
         #expect(Self.panel("commit-helper").subline == "Skill \u{00B7} in use")
         #expect(Self.panel("pdf-extract").subline == "Skill \u{00B7} never ran")
         #expect(Self.panel("brand-voice").subline == "Skill \u{00B7} never ran \u{00B7} from a plugin")
-        #expect(Self.panel("checkout-flows").subline == "Skill \u{00B7} never ran \u{00B7} project")
+        #expect(Self.panel("checkout-flows").subline == "Skill \u{00B7} never ran \u{00B7} project payments-web")
         #expect(Self.panel("release-notes").subline == "Skill \u{00B7} never ran \u{00B7} added recently")
         #expect(Self.panel("figma-sync").subline == "Skill \u{00B7} in use \u{00B7} from a plugin")
         #expect(Self.panel("pdf-extract", kept: ["skill::pdf-extract"]).subline == "Skill \u{00B7} never ran \u{00B7} kept")

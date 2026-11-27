@@ -60,12 +60,36 @@ struct SkillsIdleModelTests {
         let decision = { (name: String) in model.neverRan.first { $0.name == name }!.decision }
         #expect(decision("pdf-extract") == .decide && decision("changelog-writer") == .decide)
         #expect(decision("release-notes") == .tooNew)
-        #expect(decision("brand-voice") == .readOnly, "a plugin's")
-        #expect(decision("checkout-flows") == .readOnly, "a project's")
+        #expect(decision("brand-voice") == .readOnly(.plugin), "a plugin's")
+        #expect(decision("checkout-flows") == .readOnly(.project), "a project's")
         let kept = Self.idle(kept: ["skill::pdf-extract"])
         #expect(kept.neverRan.first { $0.name == "pdf-extract" }!.decision == .kept)
         #expect(kept.neverRan.first { $0.name == "changelog-writer" }!.decision == .decide)
         #expect(SkillsIdleModel.Decision.allMarks == [nil, "Too new", "Read-only", "Kept"])
+    }
+
+    @Test("each reason a skill is read-only has its own true sentence; the mark says Read-only for all")
+    func readOnlyReasons() {
+        let model = Self.idle()
+        let help = { (name: String) in model.neverRan.first { $0.name == name }!.decision.help }
+        #expect(help("brand-voice") == "Owned by a plugin: SpaceVibe does not change it")
+        #expect(help("checkout-flows") == "Belongs to a project: SpaceVibe does not change it")
+        // Neither a plugin's nor a project's, and none of its folders may be written: it says that, not "a plugin or a project".
+        var rows = D.loadout(.skill, specs: [Spec(name: "stuck", description: "d", claude: 0, codex: 0, addedDays: 90)], registry: D.registry(count: 2),
+                             now: Self.now)
+        for index in rows.items.indices {
+            rows.items[index].removable = false
+            rows.items[index].project = "~/work/odd"
+        }
+        let ranked = SkillsRankedModelTests.ranked(specs: [Spec(name: "stuck", description: "d", claude: 0, codex: 0)], loadout: .some(rows))
+        let stuck = SkillsIdleModel.make(ranked, kept: [], now: Self.now).neverRan[0]
+        #expect(stuck.decision == .readOnly(.noFolder) && stuck.decision.mark == "Read-only")
+        #expect(stuck.decision.help == "None of its folders is one SpaceVibe may change")
+        for why in [SkillsIdleModel.Decision.Why.plugin, .project, .noFolder] {
+            #expect(SkillsIdleModel.Decision.readOnly(why).mark == "Read-only")
+        }
+        let helps = [SkillsIdleModel.Decision.Why.plugin, .project, .noFolder].compactMap { SkillsIdleModel.Decision.readOnly($0).help }
+        #expect(Set(helps).count == 3 && !helps.contains { $0.contains("plugin or a project") })
     }
 
     @Test("a row has the buttons exactly when the page calls it ready to decide")
@@ -183,7 +207,7 @@ struct SkillsIdleModelTests {
 
 extension SkillsIdleModel.Decision {
     /// Each decision's mark, in the declaration's order.
-    static var allMarks: [String?] { [SkillsIdleModel.Decision.decide, .tooNew, .readOnly, .kept].map(\.mark) }
+    static var allMarks: [String?] { [SkillsIdleModel.Decision.decide, .tooNew, .readOnly(.noFolder), .kept].map(\.mark) }
 }
 
 /// The log window in the Skills list header and the panel (RS-T10): where it comes from, what it says and what shows without it.

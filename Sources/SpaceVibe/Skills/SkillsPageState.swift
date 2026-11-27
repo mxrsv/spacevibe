@@ -20,10 +20,18 @@ final class SkillsPageState {
     /// write is the same `loadout.removeMany` (`EquipPageState.removeEverywhere`). Changing the agent menu clears the ticks, as it
     /// does there; a pill or the search does not, and the review lists every ticked skill whatever the list shows.
     private(set) var isSelecting = false
+    /// Which select session this is: raised each time select mode is entered, so a write started in one session can tell, when it
+    /// finishes, that select mode was left and entered again since (and leaves the new session's ticks alone).
+    private(set) var session = 0
 
     /// The toolbar's Select / Done.
     func toggleSelecting(_ state: EquipPageState) {
-        if isSelecting { stopSelecting(state) } else { isSelecting = true }
+        if isSelecting {
+            stopSelecting(state)
+        } else {
+            session += 1
+            isSelecting = true
+        }
     }
 
     /// Done, Cancel, Esc or a finished removal: select mode ends and the ticks go.
@@ -54,13 +62,16 @@ final class SkillsPageState {
 
     /// The review's Remove: every ticked skill, in every agent that has it, as one write with one Undo. When it was done, select
     /// mode ends and the page shows its task lists again; when the core refused (its toast says so), the ticks stay for another try.
+    /// Nothing starts while a write on one of the ticked skills runs. A write that finishes after select mode was left and entered
+    /// again changes nothing of the new session.
     @discardableResult
     func removeTicked(in state: EquipPageState) -> Task<Void, Never>? {
         guard isSelecting else { return nil }
-        let ids = SkillsSelectModel.make(state.ranked(), ticked: state.view.ticked, registry: state.store?.snapshot.registry ?? []).ids
-        guard let task = state.removeEverywhere(ids) else { return nil }
+        let review = state.review(state.ranked())
+        guard review.canRemove, let task = state.removeEverywhere(review.ids) else { return nil }
+        let started = session
         return Task { @MainActor in
-            guard await task.value, isSelecting else { return }
+            guard await task.value, isSelecting, session == started else { return }
             stopSelecting(state)
             state.select(nil)
         }
@@ -101,6 +112,13 @@ final class SkillsPageState {
 }
 
 extension EquipPageState {
+    /// The select-mode review now: the ticked skills, with those that have a write running that this review did not start.
+    func review(_ ranked: SkillsRankedModel) -> SkillsSelectModel {
+        let ownWrite = isPending(EquipControl.sheet(kind.page))
+        let busy = ownWrite ? [] : Set(ranked.rows.filter { view.ticked.contains($0.id) && isRowBusy($0.item) }.map(\.id))
+        return SkillsSelectModel.make(ranked, ticked: view.ticked, registry: store?.snapshot.registry ?? [], busy: busy)
+    }
+
     /// The Skills page's ranked derivation now: the Equip rows, the store's Keep list and the log window of the last usage scan.
     func ranked(now: Date = Date()) -> SkillsRankedModel {
         SkillsRankedModel.make(from: list(now: now), kept: store?.appliedFacts.findings.kept ?? [],

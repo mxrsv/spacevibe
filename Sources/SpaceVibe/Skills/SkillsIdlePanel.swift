@@ -51,13 +51,13 @@ struct SkillsIdlePanel: View {
                     Button { state.openSheet(.remove, rows: [entry.id]) } label: { PushButtonLabel(SkillPanelWording.remove, size: .small) }
                         .buttonStyle(PushButtonStyle(.control, size: .small, isLoading: state.isPending(EquipControl.sheet(state.kind.page))))
                         .focusEffectDisabled()
-                        .disabled(entry.row.item.isPending)
-                        .help("Choose the agents to remove it from")
+                        .disabled(entry.row.item.isPending || entry.removeBlock != nil)
+                        .help(entry.removeBlock ?? "Choose the agents to remove it from")
                 }
             case .tooNew:
                 PanelStatusMark(text: SkillsIdleModel.Decision.tooNew.mark ?? "", icon: .clock, help: entry.decision.help)
             case .readOnly:
-                PanelStatusMark(text: SkillsIdleModel.Decision.readOnly.mark ?? "", icon: .lockSimple, help: entry.decision.help)
+                PanelStatusMark(text: entry.decision.mark ?? "", icon: .lockSimple, help: entry.decision.help)
             case .kept:
                 PanelStatusMark(text: SkillsIdleModel.Decision.kept.mark ?? "", help: entry.decision.help)
             }

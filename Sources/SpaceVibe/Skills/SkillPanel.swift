@@ -194,8 +194,8 @@ private struct SkillPanelBody: View {
             .buttonStyle(PushButtonStyle(isFilled ? .primary : .control, size: .small,
                                          isLoading: state.isPending(EquipControl.sheet(state.kind.page))))
             .focusEffectDisabled()
-            .disabled(row.item.isPending)
-            .help("Choose the agents to remove it from")
+            .disabled(row.item.isPending || model.removeBlock != nil)
+            .help(model.removeBlock ?? "Choose the agents to remove it from")
         case .keep:
             Button { state.keep(row.item) } label: {
                 PushButtonLabel(SkillPanelWording.keep, icon: .pushPin, size: .small)
@@ -219,7 +219,7 @@ private struct SkillPanelBody: View {
                 if let folder = model.folder { SkillFileOpening.reveal(folder: folder) }
             }
         case .remove:
-            iconButton(.trash, help: SkillPanelWording.removeIcon, isDisabled: row.item.isPending,
+            iconButton(.trash, help: model.removeBlock ?? SkillPanelWording.removeIcon, isDisabled: row.item.isPending || model.removeBlock != nil,
                        isLoading: state.isPending(EquipControl.sheet(state.kind.page))) {
                 state.openSheet(.remove, rows: [row.id])
             }

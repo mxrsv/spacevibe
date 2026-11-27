@@ -184,7 +184,7 @@ struct SkillsRankedPage: View {
         .frameSelectedRowActions(isSelected ? actions : nil)
     }
 
-    /// The name, dimmed on a skill that has no rank, then the lock of a plugin's skill and the clock of a new one.
+    /// The name, dimmed on a skill that has no rank, then the lock of a plugin's skill, the folder of a project's and the clock of a new one.
     private func name(_ row: SkillsRankedRow) -> some View {
         HStack(spacing: SpaceRole.step6) {
             MiddleTruncatedText(row.name)
@@ -194,6 +194,12 @@ struct SkillsRankedPage: View {
             if row.isLocked {
                 FrameGlyph(.lockSimple, side: SizeRole.icon12, ink: ColorRole.ink3, label: Self.lockHelp)
                     .help(Self.lockHelp)
+            }
+            if row.isProject {
+                // A project's skill and a user skill can share a name: the folder glyph, and the project's name on hover.
+                let help = SkillsRankedRow.projectHelp(row.projectName)
+                FrameGlyph(.folderSimple, side: SizeRole.icon12, ink: ColorRole.ink3, label: help)
+                    .help(help)
             }
             if row.isRecentlyAdded {
                 FrameGlyph(.clock, side: SizeRole.icon12, ink: ColorRole.ink3, label: Self.clockHelp)

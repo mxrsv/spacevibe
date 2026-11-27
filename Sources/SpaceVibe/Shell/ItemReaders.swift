@@ -18,6 +18,21 @@ struct ItemReaders: Equatable, Sendable {
         /// The readers of the member's own folder entry and its owner, for via: a link folder is judged as spelled.
         let folderReadBy: [String]
         let folderOwner: String
+        /// The row the member belongs to (`CoreInventoryItem.key`; a Hook's own id) and the name that row shows.
+        let rowKey: String
+        let name: String
+        /// Why the core would refuse to remove this member (`removeMany` 403: a project's or a plugin's), nil when it may go.
+        let refusal: Refusal?
+
+        /// The two refusals `loadout.removeMany` makes before it writes: a member under a project folder, and a plugin's.
+        enum Refusal: Equatable, Sendable { case project, plugin }
+
+        /// `FrameRow.writableMembers`' rule: a member the app's writes may take is removable, or the user's own outside any
+        /// project (the Codex skills of `~/.agents/skills` are not `removable` only for the v5 methods).
+        static func refusalFor(removable: Bool, owner: String, scope: CoreInventoryScope, project: String?) -> Refusal? {
+            if removable || (!FrameRow.isPluginOwner(owner) && scope == .global && project == nil) { return nil }
+            return scope == .project ? .project : .plugin
+        }
     }
 
     /// In the row's order.
@@ -49,12 +64,14 @@ struct ItemReaders: Equatable, Sendable {
         for item in row.items {
             guard let path = item.folder, let realPath = item.realPath, let folder = byPath[path] else { return nil }
             built.append(Member(id: item.id, folder: path, realPath: realPath, isLink: item.owner == "link", readBy: readers(of: folder),
-                                folderReadBy: folder.readBy, folderOwner: folder.ownedBy))
+                                folderReadBy: folder.readBy, folderOwner: folder.ownedBy, rowKey: item.key, name: item.name,
+                                refusal: Member.refusalFor(removable: item.removable, owner: item.owner, scope: item.scope, project: item.project)))
         }
         for hook in row.hooks {
             guard let path = hook.folder, let folder = byPath[path] else { return nil }
             built.append(Member(id: hook.id, folder: path, realPath: "hook:\(hook.id)", isLink: false, readBy: readers(of: folder),
-                                folderReadBy: folder.readBy, folderOwner: folder.ownedBy))
+                                folderReadBy: folder.readBy, folderOwner: folder.ownedBy, rowKey: hook.key, name: hook.event,
+                                refusal: Member.refusalFor(removable: hook.removable, owner: hook.owner, scope: hook.scope, project: hook.project)))
         }
         guard !built.isEmpty else { return nil }
         let rowIDs = Set(row.items.map(\.id))
@@ -64,7 +81,8 @@ struct ItemReaders: Equatable, Sendable {
             guard let realPath = item.realPath, files.contains(realPath) else { continue }
             guard let path = item.folder, let folder = byPath[path] else { return nil }
             others.append(Member(id: item.id, folder: path, realPath: realPath, isLink: item.owner == "link", readBy: readers(of: folder),
-                                 folderReadBy: folder.readBy, folderOwner: folder.ownedBy))
+                                 folderReadBy: folder.readBy, folderOwner: folder.ownedBy, rowKey: item.key, name: item.name,
+                                 refusal: Member.refusalFor(removable: item.removable, owner: item.owner, scope: item.scope, project: item.project)))
         }
         members = built
         elsewhere = others
@@ -103,6 +121,10 @@ struct ItemReaders: Equatable, Sendable {
         let read = Set((members + elsewhere).filter { removed.contains($0.id) }.flatMap(\.readBy))
         return clis.filter(read.contains)
     }
+
+    /// The members of other rows that `removed` takes along (pass it through `expand` first), in the readers map's order: the
+    /// skills a person did not pick that the same removal also deletes (a link to the picked folder under another name).
+    func reachedOtherRows(_ removed: Set<String>) -> [Member] { elsewhere.filter { removed.contains($0.id) } }
 
     /// The removal reaches members of other rows: `loadout.removeFrom` names CLIs of this row only, so such a removal is
     /// refused unless it goes through `loadout.removeMany` with those member ids too.
