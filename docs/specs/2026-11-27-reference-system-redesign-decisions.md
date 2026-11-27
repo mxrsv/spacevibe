@@ -1,0 +1,108 @@
+# SpaceVibe: redesign on one reference system, decision ledger
+
+Date: 2026-11-27
+Status: active ledger, last row ND27 on 2026-11-27. The Skills page is approved by the owner's eye in dark (ND12); nothing is built. Where this ledger and an older interface document disagree, this ledger wins for the pages it covers, and the older document is fixed or frozen when that page is rebuilt.
+ID namespace: `ND<n>` is a decision of this ledger. `NDS<n>` is a line settled by the agent and shown to the owner, who corrected none of them. `NDF<n>` is a fact read from the core or from a vendor's documentation.
+
+Source: one working session with the owner on 2026-11-27 (three rounds on what the Skills page shows, then a question-by-question round with the repo's vocabulary and the core's code open). Owner's words are quoted verbatim in Vietnamese (W20).
+Mock and screens: [`mocks/redesign-2026-11-27/`](../../mocks/redesign-2026-11-27/README.md). Requirements for the first page: [Skills page spec](2026-11-27-skills-page-redesign.md).
+
+## Problem
+
+More than ten mock rounds for the Skills page were judged correct but not beautiful. The cause found on 2026-11-27: there was no visual reference, and each round carried the previous mock's structure along. The owner then picked one reference design system (two screens of one author: a light review-inbox page and the same system in dark) and asked for a redesign of the whole window in it, dark first, keeping only page names, real data and real actions.
+
+## Decisions
+
+| ID | Decision | Owner's words |
+| --- | --- | --- |
+| ND1 | Reading order of a list page: how many items there are, which ones, which agents have each, then how often it is used and the rest. The main element of the Skills page is one list of every skill; a row reads name, agents, sessions. | "đầu tiên là xem đang có bao nhiêu skills, thứ 2 là đang có những skill gì, skill đó đang apply cho những agent nào rồi mới đến số lần sử dụng skill đó và các thông số khác" |
+| ND2 | The row of four stat tiles under the page header stays. | "giữ" |
+| ND3 | A skill some agent lacks is raised only when the skill is used a lot; the rest is behind "see all". | "b" (option: only when used a lot and missing elsewhere) |
+| ND4 | List rows carry little text: a few important numbers only. | "trong danh sách không cần hiển thị text quá nhiều, một vài con số quan trọng thôi" |
+| ND5 | The list is ordered most used first, and the top three look ranked. | "dùng nhiều nhất trước và top 1,2,3 có màu khác biệt trông như kiểu rank ấy" |
+| ND6 | Things to decide (never used, worth adding) live on the list and in the right panel, not in separate cards under the list. Guess accepted: the owner answered the question with ND4 and picked no other option. | (ND4, in answer to this question) |
+| ND7 | The only number on a row is the session count. | "số phiên đã có rồi mà, nên giữ như hiện tại" |
+| ND8 | The top three rank tiles use medal colours: gold, silver, bronze; rank 4 and below are grey. | "A" |
+| ND9 | The frame is accepted: one ranked list, the right column as one continuous panel, the two task lists shown in that panel when nothing is selected. | "ok bộ khung đã ổn hơn nhiều rồi" |
+| ND10 | Buttons in the right panel are only as large as they need to be and sit as one group at the bottom of the panel. | "các button này không cần size to lớn quá, chỉ vừa size đủ dùng là đủ, và cụm button cho xuống dưới đáy của cột phải đó" |
+| ND11 | The list is narrow and the right panel wide. | "thu hẹp danh sách lại, cho cột phải rộng thêm" |
+| ND12 | The look of the Skills page is approved, dark theme, as drawn in the mock's `skills-c` states. Not covered: the light theme, the other pages, any code. Given on the Geist typeface, before ND23; the owner has not yet looked again in Inter. | "ok giao diện ổn rồi đó" |
+| ND13 | Kind marks on every page: the page's sidebar icon beside the page title, the same icon before the selected item's name in the right panel, and the kind word leading the panel's sub-line. No colour per page. | "Áp dụng" |
+| ND14 | Six review points on the Skills page are accepted: a violet ring on the selected row; a close control on the panel; a "see all" way to the skills some agent lacks; the skill's `SKILL.md` reachable in the panel; no dashed ring on a missing agent tile; fixed-height rows with the list scrolling inside its card. | "nhận cả O1–O6 đi" |
+| ND15 | For this work the agent may read the core (`core/`), `GLOSSARY.md`, `PRODUCT.md` and the two decision ledgers. Interface code under `Sources/`, `docs/DESIGN-LANGUAGE.md`, `mocks/` of earlier rounds and older scratch folders stay unread, so that the old interface cannot leak into the new one. | "đồng ý nới theo ba dòng trên" |
+| ND16 | The word for Claude Code, Codex, Cursor and the like is "agent". Several supported tools are not command-line tools, so "CLI" no longer fits. "Subagent" stays the word for a delegated worker. | "theo đề xuất" |
+| ND17 | "Dead" names a hook whose command points at a script file that no longer exists. "Never ran" is an intact hook with zero runs. A dead hook is counted as dead and not again as never ran. | "giữ Dead theo đề xuất" |
+| ND18 | "Wide allow" is the one term for an `allow` rule that opens a whole tool with no narrowing (`Read`, `Edit`, `Read(*)`). A wide `ask` or `deny` is not called that and is not flagged. | "wide allow theo đề xuất" |
+| ND19 | The six-part summary of a rule file is called "capabilities". It stays on the Rules panel as one compact row, a summary and not the main part. | "capabilities theo đề xuất" |
+| ND20 | Found, tracked, pinned. Pinning needs tracking, tracking needs the agent to be found. Turning tracking off for a pinned agent unpins it, after asking once. Pinning a sixth never pushes one out silently: the person chooses which one it replaces. Main pages show and count only the pinned agents; a tracked agent that is not pinned appears only in the "All agents" menu and on the Agents screen. | "nhận cả bốn luật theo đề xuất" |
+| ND21 | The first version built from this design has five agents, as the approved Skills page shows, so the core learns the agents beyond Claude Code and Codex before or together with the interface. Chosen against the agent's recommendation (two agents first). | "5 agents" |
+| ND22 | The five are Claude Code, Codex, Gemini CLI, Cursor, OpenCode. The three new ones are supported for Skills only in the first version; on Subagents, Hooks and Rules they read "not supported yet". | "giữ ba tên theo đề xuất" |
+| ND23 | The typeface is Inter, the file the app already bundles. | "Inter theo đề xuất" |
+| ND24 | Every interface icon comes from Lucide. | "chốt lucide" |
+| ND25 | An agent "has" a skill when it can read it, from its own folder or from another agent's folder it also loads; not when a folder sits in its own directory. | "đọc được theo đề xuất" |
+| ND26 | "Add" copies the skill into the target agent's own folder, not into the shared `~/.agents/skills`. Copies are never hidden: an agent that reads one skill from several folders says so. SpaceVibe does not keep copies in sync. | "theo a" |
+| ND27 | Gemini CLI stays among the five as the one easiest to swap, and nothing is built specially for it: the core describes an agent as one configuration row (name, own skills folder, the other folders it also reads). | "giữ Gemini CLI theo đề xuất" |
+
+Also decided in the same session, outside the numbered rows: an earlier option with a comparison table (five agent columns) was dropped by the owner ("với option B phải ngước lên trên để xem logo nào xong phải ngước xuống nhìn logo agent đó có đang được checked không, thì đây là 1 option failed"); agent logos identify an agent wherever one is shown, because a logo is recognised faster than text ("trong các design những chỗ cần thêm logo agent hãy thêm vào, logo agent nhận diện tốt hơn là text"); and writing these decisions into the repo on a branch ("theo rec").
+
+## What this ledger replaces
+
+Rows of the [Linear identity ledger](2026-11-06-spacevibe-linear-identity-decisions.md) that no longer hold for the pages of this redesign. Each keeps its text there; this table is the pointer.
+
+| Old | What it said | Replaced by |
+| --- | --- | --- |
+| D3, D4 | The single reference is the Linear desktop app, colour included. | The reference system of 2026-11-27 (Problem, above) |
+| D39, D46 | `CLI` is Claude Code or Codex and is never called an agent; `Agents` names a page only. | ND16 |
+| D43 | One page `Agents` holds Skills, Subagents, Hooks and Rules. | Skills, Subagents, Hooks and Rules are pages of their own in the sidebar; "Agents" is the configuration screen (ND16, ND20) |
+| D9, D19, D32, D58, D72 | Icon sets: MingCute for categories, Phosphor for sidebar and content, own verdict glyphs. | ND24 |
+| D21, D31 | A strip of CLI logos ends each row; a logo is a toggle that adds or removes. | The strip stays but is not a control; add and remove are in the right panel (ND25, ND26, NDS3) |
+| D23, D33 | Run counts appear only in the detail pane; the list has no count or bar. | ND1, ND5, ND7 |
+| D68 | The mock of 2026-11-07 is approved and frozen as the build reference. | ND12 for the Skills page |
+
+D7 ("Inter stays") is confirmed by ND23. The states of D24 and D63 (Ran, Never ran, Dead, Missing, Unmeasurable) keep their meaning; ND17 and ND25 sharpen Dead and Missing.
+
+Not compared, because ND15 keeps them unread: the redesign spec of 2026-11-20 and its build plan, the design-system spec of 2026-11-21, the Skills and Subagents rework spec of 2026-11-24 (`SK1` to `SK17`), the multi-CLI spec and plan of 2026-11-19, and `docs/DESIGN-LANGUAGE.md`. Each of them is likely to overlap with this ledger (ND21, ND22, ND25 and ND27 in particular touch the multi-CLI spec). They must be read and reconciled before anything is built; until then their `Status` lines are unchanged.
+
+## Settled by the agent, shown to the owner
+
+No owner decision stands behind these lines beyond not correcting them. The mock follows them.
+
+| ID | Line |
+| --- | --- |
+| NDS1 | The right panel shows one item's detail only when an item is selected; with nothing selected it holds the task lists (never used, worth adding). |
+| NDS2 | "Used a lot" in ND3 means 20 sessions or more in the logs' window, and some pinned agent cannot read the skill. The threshold 20 is the agent's. |
+| NDS3 | The strip of agent logos always shows the pinned agents in their order. A missing one is the same logo dimmed. There is no control on the strip. |
+| NDS4 | A row holds exactly: rank tile, name, logo strip, session meter and number. No second line and no text badge. A plugin item has a lock glyph, a newly added one a clock glyph, each with a title. |
+| NDS5 | Only items that were used get a rank number; never-used and unknown ones sit at the end without one. A never-used item is dimmed and shows "0"; unknown usage shows a dash, never 0. |
+| NDS6 | Panel actions: the one or two actions that fit the selected item are text buttons on the left, the first one filled only when the page recommends that action; removal of an item that is in use is an icon button. |
+| NDS7 | Selecting several items turns the right panel into "Review removal": the ticked items, how many folders move to the Trash, how many agents read them. Plugin items cannot be ticked. |
+| NDS8 | A missing tile of a "worth adding" skill has a violet dashed ring. Violet means "worth adding" and nothing else; green is for usage meters; amber marks something that needs attention; red is for failures only. |
+| NDS9 | On pages whose items exist for some agents only, the others are named once in a muted line at the foot of the list card ("… not supported yet"), never drawn as missing and never with numbers. |
+| NDS10 | Read-only items carry a lock glyph on the row and say so in the panel's sub-line; only the actions that really exist are drawn. |
+| NDS11 | Monospaced text (paths, commands, rule patterns) uses the system monospace, so no second font ships. |
+| NDS12 | A list longer than its region scrolls inside it. |
+
+## Facts this ledger rests on
+
+| ID | Fact | Evidence |
+| --- | --- | --- |
+| NDF1 | The core's registry holds only Claude Code and Codex. Found, tracked and pinned do not exist in the core. | `core/internal/cliregistry/registry.go` |
+| NDF2 | The core already reads `$HOME/.agents/skills` as a second Codex skills folder; Claude Code does not read it. | `core/internal/roots/roots.go` |
+| NDF3 | Rules in a project's shared and local settings files are writable; project-scoped hooks and subagents are not. | `core/internal/rules/store.go`, `core/internal/mutate/items.go` |
+| NDF4 | A rule file's capabilities are computed by the core: `Bash(git push *)` counts for Push and deploy only; a bare `Bash` counts for Run and Push; a wide `Read` also opens Secrets. Setting a capability is refused while it is mixed. | `core/internal/rules/grid.go`, `capability-write.go` |
+| NDF5 | A hook's runs and errors are totals over all scanned logs. A separate 7-day series exists, and "failing" means errors in the last 7 days. Codex hook runs are unmeasurable. | `core/internal/usage/aggregate.go`, [inventory.md](../internals/inventory.md) |
+| NDF6 | Copying a hook from Codex to Claude Code is never refused, also when an identical hook exists; the other direction is refused. | `core/internal/mutate/hook-edit.go`, `items.go` |
+| NDF7 | Gemini CLI, Cursor and OpenCode each have skills in the same shape (a folder with `SKILL.md` and front matter), in `~/.gemini/skills`, `~/.cursor/skills` and `~/.config/opencode/skills`. Read from the vendors' documentation on 2026-11-27 by a subagent; not re-verified. | geminicli.com/docs/cli/skills, cursor.com/docs/context/skills, opencode.ai/docs/skills |
+| NDF8 | Agents read each other's folders: Cursor also loads `~/.claude/skills` and `~/.codex/skills`; OpenCode also loads `~/.claude/skills` and `~/.agents/skills`; Gemini CLI and Codex load `~/.agents/skills`. Same source as NDF7. | as NDF7 |
+| NDF9 | Cursor and OpenCode require the front-matter `name` to match the folder name; Claude Code requires neither field. A copied skill can be rejected by its target. Same source as NDF7. | as NDF7 |
+| NDF10 | Gemini CLI's documentation says it was replaced by Antigravity CLI on 2026-06-18 for unpaid and Google One users. Whether Antigravity CLI has skills is not verified. | geminicli.com/docs |
+
+## Open
+
+- The owner has not looked at the Skills page again since the typeface changed to Inter (ND23), nor commented on the pages Subagents, Hooks, Rules and the Agents screen, which are drawn in the mock from the same parts.
+- The app mark in the mock is a placeholder; SpaceVibe's own mark is meant to replace it.
+- The Lucide paths in the mock were typed from memory and have not been compared with the Lucide package.
+- Codex has no mark in the icon source used for agent logos and shows a letter tile.
+- Whether Antigravity CLI has skills, and where it reads them (NDF10).
+- A copied skill whose `name` does not match its folder (NDF9): what the app says before copying.
+- The documents listed under "Not compared" above.
