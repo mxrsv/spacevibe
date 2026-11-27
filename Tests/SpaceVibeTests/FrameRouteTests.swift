@@ -6,15 +6,16 @@ import Testing
 @Suite("Frame route")
 @MainActor
 struct FrameRouteTests {
-    @Test("⌘1 to ⌘8 open the pages in sidebar order: 1 Inbox, 2 Clean, 7 Limits, 8 Activity (RD39)")
+    @Test("⌘1 to ⌘8 open the pages in sidebar order: 1 Inbox, 2 Skills, 6 Clean, 7 Limits, 8 Activity (RD39)")
     func shortcuts() {
         #expect((1...8).compactMap(FrameRoute.page(forShortcut:)) == FramePage.allCases)
-        #expect(FrameRoute.page(forShortcut: 1) == .inbox && FrameRoute.page(forShortcut: 2) == .clean)
+        #expect(FrameRoute.page(forShortcut: 1) == .inbox && FrameRoute.page(forShortcut: 2) == .skills)
         #expect(FrameRoute.page(forShortcut: 7) == .limits && FrameRoute.page(forShortcut: 8) == .activity)
         #expect(FrameRoute.page(forShortcut: 0) == nil && FrameRoute.page(forShortcut: 9) == nil)
         let router = FrameRouter()
-        #expect(router.open(shortcut: 6) && router.route.page == .rules)
-        #expect(!router.open(shortcut: 9) && router.route.page == .rules)
+        #expect(router.open(shortcut: 5) && router.route.page == .rules)
+        #expect(router.open(shortcut: 6) && router.route.page == .clean)
+        #expect(!router.open(shortcut: 9) && router.route.page == .clean)
     }
 
     @Test("selecting a row never changes the page; another page starts with nothing selected and keeps the scope")

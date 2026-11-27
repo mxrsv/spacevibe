@@ -1,27 +1,33 @@
 import SwiftUI
 
-/// The pages of the redesign's frame in sidebar order (spec `docs/specs/2026-11-20-spacevibe-redesign.md`, RD-R1: Triage,
-/// Agents, Watch). The order is also the ⌘1 to ⌘8 order (RD39, `FrameRoute.page(forShortcut:)`). Settings is not a page: it
-/// opens its own window (RD4).
+/// The pages of the redesign's frame in sidebar order: Inbox on its own, then Equipment (Skills, Subagents, Hooks, Rules),
+/// then Upkeep (Clean, Limits, Activity). "Agents" names no group: it means the tools themselves (ND16, ND32 of
+/// `docs/specs/2026-11-27-reference-system-redesign-decisions.md`, which replace RD-R1's Triage, Agents, Watch). The order
+/// of the cases is the ⌘1 to ⌘8 order (RD39, `FrameRoute.page(forShortcut:)`). Settings is not a page: it opens its own
+/// window (RD4).
 ///
 /// This is the page part of the one route value (plan AR5, `FrameRoute`). The raw value is the page's
 /// `SPACEVIBE_SHOT_SCREEN` key while the redesign switch is on.
 enum FramePage: String, CaseIterable, Identifiable, Sendable {
-    case inbox, clean, skills, subagents, hooks, rules, limits, activity
+    case inbox, skills, subagents, hooks, rules, clean, limits, activity
 
-    /// The sidebar's groups (RD-R1), in order; their pages in order make `allCases`.
+    /// The sidebar's groups, in order; their pages in order make `allCases`.
     enum SidebarGroup: String, CaseIterable, Identifiable, Sendable {
-        case triage, agents, watch
+        case top, equipment, upkeep
 
         var id: String { rawValue }
 
-        var title: String {
+        /// The group's label; nil for the group that stands on its own (Inbox) and has no label.
+        var title: String? {
             switch self {
-            case .triage: "Triage"
-            case .agents: "Agents"
-            case .watch: "Watch"
+            case .top: nil
+            case .equipment: "Equipment"
+            case .upkeep: "Upkeep"
             }
         }
+
+        /// What VoiceOver says for the group: its label, or Inbox for the group with none.
+        var spokenName: String { title ?? FramePage.inbox.title }
 
         var pages: [FramePage] { FramePage.allCases.filter { $0.group == self } }
     }
@@ -43,9 +49,9 @@ enum FramePage: String, CaseIterable, Identifiable, Sendable {
 
     var group: SidebarGroup {
         switch self {
-        case .inbox, .clean: .triage
-        case .skills, .subagents, .hooks, .rules: .agents
-        case .limits, .activity: .watch
+        case .inbox: .top
+        case .skills, .subagents, .hooks, .rules: .equipment
+        case .clean, .limits, .activity: .upkeep
         }
     }
 
@@ -63,7 +69,7 @@ enum FramePage: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// The category tone of an Agents page's icon (FE-C2: one identity tone per category); the other pages keep the ink.
+    /// The category tone of an Equipment page's icon (FE-C2: one identity tone per category); the other pages keep the ink.
     var categoryTone: Color? {
         switch self {
         case .skills: ColorRole.toneSkills

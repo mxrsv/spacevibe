@@ -15,8 +15,11 @@ struct AppFrameTests {
         #expect(FrameCommandMap.pageShortcuts.map(\.page) == FramePage.allCases)
         #expect(FrameCommandMap.pageShortcuts.map(\.shortcut) == (1...8).map { FrameShortcut(Character(String($0))) })
         #expect(FramePage.SidebarGroup.allCases.flatMap(\.pages) == FramePage.allCases)
-        #expect(FramePage.SidebarGroup.allCases.map(\.title) == ["Triage", "Agents", "Watch"])
-        #expect(FramePage.SidebarGroup.agents.pages == [.skills, .subagents, .hooks, .rules])
+        #expect(FramePage.SidebarGroup.allCases.map(\.title) == [nil, "Equipment", "Upkeep"])
+        #expect(FramePage.SidebarGroup.top.pages == [.inbox])
+        #expect(FramePage.SidebarGroup.equipment.pages == [.skills, .subagents, .hooks, .rules])
+        #expect(FramePage.SidebarGroup.upkeep.pages == [.clean, .limits, .activity])
+        #expect(FramePage.SidebarGroup.allCases.map(\.spokenName) == ["Inbox", "Equipment", "Upkeep"])
     }
 
     @Test("the frame's own shortcuts are distinct and reserved: ⌘1–⌘8, ⌘I, ⌘R, ⌘, and the Undo keys")

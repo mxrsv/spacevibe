@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// The frame's sidebar (RD-R1, RD23): the window's traffic lights at the top, the three groups of pages, and Settings at the
-/// foot, which opens the Settings window (RD4). Values come from the store through `FrameSidebarValues` (AR3).
+/// The frame's sidebar (RD23, ND32): the window's traffic lights at the top, Inbox on its own, the Equipment and Upkeep
+/// groups of pages, and Settings at the foot, which opens the Settings window (RD4). Values come from the store through
+/// `FrameSidebarValues` (AR3).
 struct FrameSidebar: View {
     let current: FramePage
     let values: FrameSidebarValues
@@ -13,12 +14,12 @@ struct FrameSidebar: View {
             Spacer().frame(height: FrameRole.trafficLightClearance)
             ForEach(FramePage.SidebarGroup.allCases) { group in
                 VStack(spacing: SpaceRole.step2) {
-                    FrameSidebarGroupHead(title: group.title)
+                    if let title = group.title { FrameSidebarGroupHead(title: title) }
                     ForEach(group.pages) { page in item(page) }
                 }
                 .padding(.bottom, SpaceRole.step12)
                 .accessibilityElement(children: .contain)
-                .accessibilityLabel(group.title)
+                .accessibilityLabel(group.spokenName)
             }
             Spacer(minLength: 0)
             FrameSidebarFootItem(title: "Settings", shortcutHint: FrameCommandMap.settings.description, action: openSettings)
