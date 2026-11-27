@@ -2,7 +2,7 @@
 
 Date: 2026-11-27
 Status: decided, 2026-11-27. The look is approved by the owner's eye in dark on the mock (ND12); nothing is built. The older specs that cover the same page are not yet reconciled with this one (see the ledger, "Not compared").
-Parent: [redesign decision ledger](2026-11-27-reference-system-redesign-decisions.md) (`ND`, `NDS`, `NDF` ids). Plan: none yet.
+Parent: [redesign decision ledger](2026-11-27-reference-system-redesign-decisions.md) (`ND`, `NDS`, `NDF` ids). Plan: [build plan](../plans/2026-11-27-reference-system-redesign-build.md).
 
 ## Intent
 
