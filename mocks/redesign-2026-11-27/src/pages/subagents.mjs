@@ -109,7 +109,7 @@ ${head('Every subagent you have, which agents carry it, and how many sessions us
   <section class="card all-card">
     <div class="card-head"><h4>All subagents · most used first</h4><span>Sessions · last 24 days</span></div>
     <ol class="all">${SUB.map(rowAll(sel)).join('')}</ol>
-    <div class="card-foot">Gemini CLI, Cursor and OpenCode: subagents not supported yet</div>
+    <div class="card-foot">Antigravity CLI, Cursor CLI and OpenCode: subagents not supported yet</div>
   </section>
   ${rail}
 </div>`;

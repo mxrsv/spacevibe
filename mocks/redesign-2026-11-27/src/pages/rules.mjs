@@ -162,7 +162,7 @@ ${head('What Claude Code may do, file by file, and which permissions open a whol
     <div class="rl-head"><span>File</span><span>Rules</span><span>Allow</span><span>Ask</span><span>Deny</span><span></span></div>
     <ol class="rl-list">${FILES.map(fileRow(selId)).join('')}</ol>
     <ol class="rl-list rl-codex-list">${codexRow(selId)}</ol>
-    <p class="card-foot">Gemini CLI, Cursor and OpenCode: rules not supported yet</p>
+    <p class="card-foot">Antigravity CLI, Cursor CLI and OpenCode: rules not supported yet</p>
   </section>
   ${rail}
 </div>`;

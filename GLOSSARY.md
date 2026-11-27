@@ -17,8 +17,8 @@ _Avoid_: frontend, client (the shell's `CoreClient` is one class inside it)
 ### Tools and pages
 
 **Agent**:
-A coding tool SpaceVibe watches: Claude Code, Codex, Gemini CLI, Cursor, OpenCode and the like. Several of them are not command-line tools, which is why the word is no longer "CLI" (ND16).
-_Avoid_: CLI (as the general word; it stays in product names such as Gemini CLI and in the core's identifiers), tool, provider; "agent" alone for a subagent
+A coding tool SpaceVibe watches: Claude Code, Codex, OpenCode, Cursor CLI, Antigravity CLI and the rest of the supported ten (ND28). The word replaced "CLI" on 2026-11-27 (ND16); the multi-CLI spec of 2026-11-19 still says "CLI" (MC13), and that collision is open in the redesign ledger.
+_Avoid_: CLI (as the general word; it stays in product names such as Cursor CLI and in the core's identifiers), tool, provider; "agent" alone for a subagent
 
 **Agents**:
 The configuration screen that lists every agent, turns tracking on or off for each and orders the pinned ones. Skills, Subagents, Hooks and Rules are pages of their own.

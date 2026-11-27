@@ -61,7 +61,7 @@ export default ({ I, P, NAME, chip, head, btn, pill, drop, tileB, panel, sbtn, i
   <section class="card all-card">
     <div class="card-head"><h4>All hooks · by event</h4><span>Runs · errors</span></div>
     <ol class="all">${EVENTS.map((e) => group(e, sel)).join('')}</ol>
-    <p class="card-foot">Gemini CLI, Cursor and OpenCode: hooks not supported yet</p>
+    <p class="card-foot">Antigravity CLI, Cursor CLI and OpenCode: hooks not supported yet</p>
   </section>`;
 
   // ───── right panel: one selected hook ─────

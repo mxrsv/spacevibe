@@ -65,8 +65,8 @@ Object.assign(P, {
 const AG = [
   ['CC', 'Claude Code', '~/.claude/skills'],
   ['CX', 'Codex', '~/.codex/skills'],
-  ['GE', 'Gemini CLI', '~/.gemini/skills'],
-  ['CU', 'Cursor', '~/.cursor/skills'],
+  ['GE', 'Antigravity CLI', '~/.gemini/skills'],
+  ['CU', 'Cursor CLI', '~/.cursor/skills'],
   ['OC', 'OpenCode', '~/.config/opencode/skills'],
 ];
 const LONG = 'changelog-writer-for-monorepos-with-conventional-commits';
@@ -102,9 +102,13 @@ const VIA = (k, i) => (OWN[k][i] || !SK[k][0][i] ? null : i === 3 ? (OWN[k][0] ?
 const cnt = (n) => SK[n][0].reduce((a, b) => a + b, 0);
 // monogram key -> agent name (all 20). A real mark is used when vendor/marks.json has one for the name;
 // otherwise a neutral first-letter tile. One treatment for every agent, no brand colours.
-const NAME = { CC: 'Claude Code', CX: 'Codex', GE: 'Gemini CLI', CU: 'Cursor', OC: 'OpenCode', CO: 'Copilot CLI', AI: 'Aider', GO: 'Goose', AM: 'Amp', CL: 'Cline', CN: 'Continue', WI: 'Windsurf', ZE: 'Zed', KI: 'Kiro', QW: 'Qwen Code', CR: 'Crush', DR: 'Droid', RO: 'Roo Code', KC: 'Kilo Code', WA: 'Warp' };
+// The ten supported agents (multi-CLI spec MC4, ledger ND28). GE keeps its key; the tool is Antigravity CLI, which reads ~/.gemini.
+const NAME = { CC: 'Claude Code', CX: 'Codex', GE: 'Antigravity CLI', CU: 'Cursor CLI', OC: 'OpenCode', CO: 'Copilot CLI', QW: 'Qwen Code', GO: 'Goose', CL: 'Cline CLI', DR: 'Droid' };
 const marksFile = join(here, '..', 'vendor', 'marks.json');
 const MARKS = existsSync(marksFile) ? JSON.parse(readFileSync(marksFile, 'utf8')) : {};
+// The mark file is keyed by product; the CLI of a product uses the product's mark. Antigravity CLI, Codex, Goose and Droid have none.
+if (MARKS.Cursor) MARKS['Cursor CLI'] = MARKS.Cursor;
+if (MARKS.Cline) MARKS['Cline CLI'] = MARKS.Cline;
 const chip = (key, has) => {
   const name = NAME[key];
   const m = MARKS[name];
@@ -150,7 +154,7 @@ const sidebar = (active) => `
   <div class="side-foot">
     <div class="side-status">${I('clock', 16)}<span>Usage · last 24 days</span><b class="dot g"></b></div>
     <div class="ws">
-      <span class="ws-text"><span class="strip">${AG.map((a) => chip(a[0], null)).join('')}</span><small>5 pinned · 6 tracked · 8 found</small></span>
+      <span class="ws-text"><span class="strip">${AG.map((a) => chip(a[0], null)).join('')}</span><small>5 pinned · 6 tracked · 7 found</small></span>
       ${I('chevrons', 14)}
     </div>
   </div>
@@ -453,7 +457,7 @@ const railSelect = panel(
         ${rowAct('pdf-extract', `${strip('pdf-extract')}<span>2 folders · 4 agents read them</span>`, ibtn('x', 'Take out of the selection'))}
         ${rowAct(LONG, `${strip(LONG)}<span>1 folder · 3 agents read it</span>`, ibtn('x', 'Take out of the selection'))}
       </ul>`,
-    `<div class="note">${I('info', 16)}<p>3 folders move to the Trash. Every agent that reads them loses the skill, also Cursor and OpenCode. ⌘Z brings them back.</p></div>`,
+    `<div class="note">${I('info', 16)}<p>3 folders move to the Trash. Every agent that reads them loses the skill, also Cursor CLI and OpenCode. ⌘Z brings them back.</p></div>`,
   ],
   `${sbtn('Move 3 folders to Trash', 'trash', 'primary')}${sbtn('Cancel')}`,
 );

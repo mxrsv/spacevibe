@@ -1,4 +1,4 @@
-// Agents · configuration screen (20 agents). Brought to the approved Skills standard:
+// Agents · configuration screen (the ten supported agents, MC4 / ND28). Brought to the approved Skills standard:
 // decisions.md D4 (little text on rows), D10 (small buttons at the bottom), D11 (list narrower, panel wider),
 // S27 (right column is one continuous panel), S35 (key figures in one row).
 // Facts only from data.md "Update 2026-11-27: more than two agents".
@@ -11,9 +11,8 @@ const ALL = [
   ['CU', '~/.cursor/skills', 1, 4],
   ['OC', '~/.config/opencode/skills', 1, 5],
   ['CO', '~/.copilot/skills', 1, 0],
-  ['AI', '~/.aider/skills', 0, 0],
   ['GO', '~/.config/goose/skills', 0, 0],
-  ...['AM', 'CL', 'CN', 'WI', 'ZE', 'KI', 'QW', 'CR', 'DR', 'RO', 'KC', 'WA'].map((k) => [k, null, 0, 0]),
+  ...['QW', 'CL', 'DR'].map((k) => [k, null, 0, 0]),
 ];
 
 export default ({ I, NAME, chip, head, pill, badge, sbtn, panel }) => {
@@ -88,6 +87,7 @@ ${head('Which coding agents SpaceVibe watches, and which five lead every page', 
 .dot.n{background:#5A5759}
 .split-agents .tr.off .found{color:var(--text-3)}
 .split-agents .table.cfg .btn.sm{height:26px;padding:0 12px}
+.split-agents .table.cfg .tr:not(.th){flex:none;height:44px}
 .split-agents .c-pin .badge{min-width:78px;justify-content:center}
 /* pinned order inside the one continuous panel */
 .split-agents .rail.one .pins li{height:38px;gap:12px}

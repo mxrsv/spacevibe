@@ -45,7 +45,7 @@ Vocabulary and look
 - SP-R18. Violet means "worth adding" only; green is for usage meters; amber marks something that needs attention; red is for failures. (NDS8)
 
 Agents
-- SP-R19. The page works with five pinned agents: Claude Code, Codex, Gemini CLI, Cursor, OpenCode. Numbers on the page count the pinned agents only. (ND20, ND21, ND22)
+- SP-R19. The page works with five pinned agents, in the first version Claude Code, Codex, OpenCode, Cursor CLI and Antigravity CLI. Numbers on the page count the pinned agents only. (ND20, ND21, ND22, ND28)
 
 ## Acceptance
 
@@ -53,7 +53,7 @@ Agents
 | --- | --- |
 | SP-A1. Side by side with the mock's `skills-c`, `skills-c-idle`, `skills-c-unused`, `skills-c-add` and `skills-c-select` at 1440x900, the built page has the same parts in the same places, and the owner approves it by eye. | SP-R1 to SP-R15, SP-R17, SP-R18 |
 | SP-A2. With the synthetic fixture, every number on the page (tiles, pills, rows, panel figures) equals what the core reports; a skill whose usage is unknown shows a dash, never 0. | SP-R2, SP-R4, SP-R5, SP-R10 |
-| SP-A3. For a skill whose folder is only in `~/.claude/skills`, the logos of Cursor and OpenCode are lit, their rows say they read that folder, and neither offers "Add". | SP-R6, SP-R11 |
+| SP-A3. For a skill whose folder is only in `~/.claude/skills`, the logos of Cursor CLI and OpenCode are lit, their rows say they read that folder, and neither offers "Add". | SP-R6, SP-R11 |
 | SP-A4. After "Add" to an agent, that agent's own folder holds the copy, the action can be undone, and any agent that now reads two copies says so. | SP-R11, SP-R12 |
 | SP-A5. Removing two ticked skills shows the folder count and the count of agents that read them before the removal, and one undo restores both. | SP-R15 |
 | SP-A6. No label on the page says "CLI"; every text and background pair keeps 4.5:1; nothing clips at 1440x900 with the longest skill name in the fixture (56 characters). | SP-R4, SP-R16, SP-R17 |
@@ -78,7 +78,7 @@ Agents
 | ND14 "nhận cả O1–O6 đi" | SP-R7, SP-R9, SP-R10, SP-R14 | SP-A1 |
 | ND16 "theo đề xuất" | SP-R16 | SP-A6 |
 | ND20 "nhận cả bốn luật theo đề xuất" | SP-R6, SP-R19 | SP-A2 |
-| ND21 "5 agents", ND22 "giữ ba tên theo đề xuất" | SP-R19 | SP-A1, SP-A3 |
+| ND21 "5 agents", ND22 "giữ ba tên theo đề xuất", ND28 "Theo đề xuất gộp" | SP-R19 | SP-A1, SP-A3 |
 | ND23 "Inter theo đề xuất", ND24 "chốt lucide" | SP-R17 | SP-A1, SP-A6 |
 | ND25 "đọc được theo đề xuất" | SP-R6, SP-R10, SP-R11, SP-R15 | SP-A3, SP-A5 |
 | ND26 "theo a" | SP-R11, SP-R12 | SP-A4 |
