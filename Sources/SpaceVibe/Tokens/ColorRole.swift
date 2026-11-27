@@ -141,45 +141,51 @@ extension ColorRoleValue.Swatch {
 /// `primaryAction`, `hair` `hairline`, `hover` `hoverFill`, `sel` `selectionFill`, `scrim` `scrimFill`, and the category tones
 /// (whose hues swap against v5's `catSkill`…`catRule`) are `toneSkills`…`toneRules`. `RoleTokenTests` checks the rule.
 enum ColorRoleValues {
-    // Surfaces (RD9: Graphite, no hue cast)
+    // Surfaces (dark: the warm greys of the 2026-11-27 reference mock, `mocks/redesign-2026-11-27/src/base.css`; its sidebar has the
+    // window's colour and a hairline separates them)
     /// The window.
-    static let canvasSurface = ColorRoleValue(dark: 0x111214, light: 0xF4F4F5)
+    static let canvasSurface = ColorRoleValue(dark: 0x1B191A, light: 0xF4F4F5)
     /// Cards, the inspector, menus in Solid.
-    static let groupSurface = ColorRoleValue(dark: 0x191A1D, light: 0xFFFFFF)
+    static let groupSurface = ColorRoleValue(dark: 0x211F21, light: 0xFFFFFF)
     /// The Solid sidebar.
-    static let sidebarSurface = ColorRoleValue(dark: 0x141518, light: 0xE9E9EB)
+    static let sidebarSurface = ColorRoleValue(dark: 0x1B191A, light: 0xE9E9EB)
 
     // Text
-    static let ink = ColorRoleValue(dark: 0xF5F6F8, light: 0x14171D)
-    static let ink2 = ColorRoleValue(dark: 0xD6D9DF, light: 0x434955)
+    /// Dark was the mock's `#F4F2F3` first; `#F7F5F6` is the least lightness step (OKLCH, hue and chroma kept) at which the ink
+    /// reads 4.5:1 on the hottest heat step (`data4`, itself a mix of the ink). Under Increase Contrast it is `#FEFCFD`, the least
+    /// step at which it reads 4.5:1 on a control fill, a small segment under a hover or chosen fill, and the first heat step.
+    static let ink = ColorRoleValue(dark: 0xF7F5F6, light: 0x14171D, increased: (0xFEFCFD, 0x14171D))
+    static let ink2 = ColorRoleValue(dark: 0xB6B3B5, light: 0x434955)
     /// Light `#616775` until 2026-11-21: it read 4.18:1 as a hovered Solid sidebar item's value; OKLCH lightness lowered,
     /// hue and chroma kept, to the first value that reads 4.5:1 there.
-    static let ink3 = ColorRoleValue(dark: 0xA9AEB8, light: 0x5C6270, increased: (0xBCC1CA, 0x4E5462))
+    /// Dark was the mock's `#959294` first; `#9E9B9D` is the least lightness step (OKLCH, hue and chroma kept) at which it reads
+    /// 4.5:1 on a selected row and on the first heat step.
+    static let ink3 = ColorRoleValue(dark: 0x9E9B9D, light: 0x5C6270, increased: (0xBCC1CA, 0x4E5462))
     /// An empty track.
-    static let faint = ColorRoleValue(dark: 0x3A404C, light: 0xC9CFDA, increased: (0x6B717D, 0x8A909C))
+    static let faint = ColorRoleValue(dark: 0x3B383A, light: 0xC9CFDA, increased: (0x6B717D, 0x8A909C))
 
     // State only: text and glyphs, then the fills (meters, marks) that reach 3:1. `attentionBar` in light is the 3:1 amber
     // for small marks (RD-R16).
-    static let stateOk = ColorRoleValue(dark: 0x4CC38A, light: 0x17784C)
-    static let stateAttention = ColorRoleValue(dark: 0xE8B33A, light: 0x8A6200)
-    static let stateCritical = ColorRoleValue(dark: 0xEF6B5E, light: 0xC42F1D)
+    static let stateOk = ColorRoleValue(dark: 0x49DE80, light: 0x17784C)
+    static let stateAttention = ColorRoleValue(dark: 0xF2A94B, light: 0x8A6200)
+    static let stateCritical = ColorRoleValue(dark: 0xF5646A, light: 0xC42F1D)
     /// Light `#B07E00` until 2026-11-21: it read 2.97:1 as the sidebar Inbox dot on the Solid sidebar; OKLCH lightness
     /// lowered, hue and chroma kept, until it reads 3:1 on the sidebar at rest, hovered and selected.
-    static let attentionBar = ColorRoleValue(dark: 0xE8B33A, light: 0xA37100)
-    static let criticalBar = ColorRoleValue(dark: 0xEF6B5E, light: 0xD9402F)
+    static let attentionBar = ColorRoleValue(dark: 0xF2A94B, light: 0xA37100)
+    static let criticalBar = ColorRoleValue(dark: 0xF5646A, light: 0xD9402F)
     /// Text on the destructive tint (`stateCritical` at `destructiveTintShare` over its ground).
     static let criticalInk = ColorRoleValue(dark: 0xFF8A7D, light: 0x9E1D0F)
 
     // The primary action (RD11, RD-R9): the one primary action of a surface, checkbox and switch on; flat, the same in both
-    // themes.
-    static let primaryAction = ColorRoleValue(dark: 0x0B6FE4, light: 0x0B6FE4)
+    // themes (`#7256F6`, the 2026-11-27 mock's accent).
+    static let primaryAction = ColorRoleValue(dark: 0x7256F6, light: 0x7256F6)
     /// One step darker, half way to pressed: the primary with 8% black. Until 2026-11-21 it was 14% white, which put the
     /// white label at 3.80:1; no lighter step reads 4.5:1 and still differs from rest (3% white: 4.56:1 but 1.05:1 from rest).
-    static let primaryActionHover = ColorRoleValue.mix(0x000000, share: 0.08, into: 0x0B6FE4)
+    static let primaryActionHover = ColorRoleValue.mix(0x000000, share: 0.08, into: 0x7256F6)
     /// One step darker: the primary with 16% black.
-    static let primaryActionPressed = ColorRoleValue.mix(0x000000, share: 0.16, into: 0x0B6FE4)
+    static let primaryActionPressed = ColorRoleValue.mix(0x000000, share: 0.16, into: 0x7256F6)
     static let onPrimaryAction = ColorRoleValue(dark: 0xFFFFFF, light: 0xFFFFFF)
-    static let link = ColorRoleValue(dark: 0x5AA2FF, light: 0x0A64D0)
+    static let link = ColorRoleValue(dark: 0xAC9CFF, light: 0x0A64D0)
 
     // The two CLI logos only
     static let logoClaude = ColorRoleValue(dark: 0xE08463, light: 0xAD4A28)
@@ -260,12 +266,17 @@ enum ColorRoleValues {
     static let controlPressedFill = ColorRoleValue.translucent(dark: 0x33, light: 0x22, increased: (0x5B, 0x79))
     /// A secondary label and a placeholder on a control fill: `ink2` and `ink3`, and `ink` under Increase Contrast, where the
     /// fills are too strong for the quieter inks.
-    static let controlSecondaryInk = ColorRoleValue(dark: ink2.dark, light: ink2.light,
+    /// Dark is its own value since the 2026-11-27 palette: `ink2`'s `#B6B3B5` reads 4.12:1 on a pressed small button, and
+    /// `#BFBCBE` is the least lightness step (OKLCH, hue and chroma kept) that reads 4.5:1 on every control ground.
+    static let controlSecondaryInk = ColorRoleValue(dark: .init(hex: 0xBFBCBE), light: ink2.light,
                                                     darkIncreased: ink.darkIncreased, lightIncreased: ink.lightIncreased)
     ///
     /// Light is `#5B616F`, one step darker than `ink3`'s `#5C6270` (RB-F3, DS2's least value change, hue kept): an unchosen
     /// segment's count on a hovered toolbar segment read 4.45:1 with `ink3`.
-    static let controlQuietInk = ColorRoleValue(dark: ink3.dark, light: .init(hex: 0x5B616F),
+    /// Dark is its own value since the 2026-11-27 palette: `ink3`'s `#9E9B9D` reads 3.6:1 on a hovered toolbar control, and
+    /// `#ADAAAC` is the least lightness step from the mock's `#959294` (OKLCH, hue and chroma kept) that reads 4.5:1 there and
+    /// 3:1 as a mark on a pressed one.
+    static let controlQuietInk = ColorRoleValue(dark: .init(hex: 0xADAAAC), light: .init(hex: 0x5B616F),
                                                 darkIncreased: ink.darkIncreased, lightIncreased: ink.lightIncreased)
     /// The chosen segment of a segmented control: `selectionFill`, except dark under Increase Contrast, where `sel` over the
     /// strong control fill put `ink` at 4.32:1 on a chosen small segment; white at 7 % there (DS2's least value change, RB-F3)

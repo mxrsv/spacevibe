@@ -11,12 +11,12 @@ struct RoleTokenTests {
 
     /// DS-R1's opaque roles by spec name, with the owner's 2026-11-21 contrast changes (`ink3` and `warn-bar` in light): dark, light, and the Increase Contrast pair where the spec gives one.
     private static let specOpaque: [String: (dark: UInt32, light: UInt32, increased: (UInt32, UInt32)?)] = [
-        "canvas": (0x111214, 0xF4F4F5, nil), "group": (0x191A1D, 0xFFFFFF, nil), "side": (0x141518, 0xE9E9EB, nil),
-        "ink": (0xF5F6F8, 0x14171D, nil), "ink2": (0xD6D9DF, 0x434955, nil), "ink3": (0xA9AEB8, 0x5C6270, (0xBCC1CA, 0x4E5462)),
-        "faint": (0x3A404C, 0xC9CFDA, (0x6B717D, 0x8A909C)),
-        "ok": (0x4CC38A, 0x17784C, nil), "warn": (0xE8B33A, 0x8A6200, nil), "crit": (0xEF6B5E, 0xC42F1D, nil),
-        "warn-bar": (0xE8B33A, 0xA37100, nil), "crit-bar": (0xEF6B5E, 0xD9402F, nil), "crit-ink": (0xFF8A7D, 0x9E1D0F, nil),
-        "primary": (0x0B6FE4, 0x0B6FE4, nil), "on-primary": (0xFFFFFF, 0xFFFFFF, nil), "link": (0x5AA2FF, 0x0A64D0, nil),
+        "canvas": (0x1B191A, 0xF4F4F5, nil), "group": (0x211F21, 0xFFFFFF, nil), "side": (0x1B191A, 0xE9E9EB, nil),
+        "ink": (0xF7F5F6, 0x14171D, (0xFEFCFD, 0x14171D)), "ink2": (0xB6B3B5, 0x434955, nil), "ink3": (0x9E9B9D, 0x5C6270, (0xBCC1CA, 0x4E5462)),
+        "faint": (0x3B383A, 0xC9CFDA, (0x6B717D, 0x8A909C)),
+        "ok": (0x49DE80, 0x17784C, nil), "warn": (0xF2A94B, 0x8A6200, nil), "crit": (0xF5646A, 0xC42F1D, nil),
+        "warn-bar": (0xF2A94B, 0xA37100, nil), "crit-bar": (0xF5646A, 0xD9402F, nil), "crit-ink": (0xFF8A7D, 0x9E1D0F, nil),
+        "primary": (0x7256F6, 0x7256F6, nil), "on-primary": (0xFFFFFF, 0xFFFFFF, nil), "link": (0xAC9CFF, 0x0A64D0, nil),
         "clay": (0xE08463, 0xAD4A28, nil), "logo-codex": (0xE9E9ED, 0x2A2B30, nil),
         "c-skills": (0xA38BF5, 0x6A4FD8, nil), "c-subs": (0x7BDEE0, 0x178082, nil), "c-hooks": (0xCF84E0, 0x9A3FB0, nil),
         "c-rules": (0x9AA3B5, 0x586273, nil),
@@ -68,23 +68,23 @@ struct RoleTokenTests {
             #expect(value.dark.hex == ColorRoleValue.mixHex(V.ink.dark.hex, dark, V.groupSurface.dark.hex))
             #expect(value.light.hex == ColorRoleValue.mixHex(V.ink.light.hex, light, V.groupSurface.light.hex))
         }
-        // The mock's own result for the darkest dark step: `color-mix(in srgb, #F5F6F8 38%, #191A1D)`.
-        #expect(V.data4.dark.hex == 0x6D6E70)
+        // The darkest dark step: `color-mix(in srgb, #F7F5F6 38%, #211F21)`.
+        #expect(V.data4.dark.hex == 0x727072)
         #expect(shares.map { $0.0.darkIncreased.hex } == [0x6B717D, 0x858B96, 0xA3A8B1, 0xC4C8CE, 0xE3E5E8])
         #expect(shares.map { $0.0.lightIncreased.hex } == [0x8A909C, 0x6E7480, 0x545A66, 0x3B404B, 0x22262E])
     }
 
     @Test("the primary's hover and pressed steps are 8% and 16% black (RD-R9, owner 2026-11-21)")
     func primarySteps() {
-        #expect(V.primaryActionHover.dark.hex == 0x0A66D2 && V.primaryActionHover.light.hex == 0x0A66D2)
-        #expect(V.primaryActionPressed.dark.hex == 0x095DC0 && V.primaryActionPressed.light.hex == 0x095DC0)
+        #expect(V.primaryActionHover.dark.hex == 0x694FE2 && V.primaryActionHover.light.hex == 0x694FE2)
+        #expect(V.primaryActionPressed.dark.hex == 0x6048CF && V.primaryActionPressed.light.hex == 0x6048CF)
     }
 
     @Test("Increase Contrast changes exactly the rows DS-R1 marks")
     func increasedContrastRows() {
         let changed = Set(V.all.filter { $0.value.changesWithIncreasedContrast }.map(\.specName))
-        #expect(changed == ["ink3", "faint", "data-1", "data-2", "data-3", "data-4", "data-bar", "hair", "ctl", "ctl-h", "ctl-a",
-                            "ink on data-2", "ink on data-3", "ink on data-4", "ink2 on data-1", "ink2 on data-2", "name on data-3",
+        #expect(changed == ["ink", "ink3", "faint", "data-1", "data-2", "data-3", "data-4", "data-bar", "hair", "ctl", "ctl-h", "ctl-a",
+                            "ink on data-1", "ink on data-2", "ink on data-3", "ink on data-4", "ink2 on data-1", "ink2 on data-2", "name on data-3",
                             "name on data-4", "zero count", "ink2 on ctl", "ink3 on ctl", "logo disc on data-1", "logo disc on data-2",
                             "off tile edge", "ctl edge (IC hair)", "chosen segment"])
     }
