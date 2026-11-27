@@ -1,7 +1,7 @@
 # SpaceVibe: redesign on one reference system, decision ledger
 
 Date: 2026-11-27
-Status: active ledger, last row ND27 on 2026-11-27. The Skills page is approved by the owner's eye in dark (ND12); nothing is built. Where this ledger and an older interface document disagree, this ledger wins for the pages it covers, and the older document is fixed or frozen when that page is rebuilt.
+Status: active ledger, last row ND27 on 2026-11-27. ND16, ND20, ND21, ND22 and ND27 collide with the multi-CLI spec of 2026-11-19 and are open until the owner settles each (see "Compared with the multi-CLI spec"). The Skills page is approved by the owner's eye in dark (ND12); nothing is built. Where this ledger and an older interface document disagree, this ledger wins for the pages it covers, and the older document is fixed or frozen when that page is rebuilt.
 ID namespace: `ND<n>` is a decision of this ledger. `NDS<n>` is a line settled by the agent and shown to the owner, who corrected none of them. `NDF<n>` is a fact read from the core or from a vendor's documentation.
 
 Source: one working session with the owner on 2026-11-27 (three rounds on what the Skills page shows, then a question-by-question round with the repo's vocabulary and the core's code open). Owner's words are quoted verbatim in Vietnamese (W20).
@@ -61,7 +61,25 @@ Rows of the [Linear identity ledger](2026-11-06-spacevibe-linear-identity-decisi
 
 D7 ("Inter stays") is confirmed by ND23. The states of D24 and D63 (Ran, Never ran, Dead, Missing, Unmeasurable) keep their meaning; ND17 and ND25 sharpen Dead and Missing.
 
-Not compared, because ND15 keeps them unread: the redesign spec of 2026-11-20 and its build plan, the design-system spec of 2026-11-21, the Skills and Subagents rework spec of 2026-11-24 (`SK1` to `SK17`), the multi-CLI spec and plan of 2026-11-19, and `docs/DESIGN-LANGUAGE.md`. Each of them is likely to overlap with this ledger (ND21, ND22, ND25 and ND27 in particular touch the multi-CLI spec). They must be read and reconciled before anything is built; until then their `Status` lines are unchanged.
+Not compared, because ND15 keeps them unread: the redesign spec of 2026-11-20 and its build plan, the design-system spec of 2026-11-21, the Skills and Subagents rework spec of 2026-11-24 (`SK1` to `SK17`), and `docs/DESIGN-LANGUAGE.md`. Each of them is likely to overlap with this ledger. They must be read and reconciled before anything is built; until then their `Status` lines are unchanged.
+
+## Compared with the multi-CLI spec
+
+The [multi-CLI spec](2026-11-19-multi-cli.md) (decided 2026-11-19, `MC1` to `MC29`) was read on 2026-11-27 with the owner's leave ("Đọc đi"), after ND1 to ND27 were settled without it. The two records were decided eight days apart by the same owner and disagree in the places below. Nothing here is resolved: each open row waits for the owner, and until then neither record's requirement is built.
+
+| Topic | Multi-CLI spec | This ledger | State |
+| --- | --- | --- | --- |
+| The word | MC13, MC-R14: "CLI" means any supported CLI; "agent" means a subagent only; no label calls a CLI an agent. | ND16: the word is "agent". | ND16 is newer and was put to the owner as a reversal of the glossary, but not of MC13, which the agent had not read. The reason given for ND16 (several supported tools are not command-line tools) leaned on the mock's placeholder names; the multi-CLI spec keeps IDEs out of scope. Open: confirm ND16 knowing this. |
+| Which tools | MC4: ten: Claude Code, Codex, OpenCode, Copilot CLI, Antigravity CLI (with `~/.gemini` for remaining Gemini CLI users), Cursor CLI, Qwen Code, Goose, Cline CLI, Droid. Amp, Kiro CLI and Aider are out; IDEs (Cursor IDE, Windsurf) are out of scope. | ND22: five for the first version: Claude Code, Codex, Gemini CLI, Cursor, OpenCode. The mock's Agents screen lists 20 names, among them Aider, Amp, Kiro, Windsurf, Zed, Warp. | Open. The mock's 20 names were placeholders and contradict MC4. |
+| Gemini | MC4 and its facts: the Gemini CLI consumer tier ended on 2026-06-18; Antigravity CLI replaced it; `~/.gemini` stays for enterprise and API-key users. | ND22, ND27: "Gemini CLI" is one of the five, easy to swap. NDF10 rediscovered the same fact. | MC4 had already settled what ND27 left open. Open: name the fifth as MC4 does. |
+| Order | MC19, MC20: Copilot CLI first, then OpenCode, Qwen Code, Droid, Cursor CLI, Goose, Cline CLI, Antigravity. One tool per wave, each in a normal release. | ND21, ND22: the first version built from the redesign has five at once. | Open. |
+| Depth | MC1: each tool at full depth (view, write, usage, cost, limits). | ND22: the three new ones are Skills only in the first version. | Open. |
+| On, off, shown | MC3, MC8, MC9, MC-R3, MC-R4: a tool is installed when its folder or binary exists; installed means on by default; Settings lists all, with a switch; comparisons use the enabled ones. | ND20: found, tracked, pinned; at most five pinned; main pages count the pinned only; a screen named Agents. | Compatible in two of three notions (installed = found, enabled = tracked). "Pinned, at most five" is new. Where the list lives (a Settings group or its own screen) is open. |
+| Shared folders | MC10, MC-R7, MC29: a file several tools read is one row naming every tool reading it (`readBy`); a write names each tool it affects. | ND25: an agent has a skill when it can read it. NDS7: the removal review says how many agents read the folders. | Agree. ND25 is MC10 seen from the page. |
+| Copy | MC5, MC-R8: copy only between tools that read the same format; no conversion; an explicit target (MC29). | ND26: "Add" copies into the target agent's own folder; copies are shown, not synced. | Agree; ND26 adds where the copy goes. |
+| A concept a tool lacks | MC-R5: a cell state `absent`, distinct from `missing`, never 0, never an add target. | NDS9: "not supported yet", never drawn as missing, never with numbers. | Agree; the label differs. |
+| Identity | MC3, MC12, MC14, MC23: each tool has its own mark in one colour, or a letter mark, and an identity tone; ten tones on a specimen sheet for the owner's eye. | The mock uses one treatment for every mark and no colour per agent (the owner's ask of 2026-11-27 for logos; NDS8 fixes what each colour means). | The marks agree. The identity tones do not: open. |
+| Registry | MC-R1, MC27, and the plan's port onto `core/internal/cliregistry`: one registry holds every per-tool fact; no code outside an adapter branches on a tool id. | ND27: an agent is one configuration row with no per-agent code. | Agree; ND27 restates MC-R1 without having read it. |
 
 ## Settled by the agent, shown to the owner
 
@@ -106,3 +124,4 @@ No owner decision stands behind these lines beyond not correcting them. The mock
 - Whether Antigravity CLI has skills, and where it reads them (NDF10).
 - A copied skill whose `name` does not match its folder (NDF9): what the app says before copying.
 - The documents listed under "Not compared" above.
+- Every row marked open in "Compared with the multi-CLI spec".
