@@ -27,6 +27,12 @@ enum BlockRole {
     static let rankTileHeight: CGFloat = 22
     /// The gap between the logos of an agent strip, and the glyph beside a ranked row's name (lock, clock).
     static let agentStripGap = SpaceRole.step4
+    /// A caret that points to the right: the down caret turned a quarter, for a link row's end (`PanelLinkRow`).
+    static let caretTowardEnd = Angle.degrees(-90)
+    /// The narrowest a stat tile may be in a row of four (`StatTileGrid`): its padding, the icon and the longest label ("Worth
+    /// adding") on one line, and a note that wraps to two lines at most ("20+ sessions, missing somewhere"). Narrower, the tiles
+    /// stand two by two rather than cut a word.
+    static let statTileMinWidth: CGFloat = 134
     /// The Skills panel's agent row (RS-T6; the mock's `.ag` rows): the row's height, the agent's name column, the meter and the
     /// count of its own sessions, and the action slot (a trash button) after them. The Add button takes the room of the meter,
     /// the count and the slot together, so every row's last column ends at one edge.

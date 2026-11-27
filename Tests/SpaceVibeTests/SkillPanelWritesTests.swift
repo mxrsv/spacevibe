@@ -5,15 +5,21 @@ import Testing
 /// The engine the panel's write tests talk to: the shot data's skills at two agents, a log of every write, and a Keep list that
 /// `findings.keep` fills, as the core's would.
 final class PanelFakeCore: UnservedCore, @unchecked Sendable {
-    let registry = EquipShotData.registry(count: 2)
+    let registry: [CoreRegistryCLI]
+    /// The log window `usage.scan` reports: none until a test sets one.
+    let windows: CoreUsageWindows
     private let lock = NSLock()
     private var _writes: [String] = []
     private var _kept: [String] = []
     var writes: [String] { lock.withLock { _writes } }
     let rows: CoreLoadoutRows
 
-    override init() {
-        rows = EquipShotData.loadout(.skill, specs: EquipShotData.skills, registry: EquipShotData.registry(count: 2), now: Date())
+    init(clis: Int = 2, windows: CoreUsageWindows? = nil) {
+        let none = CoreLogWindow(files: 0, oldest: nil, newest: nil)
+        self.windows = windows ?? CoreUsageWindows(claude: none, codex: none)
+        registry = EquipShotData.registry(count: clis)
+        rows = EquipShotData.loadout(.skill, specs: EquipShotData.skills, registry: registry, now: Date())
+        super.init()
     }
 
     private func write(_ line: String) -> CoreJournalEntry {
@@ -25,9 +31,8 @@ final class PanelFakeCore: UnservedCore, @unchecked Sendable {
     override func loadoutRows() async throws -> CoreLoadoutRows { rows }
     override func usageScan(progress: (@Sendable (CoreUsageProgress) -> Void)?) async throws -> CoreUsageResult {
         let cli = CoreCLITotals(skill: [:], agent: [:], hook: [:])
-        let window = CoreLogWindow(files: 0, oldest: nil, newest: nil)
         return CoreUsageResult(totals: CoreUsageTotals(claude: cli, codex: cli), sessions: CoreUsageSessions(claude: 0, codex: 0),
-                               windows: CoreUsageWindows(claude: window, codex: window), files: 0)
+                               windows: windows, files: 0)
     }
     override func journalHistory() async throws -> CoreJournalHistory { CoreJournalHistory(entries: []) }
     override func findingsKept() async throws -> CoreKeptFindings { CoreKeptFindings(kept: lock.withLock { _kept }) }
@@ -59,8 +64,8 @@ struct SkillPanelWritesTests {
 
     private let models = Models()
 
-    private func setUp() async -> (PanelFakeCore, FrameModel, EquipPageState, SkillsPageState, ToastCenter) {
-        let core = PanelFakeCore()
+    private func setUp(clis: Int = 2) async -> (PanelFakeCore, FrameModel, EquipPageState, SkillsPageState, ToastCenter) {
+        let core = PanelFakeCore(clis: clis)
         let toasts = ToastCenter(announce: false)
         let model = FrameModel(core: core, toasts: toasts, route: FrameRoute(page: .skills))
         await model.store.start()
@@ -118,14 +123,67 @@ struct SkillPanelWritesTests {
         #expect(state.sheet?.mode == .remove && state.sheet?.rowIDs == ["skill::pdf-extract"] && core.writes.isEmpty)
     }
 
-    @Test("Close clears the selection and the first-row rule rests until a row is chosen")
+    @Test("Close clears the selection, which brings the task lists back; a row chosen again selects it")
     func close() async {
         let (_, model, state, page, _) = await setUp()
+        // The page opens with nothing selected (RS-T7): no first-row rule selects a row of its own.
+        #expect(model.router.route.selection == nil)
         page.choose("skill::commit-helper", in: state)
-        #expect(model.router.route.selection == "skill::commit-helper" && page.opensOnFirstRow)
+        #expect(model.router.route.selection == "skill::commit-helper")
         page.close(state)
-        #expect(model.router.route.selection == nil && !page.opensOnFirstRow)
+        #expect(model.router.route.selection == nil)
         page.choose("skill::lint-fixer", in: state)
-        #expect(model.router.route.selection == "skill::lint-fixer" && page.opensOnFirstRow)
+        #expect(model.router.route.selection == "skill::lint-fixer")
+    }
+
+    @Test("a name chosen in the task lists reveals its row: a pill, the agent menu or a search that hides it is reset first")
+    func revealResetsFilters() async {
+        let (_, model, state, page, _) = await setUp()
+        // pdf-extract never ran, so the In use pill hides it: the pill goes back to All.
+        page.choosePill(.inUse)
+        page.reveal("skill::pdf-extract", in: state)
+        #expect(page.pill == .all && model.router.route.selection == "skill::pdf-extract")
+        // review-pr is Claude Code only and "pdf" does not match it: the agent menu and the search are reset.
+        state.scope("codex")
+        model.search.text = "pdf"
+        page.reveal("skill::review-pr", in: state)
+        #expect(state.view.cli == nil && model.search.text.isEmpty && model.router.route.selection == "skill::review-pr")
+        // A row the list already shows changes nothing else.
+        page.choosePill(.inUse)
+        page.reveal("skill::lint-fixer", in: state)
+        #expect(page.pill == .inUse && model.router.route.selection == "skill::lint-fixer")
+    }
+
+    @Test("the hidden filter: the link turns it on, any pill turns it off")
+    func hiddenFilter() async {
+        let (_, _, _, page, _) = await setUp()
+        #expect(!page.showsMissing)
+        page.showMissing()
+        #expect(page.showsMissing)
+        page.choosePill(.neverRan)
+        #expect(!page.showsMissing && page.pill == .neverRan)
+        page.showMissing()
+        page.choosePill(.all)
+        #expect(!page.showsMissing && page.pill == .all)
+    }
+
+    @Test("Add to on one agent is the per-agent Add: copyTo into that agent, with Undo")
+    func addToOneAgent() async {
+        let (core, _, state, _, toasts) = await setUp()
+        let item = row(state, "review-pr").item
+        await state.add(item, to: ["codex"])?.value
+        #expect(core.writes == ["copyTo claude:skill:review-pr [\"codex\"]"])
+        #expect(toasts.current?.message == "Added review-pr to Codex" && toasts.undoStack.count == 1)
+    }
+
+    @Test("Add to All k agents is one copyTo naming every agent that cannot read it, with one Undo; an agent that can read it is left out")
+    func addToAllAgents() async {
+        let (core, _, state, _, toasts) = await setUp(clis: 5)
+        let item = row(state, "review-pr").item
+        // Cursor CLI reads ~/.claude/skills already: asking for it adds nothing there.
+        await state.add(item, to: ["codex", "cursor", "copilot"])?.value
+        #expect(core.writes == ["copyTo claude:skill:review-pr [\"codex\", \"copilot\"]"])
+        #expect(toasts.undoStack.count == 1)
+        #expect(state.add(item, to: ["cursor"]) == nil, "nothing to add: no write")
     }
 }

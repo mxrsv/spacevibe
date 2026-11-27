@@ -124,5 +124,6 @@ extension FrameWrite {
 enum EquipControl {
     static func toggle(_ rowID: String, _ cli: String) -> String { "equip.toggle:\(rowID):\(cli)" }
     static func shared(_ rowID: String) -> String { "equip.shared:\(rowID)" }
+    static func addAll(_ rowID: String) -> String { "equip.addAll:\(rowID)" }
     static func sheet(_ page: FramePage) -> String { "equip.sheet:\(page.rawValue)" }
 }

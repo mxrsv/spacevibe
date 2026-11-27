@@ -28,25 +28,20 @@ struct SkillsRankedPage: View {
         }
         // ↑↓ select through the page's own `select`, as a click does.
         .frameListKeys(rows: shown.map(\.id), router: state.router ?? FrameRouter(), chrome: chrome) { page.choose($0, in: state) }
-        // RD44: the first shown row is selected on opening and whenever the pill, the agent menu or the search hides the selected one.
-        // After the panel's close control the rule rests: a row the person chose stays, any other selection clears.
-        .frameFirstRowSelection(page: list.kind.page, rows: firstRowRule(shown), router: state.router ?? FrameRouter()) {
+        // RS-T7: no first-row rule here (RD44 does not apply to Skills): the page opens with nothing selected, so the panel shows its
+        // task lists. A selection stays while the list shows it; when the pill, the agent menu or the search hides it, it clears.
+        .frameFirstRowSelection(page: list.kind.page, rows: shown.map(\.id).filter { $0 == state.router?.route.selection },
+                                router: state.router ?? FrameRouter()) {
             state.select($0)
         }
         .onDisappear { state.closeOverlays() }
     }
 
-    /// The rows the list draws: the pill's, among those the agent menu and the search leave (`EquipListModel.visible`), in rank order.
+    /// The rows the list draws: the pill's (or, with the hidden filter on, the skills missing somewhere), among those the agent menu
+    /// and the search leave (`EquipListModel.visible`), in rank order.
     private func shownRows(list: EquipListModel, ranked: SkillsRankedModel) -> [SkillsRankedRow] {
         let visible = Set(list.visible.map(\.id))
-        return ranked.rows(page.pill).filter { visible.contains($0.id) }
-    }
-
-    /// The rows the first-row rule works over (`frameFirstRowSelection`): every shown row, or after the close control only the
-    /// selected one, so the rule clears a selection the filters hide and never picks a first row.
-    private func firstRowRule(_ shown: [SkillsRankedRow]) -> [String] {
-        let ids = shown.map(\.id)
-        return page.opensOnFirstRow ? ids : ids.filter { $0 == state.router?.route.selection }
+        return (page.showsMissing ? ranked.rowsMissingSomewhere : ranked.rows(page.pill)).filter { visible.contains($0.id) }
     }
 
     private func banner<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
@@ -67,17 +62,19 @@ struct SkillsRankedPage: View {
                 StatusBanner(.problem(.attention), title: "\(cli.name) folder could not be read",
                              detail: "\(rootName(cli, list)) could not be read, so every \(cli.name) figure is Unmeasurable here, not zero.") { tryAgain }
             }
-            HStack(alignment: .top, spacing: SpaceRole.step12) {
+            // Four tiles across while each has room for its label and a two-line note, else two rows of two (RS-T7, fix C).
+            StatTileGrid {
                 ForEach(ranked.tiles, id: \.label) { tile in
                     FrameStatTile(icon: tile.icon, label: tile.label, figure: tile.figure, unit: tile.unit, note: tile.note,
                                   emphasis: tile.emphasis)
                 }
             }
-            .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: SpaceRole.step8) {
+                // The hidden "missing somewhere" filter (RS-T7) chooses no pill; any pill turns it off.
                 ForEach(SkillsPill.allCases, id: \.self) { pill in
-                    FramePill(title: pill.title, count: ranked.figure(pill).map(NumberWording.count), isChosen: page.pill == pill) {
-                        page.pill = pill
+                    FramePill(title: pill.title, count: ranked.figure(pill).map(NumberWording.count),
+                              isChosen: page.pill == pill && !page.showsMissing) {
+                        page.choosePill(pill)
                     }
                 }
             }
@@ -101,9 +98,9 @@ struct SkillsRankedPage: View {
     private func card(list: EquipListModel, ranked: SkillsRankedModel, shown: [SkillsRankedRow]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text(SkillsRankedWording.heading).typeRole(.bodyMedium).foregroundStyle(ColorRole.ink)
+                Text(heading(ranked)).typeRole(.bodyMedium).foregroundStyle(ColorRole.ink)
                 Spacer(minLength: SpaceRole.step12)
-                Text(SkillsRankedWording.column).typeRole(.quiet).foregroundStyle(ColorRole.ink3)
+                Text(SkillsRankedWording.column(windowDays: ranked.windowDays)).typeRole(.quiet).foregroundStyle(ColorRole.ink3)
             }
             .lineLimit(1)
             .padding(.horizontal, SpaceRole.step20)
@@ -113,7 +110,8 @@ struct SkillsRankedPage: View {
             SpaceVibeScrollView {
                 VStack(alignment: .leading, spacing: SpaceRole.step2) {
                     if shown.isEmpty {
-                        Text(SkillsRankedWording.noMatch(pill: page.pill, agent: agentName(list)))
+                        Text(page.showsMissing ? SkillsRankedWording.noneMissing(agent: agentName(list))
+                                : SkillsRankedWording.noMatch(pill: page.pill, agent: agentName(list)))
                             .typeRole(.quiet)
                             .foregroundStyle(ColorRole.ink3)
                             .padding(.horizontal, SpaceRole.step20)
@@ -130,7 +128,12 @@ struct SkillsRankedPage: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .groupSurface()
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(SkillsRankedWording.heading)
+        .accessibilityLabel(heading(ranked))
+    }
+
+    /// "All skills · most used first", or "Missing somewhere · 9" while the hidden filter is on.
+    private func heading(_ ranked: SkillsRankedModel) -> String {
+        page.showsMissing ? SkillsRankedWording.missingHeading(count: ranked.counts.missingSomewhere) : SkillsRankedWording.heading
     }
 
     private func agentName(_ list: EquipListModel) -> String? {

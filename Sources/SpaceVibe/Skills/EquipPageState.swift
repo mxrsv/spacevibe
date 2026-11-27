@@ -127,6 +127,22 @@ final class EquipPageState {
         }
     }
 
+    /// The Skills panel's "Add to" on a worth-adding row (RS-T7): copy the skill into each of `clis` that cannot read it, as the
+    /// per-agent Add does. One agent is exactly that press (`press`: `loadout.copyTo`, its toast and Undo); several are one
+    /// `loadout.copyTo` naming every target, so "All k agents" is one write with one toast and one Undo. An id whose tile would not
+    /// add (it reads the skill now, has no folder of its own for it, or is not a toggle) is left out, judged from the store's
+    /// world now. Nothing runs while a write on the row does.
+    @discardableResult
+    func add(_ drawn: EquipListRow, to clis: [String]) -> Task<Void, Never>? {
+        guard let model, !isRowBusy(drawn), !model.writes.isUndoing, let row = list().row(drawn.id) else { return nil }
+        let addable = row.toggles.filter { toggle in
+            clis.contains(toggle.cli.id) && EquipToggles.intent(toggle, row: row.row, readers: row.readers) == .add(cli: toggle.cli.id)
+        }
+        if addable.count == 1 { return press(addable[0], on: row, from: .tile) }
+        guard !addable.isEmpty else { return nil }
+        return run(.copyTo(row.row, targets: addable.map(\.cli.id), registry: model.store.snapshot.registry, control: EquipControl.addAll(row.id)))
+    }
+
     /// The confirmation's `Remove for N CLIs`, or with `copyFirst` its `Copy to …, then remove`: exactly the members it named,
     /// after the copy when there is one, as one press with one toast and one Undo (RD56, `FrameWrite.copyThenRemove`). The
     /// write is pending before this returns, so a second press in the same turn starts nothing.

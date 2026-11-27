@@ -67,9 +67,12 @@ final class EquipShotCore: CoreService, @unchecked Sendable {
     func usageScan(progress: (@Sendable (CoreUsageProgress) -> Void)?) async throws -> CoreUsageResult {
         if scenario == .scanning { try await Task.sleep(for: .seconds(3600)) }
         let cli = CoreCLITotals(skill: [:], agent: [:], hook: [:])
-        let window = CoreLogWindow(files: 0, oldest: nil, newest: nil)
+        // The shot's logs reach back 24 days in Claude Code and 9 in Codex: the list says the longest ("Sessions · last 24 days").
+        let now = Date()
+        let claude = CoreLogWindow(files: 0, oldest: EquipShotData.usageDay(now.addingTimeInterval(-24 * 86_400)), newest: nil)
+        let codex = CoreLogWindow(files: 0, oldest: EquipShotData.usageDay(now.addingTimeInterval(-9 * 86_400)), newest: nil)
         return CoreUsageResult(totals: CoreUsageTotals(claude: cli, codex: cli), sessions: CoreUsageSessions(claude: 0, codex: 0),
-                               windows: CoreUsageWindows(claude: window, codex: window), files: 0)
+                               windows: CoreUsageWindows(claude: claude, codex: codex), files: 0)
     }
 
     func loadoutRows() async throws -> CoreLoadoutRows {

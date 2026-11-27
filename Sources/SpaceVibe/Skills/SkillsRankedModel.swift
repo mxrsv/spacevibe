@@ -68,6 +68,9 @@ struct SkillsRankedRow: Identifiable, Sendable {
     let isReadyToDecide: Bool
 
     var id: String { item.id }
+    /// Some shown agent cannot read it, whatever its sessions: what the "missing somewhere" filter and its link count. An agent
+    /// whose folder could not be read is not counted as missing (`SkillsReach.unreadable`).
+    var isMissingSomewhere: Bool { reach.contains { $0.reach == .missing } }
     var name: String { item.name }
     var isInUse: Bool { if case .count = sessions { true } else { false } }
     var isNeverRan: Bool { sessions == .zero && item.isNeverRan }
@@ -117,6 +120,8 @@ struct SkillsCounts: Equatable, Sendable {
     /// Never ran, can be removed and is not kept.
     var readyToDecide = 0
     var worthAdding = 0
+    /// Some shown agent cannot read it, any session count (the hidden fifth filter and the panel's "see all" link).
+    var missingSomewhere = 0
     /// The agents the core reports as shown.
     var agents = 0
 
@@ -150,13 +155,20 @@ struct SkillsRankedModel: Sendable {
     let isCounting: Bool
     /// The busiest skill's count: the meters are drawn against it.
     let top: Int
+    /// How many days the logs behind the counts reach back (`SkillsLogWindow`); nil when the scan has not reported a window and
+    /// while it runs, so the list header and the panel say plain "Sessions" and never a number the core did not give.
+    var windowDays: Int?
 
     func rows(_ pill: SkillsPill) -> [SkillsRankedRow] { rows.filter { $0.matches(pill) } }
+
+    /// The hidden fifth filter: the skills some shown agent cannot read, in rank order.
+    var rowsMissingSomewhere: [SkillsRankedRow] { rows.filter(\.isMissingSomewhere) }
 
     /// The pill's count, nil while it is being counted (only the three that need usage).
     func figure(_ pill: SkillsPill) -> Int? { pill == .all || !isCounting ? counts.count(pill) : nil }
 
-    static func make(rows source: [EquipListRow], clis: [CoreRegistryCLI], kept: Set<String>, isCounting: Bool) -> SkillsRankedModel {
+    static func make(rows source: [EquipListRow], clis: [CoreRegistryCLI], kept: Set<String>, isCounting: Bool,
+                     windows: CoreUsageWindows? = nil, now: Date = Date()) -> SkillsRankedModel {
         struct Built {
             let item: EquipListRow
             let group: Int
@@ -207,13 +219,15 @@ struct SkillsRankedModel: Sendable {
             if !row.isInUse && !row.isNeverRan { counts.notKnown += 1 }
             if row.isReadyToDecide { counts.readyToDecide += 1 }
             if row.isWorthAdding { counts.worthAdding += 1 }
+            if row.isMissingSomewhere { counts.missingSomewhere += 1 }
         }
-        return SkillsRankedModel(rows: rows, counts: counts, isCounting: isCounting, top: rows.map { $0.total }.max() ?? 0)
+        return SkillsRankedModel(rows: rows, counts: counts, isCounting: isCounting, top: rows.map { $0.total }.max() ?? 0,
+                                 windowDays: isCounting ? nil : SkillsLogWindow.days(windows, now: now))
     }
 
-    /// From the Equip page model: its skill rows and shown agents, with the world's Keep list.
-    static func make(from list: EquipListModel, kept: Set<String>) -> SkillsRankedModel {
-        make(rows: list.all, clis: list.clis, kept: kept, isCounting: list.isScanning)
+    /// From the Equip page model: its skill rows and shown agents, with the world's Keep list and the last scan's log window.
+    static func make(from list: EquipListModel, kept: Set<String>, windows: CoreUsageWindows? = nil, now: Date = Date()) -> SkillsRankedModel {
+        make(rows: list.all, clis: list.clis, kept: kept, isCounting: list.isScanning, windows: windows, now: now)
     }
 
     /// Whether `cli` can read the skill in `item`: the readers map first (the agent loads it from some folder, its own or
@@ -259,10 +273,38 @@ struct SkillsRankedModel: Sendable {
     }
 }
 
+/// The span of logs the session counts cover (RS-T10): `usage.scan` returns one window per agent, and the store keeps it.
+enum SkillsLogWindow {
+    /// Whole UTC days from the oldest day any agent's logs reach back to today (usage days are UTC dates). Agents have their own
+    /// windows; the longest is used, because a skill's count is the sum over agents and the oldest log is where counting began.
+    /// Nil when no window is known or no agent has a dated log: the caller says plain "Sessions". A day in the future (a clock
+    /// that moved back) reads 0, never negative.
+    static func days(_ windows: CoreUsageWindows?, now: Date) -> Int? {
+        guard let windows else { return nil }
+        let days = [windows.claude.oldest, windows.codex.oldest].compactMap { $0 }
+            .compactMap { EquipListModel.daysAgo(String($0.prefix(10)), now: now) }
+        return days.max().map { max(0, $0) }
+    }
+}
+
 /// The ranked list's header wording (SP-R4).
 enum SkillsRankedWording {
     static let heading = "All skills \u{00B7} most used first"
+    /// The list header, with no hidden filter and no known window.
     static let column = "Sessions"
+    /// "Sessions", or "Sessions · last 24 days" once the scan has reported its window ("last day" for 1, "today" for 0).
+    static func column(windowDays: Int?) -> String {
+        guard let days = windowDays else { return column }
+        switch days {
+        case ..<1: return "\(column) \u{00B7} today"
+        case 1: return "\(column) \u{00B7} last day"
+        default: return "\(column) \u{00B7} last \(NumberWording.count(days)) days"
+        }
+    }
+    /// The list's heading while the hidden filter shows the skills missing somewhere.
+    static func missingHeading(count: Int) -> String { "Missing somewhere \u{00B7} \(NumberWording.count(count))" }
+    /// What the list says when the hidden filter leaves nothing.
+    static func noneMissing(agent: String?) -> String { "No skill is missing somewhere\(agent.map { " for \($0)" } ?? "")." }
     /// What the list says when a pill, the agent menu or the search leaves nothing.
     static func noMatch(pill: SkillsPill, agent: String?) -> String {
         let who = agent.map { " for \($0)" } ?? ""

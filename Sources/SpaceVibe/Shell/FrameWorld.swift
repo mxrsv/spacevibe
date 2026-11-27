@@ -14,6 +14,9 @@ struct FrameSnapshot: Equatable, Sendable {
     var clean: CoreCleanScan?
     /// The last `usage.scan`'s `problems`, e.g. a usage archive that cannot be read, so moved logs are not counted.
     var usageProblems: [String] = []
+    /// The last `usage.scan`'s log window per agent (`windows`): the span of logs the session counts cover, which the Skills list
+    /// header names ("last N days"). Nil until a scan has answered; a failed scan keeps the last one.
+    var usageWindows: CoreUsageWindows?
 }
 
 /// What the derivations need beside the snapshot: engine answers the store keeps in the derivations' terms, inputs the

@@ -3,7 +3,7 @@ import SwiftUI
 /// The right panel of the Skills page (RS-T6; SP-R3, SP-R10 to SP-R14, the mock's `skills-c`, `skills-c-unused` and
 /// `skills-c-add` right half): for a selected skill one continuous surface in sections split by hairlines: the title row with
 /// the kind icon, the name, its rank and a close control, the state words, the description, the key figures, one row per agent
-/// and, pinned to the bottom, the buttons. Nothing selected: the empty state the inspector had (the task lists are RS-T7).
+/// and, pinned to the bottom, the buttons. Nothing selected: the two task lists of `SkillsIdlePanel` (RS-T7).
 ///
 /// What each button writes is the app's existing write path, never a new one: an agent's Add and trash press the same toggle as
 /// the tile grid (`EquipPageState.press`: `loadout.copyTo`, `removeFrom`, `removeMany`, the shared-file confirmation, the
@@ -15,13 +15,14 @@ struct SkillPanel: View {
 
     var body: some View {
         let selection = state.router?.route.selection
-        if let row = state.ranked().rows.first(where: { $0.id == selection }) {
+        let ranked = state.ranked()
+        if let row = ranked.rows.first(where: { $0.id == selection }) {
             SkillPanelBody(row: row,
-                           model: SkillPanelModel.make(row, kept: state.store?.appliedFacts.findings.kept ?? [], now: Date()),
+                           model: SkillPanelModel.make(row, kept: state.store?.appliedFacts.findings.kept ?? [], now: Date(),
+                                                       windowDays: ranked.windowDays),
                            state: state, page: page)
         } else {
-            PageEmptyState(icon: .sidebarSimple, text: "Select a row to see its details.")
-                .padding(SpaceRole.step16)
+            SkillsIdlePanel(state: state, page: page, ranked: ranked)
         }
     }
 }

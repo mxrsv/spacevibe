@@ -101,7 +101,7 @@ struct SkillPanelModel: Equatable, Sendable {
 
     // MARK: Building
 
-    static func make(_ row: SkillsRankedRow, kept: Set<String>, now: Date) -> SkillPanelModel {
+    static func make(_ row: SkillsRankedRow, kept: Set<String>, now: Date, windowDays: Int? = nil) -> SkillPanelModel {
         let item = row.item
         let isKept = kept.contains(row.id)
         let top = max(1, item.row.cells.values.compactMap(\.count).max() ?? 0)
@@ -128,7 +128,7 @@ struct SkillPanelModel: Equatable, Sendable {
         let description = item.row.items.first?.description
         return SkillPanelModel(
             rowID: row.id, name: row.name, rank: row.rank, subline: subline(row, isKept: isKept),
-            description: description.flatMap { $0.isEmpty ? nil : $0 }, figures: figures(row, readable: readable, now: now),
+            description: description.flatMap { $0.isEmpty ? nil : $0 }, figures: figures(row, readable: readable, now: now, windowDays: windowDays),
             agents: agents, leading: leading, trailing: trailing, file: file, folder: folder, readableBy: readable, shown: row.reach.count)
     }
 
@@ -148,8 +148,9 @@ struct SkillPanelModel: Equatable, Sendable {
         return parts.joined(separator: " \u{00B7} ")
     }
 
-    /// Sessions over the shown agents, "Available in N of M agents" and, when the core gives a first-seen time, "Added".
-    static func figures(_ row: SkillsRankedRow, readable: Int, now: Date) -> [Figure] {
+    /// Sessions over the shown agents (labelled "Sessions · last N days" when the scan reported its log window, RS-T10),
+    /// "Available in N of M agents" and, when the core gives a first-seen time, "Added".
+    static func figures(_ row: SkillsRankedRow, readable: Int, now: Date, windowDays: Int? = nil) -> [Figure] {
         var figures: [Figure] = []
         let sessions: String
         switch row.sessions {
@@ -158,7 +159,7 @@ struct SkillPanelModel: Equatable, Sendable {
         case .unknown: sessions = RankedSessionsCell.unknownText
         case .pending: sessions = FrameStatTile.pending
         }
-        figures.append(Figure(label: "Sessions", value: sessions, unit: row.sessions == .count(1) ? "session" : "sessions"))
+        figures.append(Figure(label: SkillsRankedWording.column(windowDays: windowDays), value: sessions, unit: row.sessions == .count(1) ? "session" : "sessions"))
         figures.append(Figure(label: "Available in", value: NumberWording.count(readable),
                               unit: "of \(NumberWording.plural(row.reach.count, "agent"))"))
         if let seen = row.item.row.firstSeen {

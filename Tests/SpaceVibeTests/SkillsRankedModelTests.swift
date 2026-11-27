@@ -228,7 +228,8 @@ struct SkillsRankedModelTests {
     func words() {
         let model = Self.ranked()
         var texts = model.tiles.flatMap { [$0.label, $0.unit, $0.note] } + SkillsPill.allCases.map(\.title)
-        texts += [SkillsRankedWording.heading, SkillsRankedWording.column, SkillsFrame.help, CLIMenuEntries.allAgentsTitle]
+        texts += [SkillsRankedWording.heading, SkillsRankedWording.column, SkillsRankedWording.column(windowDays: 24),
+                  SkillsRankedWording.missingHeading(count: 3), SkillsRankedWording.noneMissing(agent: "Codex"), SkillsFrame.help, CLIMenuEntries.allAgentsTitle]
         texts += SkillsPill.allCases.map { SkillsRankedWording.noMatch(pill: $0, agent: "Codex") }
         texts += model.rows.flatMap { $0.reach.map(\.help) + [$0.spoken] }
         #expect(texts.allSatisfy { !$0.contains("CLI") || $0.contains("Cursor CLI") || $0.contains("Antigravity CLI") || $0.contains("Copilot CLI") })
@@ -237,6 +238,14 @@ struct SkillsRankedModelTests {
     }
 
     // MARK: Blocks
+
+    @Test("the stat tiles stand four across while each has its minimum width, else two rows of two; never fewer than two across")
+    func tileGridColumns() {
+        let four = 4 * StatTileGrid.minimumTileWidth + 3 * StatTileGrid.gap
+        #expect(StatTileGrid.columns(count: 4, width: four) == 4 && StatTileGrid.columns(count: 4, width: 1000) == 4)
+        #expect(StatTileGrid.columns(count: 4, width: four - 1) == 2 && StatTileGrid.columns(count: 4, width: 300) == 2)
+        #expect(StatTileGrid.columns(count: 2, width: 10) == 2 && StatTileGrid.columns(count: 1, width: 10) == 1 && StatTileGrid.columns(count: 0, width: 10) == 1)
+    }
 
     @Test("the rank tile: gold, silver and bronze for 1 to 3, the raised surface from 4, no tile without a rank")
     func rankTile() {

@@ -331,6 +331,7 @@ final class FrameStore {
             let result = try await core.usageScan(progress: nil)
             // The scan's problems (an unreadable usage archive: the logs Clean moved are not counted) are shown, not dropped.
             snapshot.usageProblems = result.problems ?? []
+            snapshot.usageWindows = result.windows
             scanFailure = nil
         } catch is CancellationError {
             // The next refresh scans again.

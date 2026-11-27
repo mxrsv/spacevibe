@@ -7,7 +7,8 @@ import SwiftUI
 /// - `normal`, `normal-1000`, `normal-1600` (window widths), `sidebar-hidden` (Hide Sidebar, RD47), `selected` (a used row: its tiles; on
 ///   Skills its panel), `neverran` (a Never ran row selected, the mock's `neverran`), Skills only: `plugin` (a plugin's skill selected) and
 ///   `selected-1440` (a used row at the mock's width), `ticked` (Subagents: Select N Suggested pressed, the `N selected` head and `Remove N…`;
-///   Skills has `idle` instead: nothing selected, the mock's `skills-c-idle`);
+///   Skills has `idle` instead: nothing selected, the mock's `skills-c-idle`; Skills also `selected-1600`, `idle-1440` and `missing-1440`,
+///   the hidden "missing somewhere" filter on);
 /// - `six-illustration`, `ten-illustration` (RD13, RD28: the same layout at 6 and 10 CLIs, a row selected; RD42 illustration);
 /// - `sheet` (an item's `Remove…`: the per-CLI sheet, nothing ticked), `dialog-six-illustration` (a shared file turned off:
 ///   the anchored confirmation), `inspop-six-illustration` (the same from the inspector's tile), `menu-six-illustration`
@@ -43,10 +44,7 @@ enum EquipFrameShots {
             Shot(name: "selected", scenario: .normal) { _, state in state.select(used) },
             Shot(name: "neverran", scenario: .normal) { _, state in state.select(never) },
             // The ranked Skills page has no ticks (RS-T4, the review panel comes back with select mode): its `ticked` state is gone.
-            kind == .skills ? Shot(name: "idle", scenario: .normal) { model, state in
-                SkillsPageState.of(model).opensOnFirstRow = false
-                state.select(nil)
-            }
+            kind == .skills ? Shot(name: "idle", scenario: .normal) { _, state in state.select(nil) }
                 : Shot(name: "ticked", scenario: .normal) { _, state in state.selectSuggested() },
             Shot(name: "six-illustration", scenario: .six) { _, state in state.select(used) },
             Shot(name: "ten-illustration", scenario: .ten) { _, state in state.select(used) },
@@ -78,6 +76,13 @@ enum EquipFrameShots {
         return all + [
             Shot(name: "plugin", scenario: .normal) { _, state in state.select(plugin) },
             Shot(name: "selected-1440", scenario: .normal, width: 1440) { _, state in state.select(used) },
+            Shot(name: "selected-1600", scenario: .normal, width: 1600) { _, state in state.select(used) },
+            // The panel's task lists at the mock's own width (the mock's `skills-c-idle`), and the hidden "missing somewhere" filter.
+            Shot(name: "idle-1440", scenario: .normal, width: 1440) { _, state in state.select(nil) },
+            Shot(name: "missing-1440", scenario: .normal, width: 1440) { model, state in
+                SkillsPageState.of(model).showMissing()
+                state.select(nil)
+            },
         ]
     }
 
@@ -107,7 +112,8 @@ enum EquipFrameShots {
             try? await Task.sleep(for: .milliseconds(1))
             try? await waitForReads(model)
             // What the page does on opening (RD44, `frameFirstRowSelection`), which `ImageRenderer` never runs.
-            model.router.keepSelection(onPage: kind.page, among: state.list().visible.map(\.id)) { state.select($0) }
+            // Skills has no first-row rule: it opens with nothing selected (RS-T7).
+            if kind != .skills { model.router.keepSelection(onPage: kind.page, among: state.list().visible.map(\.id)) { state.select($0) } }
             await shot.prepare(model, state)
             ready = true
         }

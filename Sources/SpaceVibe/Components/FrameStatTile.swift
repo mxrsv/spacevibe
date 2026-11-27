@@ -2,7 +2,7 @@ import SwiftUI
 
 /// A stat tile (SP-R1, SP-R2; the mock's `.tile`): a card with a small icon and a label, the figure large with its unit
 /// beside it, and a line under them, which wraps to a second line in a narrow window rather than being cut (the row of tiles
-/// then takes the tallest tile's height for all four). The line is `ink3`; only one tile of a row sets `emphasis` (the link ink, violet), which
+/// then takes the tallest tile's height for all four; `StatTileGrid` lays them out and wraps the row to two by two before a word would be cut). The side padding is 12 so that four tiles fit a 1440 window with the wide Skills panel. The line is `ink3`; only one tile of a row sets `emphasis` (the link ink, violet), which
 /// is the line that points at something to do. A figure that is not known yet is "…", never a number. The tile is one
 /// accessibility element that reads "Label, figure unit, line".
 struct FrameStatTile: View {
@@ -31,7 +31,7 @@ struct FrameStatTile: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.vertical, SpaceRole.step16)
-        .padding(.horizontal, SpaceRole.step16)
+        .padding(.horizontal, SpaceRole.step12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .groupSurface()
         .accessibilityElement(children: .ignore)
