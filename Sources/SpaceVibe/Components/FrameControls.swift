@@ -40,7 +40,7 @@ struct FrameSidebarItem: View {
                 Spacer(minLength: 0)
                 if value != nil || mark != nil {
                     HStack(spacing: SpaceRole.step6) {
-                        // DS-R2: sidebar values are figures, in SF Pro Rounded (the mock's `.nv .tv`).
+                        // DS-R2: sidebar values are figures, in Inter with tabular digits (the mock's `.nv .tv`).
                         if let value { FigureText(value, role: .quiet).lineLimit(1) }
                         if let mark { FrameSeverityMark(mark: mark) }
                     }

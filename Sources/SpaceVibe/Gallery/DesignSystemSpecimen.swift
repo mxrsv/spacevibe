@@ -30,7 +30,7 @@ private struct SpecimenColumn: View {
                 .foregroundStyle(c(V.ink))
             section("Colour", note: "Surfaces graphite; colour on state, data and one tone per category. Ratio on group.") { colours }
             section("Data", note: "Neutral steps on bars and tiles; Increase Contrast lifts every step to 3:1.") { data }
-            section("Type", note: "SF Pro text, SF Pro Rounded figures, SF Mono paths. 400 and 500; 600 for sidebar labels.") { type }
+            section("Type", note: "Inter text, Inter figures with tabular digits, the system monospace for paths. 400 and 500; 600 for sidebar labels.") { type }
             section("Space", note: "Nine steps. Title bar clearance 36, empty state 72.") { space }
             section("Look", note: "What changes with the look: the toolbar, the sidebar, and the corners of groups, controls and popovers.") {
                 lookMetrics
@@ -122,7 +122,7 @@ private struct SpecimenColumn: View {
                 HStack(alignment: .firstTextBaseline, spacing: SpaceRole.step16) {
                     label("\(name) · \(specName) · \(Int(role.size))/\(Int(role.lineHeight))", .mono)
                         .frame(width: Layout.typeLabel, alignment: .leading)
-                    // Figure roles round their digits only (RD51): "3.42 GB" draws `GB` in SF Pro.
+                    // Figure roles set their digits tabular only (RD51): "3.42 GB" draws `GB` in the role's own font.
                     Group {
                         if role.face == .figures {
                             FigureText(sample(for: role), role: role)

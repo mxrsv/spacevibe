@@ -65,7 +65,7 @@ struct InspectorNote: View {
 struct InspectorFact: Hashable, Identifiable, Sendable {
     let key: String
     let value: String
-    /// A path, a command or a rule's text: the value renders in SF Mono (RD-R5, DS-R2 `mono`).
+    /// A path, a command or a rule's text: the value renders in the system monospace (RD-R5, DS-R2 `mono`).
     var isMono = false
     /// A quiet line under the value ("read by Codex and Amp").
     var note: String?

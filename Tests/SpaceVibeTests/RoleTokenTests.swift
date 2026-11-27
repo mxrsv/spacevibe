@@ -109,7 +109,7 @@ struct RoleTokenTests {
         #expect(ColorRoleVariant(appearanceName: nil, systemIncreasesContrast: false) == .light)
     }
 
-    @Test("type roles: 11/12/13/15/22/40 pt, Rounded only on figures, SF Mono on mono, 600 only for sidebar labels")
+    @Test("type roles: 11/12/13/15/22/40 pt, Inter everywhere but mono (tabular on figures), system monospace on mono, 600 only for sidebar labels")
     func typeRoles() {
         let roles = TypeRole.all
         #expect(Set(roles.map(\.role.size)) == [11, 12, 13, 15, 22, 40])
@@ -117,7 +117,7 @@ struct RoleTokenTests {
         #expect(boxes["hero"]! == (40, 44) && boxes["figure"]! == (22, 26) && boxes["title"]! == (15, 20))
         #expect(boxes["body"]! == (13, 18) && boxes["quiet"]! == (12, 16) && boxes["caption"]! == (11, 14) && boxes["mono"]! == (12, 16))
         #expect(boxes["body 500"]! == (13, 18) && boxes["quiet 500"]! == (12, 16))
-        // The hero's unit is the mock's `.hero .fg small`: 15/20 at 400, SF Pro.
+        // The hero's unit is the mock's `.hero .fg small`: 15/20 at 400, Inter.
         #expect(boxes["hero unit"]! == (15, 20) && TypeRole.heroUnit.weight == .regular && TypeRole.heroUnit.face == .text)
         #expect(roles.filter { $0.role.weight == .medium }.map(\.name) == ["hero", "windowFigure", "pageTitle", "bodyMedium", "quietMedium"])
         #expect(roles.filter { $0.role.face == .figures }.map(\.name) == ["hero", "windowFigure"])
@@ -128,8 +128,29 @@ struct RoleTokenTests {
             #expect(role.figures.face == (role.face == .mono ? .mono : .figures), "\(name)")
             #expect(role.lineSpacing >= 0 && role.naturalLineHeight > role.size, "\(name)")
         }
-        #expect(TypeRole.bodyText.nsFont.fontDescriptor.symbolicTraits.contains(.monoSpace) == false)
         #expect(TypeRole.mono.nsFont.fontDescriptor.symbolicTraits.contains(.monoSpace))
+    }
+
+    @Test("ND23, NDS11: every role but mono is Inter at its weight; a figure is tabular and prose is not; mono is the system monospace")
+    func interFaces() {
+        #expect(InterFont.isRegistered, "Inter must be registered before any role draws")
+        let names: [TypeRole.Weight: String] = [.regular: "InterVariable", .medium: "InterVariable-Medium", .sidebarLabel: "InterVariable-SemiBold"]
+        for (name, _, role) in TypeRole.all where role.face != .mono {
+            for twin in [role, role.figures] {
+                let font = twin.nsFont
+                #expect(font.fontName == names[role.weight], "\(name): \(font.fontName)")
+                #expect(font.pointSize == role.size, "\(name)")
+                #expect(!font.fontDescriptor.symbolicTraits.contains(.monoSpace), "\(name)")
+            }
+        }
+        // Tabular digits: "1" and "8" take one advance on a figure and two on prose.
+        let prose = TypeRole.bodyText, figure = TypeRole.bodyText.figures
+        func width(_ role: TypeRole, _ text: String) -> CGFloat { (text as NSString).size(withAttributes: [.font: role.nsFont]).width }
+        #expect(width(prose, "1") != width(prose, "8"), "prose digits are proportional")
+        #expect(width(figure, "1") == width(figure, "8"), "figure digits are tabular")
+        #expect(TypeRole.mono.nsFont.fontName != "InterVariable" && TypeRole.mono.nsFont.isFixedPitch)
+        // Specs name no Rounded: no frame role resolves to a rounded system face.
+        #expect(TypeRole.all.allSatisfy { !$0.role.nsFont.fontName.localizedCaseInsensitiveContains("rounded") })
     }
 
     @Test("space, radius, sizes, meters, focus and opacity hold DS-R3 to DS-R7 and RD-R6, RD29")
@@ -164,28 +185,28 @@ struct RoleTokenTests {
         #expect(MotionRole.scale(pressed: true, reduceMotion: true) == 1 && MotionRole.scale(pressed: true, reduceMotion: false) == 0.98)
     }
 
-    @Test("RD51: a figure rounds its digits and their signs only; its letters keep the role's SF Pro")
+    @Test("RD51: a figure sets its digits and their signs tabular only; its letters keep the role's own font")
     func figureDigitsOnly() {
         let runs = FigureText.attributed("4.8M left, 12%", role: .bodyText).runs.map { run in
             (String(FigureText.attributed("4.8M left, 12%", role: .bodyText)[run.range].characters), run.font)
         }
         #expect(runs.map(\.0) == ["4.8", "M left", ",", " ", "12%"])
         for (text, font) in runs {
-            let digits = text.allSatisfy { FigureText.roundedCharacters.contains($0) }
+            let digits = text.allSatisfy { FigureText.tabularCharacters.contains($0) }
             #expect((font != nil) == digits, "\(text)")
             if digits { #expect(font == TypeRole.bodyText.digitFont) }
         }
-        // A word in a figure is all SF Pro; a path in mono keeps SF Mono throughout.
+        // A word in a figure takes the role's font alone; a path in mono keeps the system monospace throughout.
         #expect(FigureText.attributed("Clear", role: .hero).runs.allSatisfy { $0.font == nil })
         #expect(FigureText.attributed("v1.2.3", role: .mono).runs.allSatisfy { $0.font == nil })
-        #expect(FigureText.roundedCharacters == Set("0123456789%.,+\u{2212}"))
+        #expect(FigureText.tabularCharacters == Set("0123456789%.,+\u{2212}"))
     }
 
     @Test("typeRole gives single-line text its line box: at least the line height, the hero and a Window's figure exactly")
     func lineBoxes() {
         #expect(TypeRole.hero.isSingleLine && TypeRole.windowFigure.isSingleLine)
         #expect(TypeRole.all.filter { $0.role.isSingleLine }.map(\.name) == ["hero", "windowFigure"])
-        // The faces draw a line shorter than the box except the hero's (40 pt Rounded draws 47 in a 44 box).
+        // The faces draw a line shorter than the box except the hero's (40 pt Inter draws 48 in a 44 box).
         #expect(TypeRole.bodyText.naturalLineHeight < TypeRole.bodyText.lineHeight)
         #expect(TypeRole.hero.naturalLineHeight > TypeRole.hero.lineHeight)
     }
