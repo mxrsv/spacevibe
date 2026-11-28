@@ -23,7 +23,7 @@ Page frame
 
 List
 - SP-R4. The list holds every skill, most used first. A row is: rank tile, name, the strip of pinned agents' logos, a session meter and the session count. No second line and no text badge. (ND1, ND4, ND5, ND7, NDS4)
-- SP-R5. Ranks 1, 2 and 3 use gold, silver and bronze tiles; lower ranks are grey. Only skills that were used are ranked; never-used and unknown ones follow, dimmed, with "0" or a dash. (ND5, ND8, NDS5)
+- SP-R5. Ranks 1, 2 and 3 use gold, silver and bronze tiles; lower ranks are grey. Only skills that were used are ranked; never-used and unknown ones follow, dimmed, with "0" or a dash. A skill with no counted session that an agent SpaceVibe cannot count also reads is "not known", not "Never used", and is not offered for removal as unused. (ND5, ND8, ND38, NDS5)
 - SP-R6. A logo in the strip is lit when that agent can read the skill, whichever folder it reads it from, and dimmed when it cannot. The strip shows the pinned agents only, in their order, and is not a control. (ND20, ND25, NDS3)
 - SP-R7. The selected row has a violet ring. Rows have a fixed height; a list longer than the card scrolls inside it. (ND14, NDS12)
 - SP-R8. A skill from a plugin carries a lock glyph and a newly added one a clock glyph, each with its meaning in a title. (NDS4)
@@ -85,6 +85,7 @@ Agents
 | ND35 "dùng Never used" | SP-R16 | SP-A1, SP-A6 |
 | ND36 "dùng logo agent màu thương hiệu" | SP-R17 | SP-A1 |
 | ND37 "5 agents" | SP-R19 | SP-A1, SP-A3 |
+| ND38 "Không gợi ý xoá" | SP-R5, SP-R9 | SP-A2 |
 
 ## Inferred, not decided
 

@@ -1,7 +1,7 @@
 # SpaceVibe: redesign on one reference system, decision ledger
 
 Date: 2026-11-27
-Status: active ledger, last row ND37 on 2026-11-28. Every collision with the multi-CLI spec of 2026-11-19 is settled (see "Compared with the multi-CLI spec"); that spec was rewritten in place for them on 2026-11-28. The Skills page is approved by the owner's eye in dark (ND12); nothing is built. Where this ledger and an older interface document disagree, this ledger wins for the pages it covers, and the older document is fixed or frozen when that page is rebuilt.
+Status: active ledger, last row ND38 on 2026-11-28. Every collision with the multi-CLI spec of 2026-11-19 is settled (see "Compared with the multi-CLI spec"); that spec was rewritten in place for them on 2026-11-28. The Skills page is approved by the owner's eye in dark (ND12); nothing is built. Where this ledger and an older interface document disagree, this ledger wins for the pages it covers, and the older document is fixed or frozen when that page is rebuilt.
 ID namespace: `ND<n>` is a decision of this ledger. `NDS<n>` is a line settled by the agent and shown to the owner, who corrected none of them. `NDF<n>` is a fact read from the core or from a vendor's documentation.
 
 Source: one working session with the owner on 2026-11-27 (three rounds on what the Skills page shows, then a question-by-question round with the repo's vocabulary and the core's code open). Owner's words are quoted verbatim in Vietnamese (W20).
@@ -52,6 +52,7 @@ More than ten mock rounds for the Skills page were judged correct but not beauti
 | ND35 | On the Skills page a skill that appears in no scanned log is labelled "Never used", as the approved mock says. The glossary's "Never ran" stays the term on every other page until that page is redrawn. | "dùng Never used" |
 | ND36 | An agent's logo keeps its brand colour. This amends ND31: still no identity tone and still the mark only, but the marks are not redrawn in one treatment. | "dùng logo agent màu thương hiệu" |
 | ND37 | The first version has five agents (ND21 stands). Where launching early (ND33) pulls against it, the five agents win. | "5 agents" |
+| ND38 | A skill or subagent that an agent SpaceVibe cannot count also reads (OpenCode, Cursor CLI, Antigravity CLI, or an agent with no logs scanned) is not called "Never used" and is never suggested for removal: zero counted sessions elsewhere say nothing about that agent. It reads "not known". Asked after the build review of 2026-11-28 showed such a skill suggested for removal from three agents at once. This replaces "Never ran is judged over measured CLIs only" in RD-R10 of the redesign spec of 2026-11-20. | "Không gợi ý xoá" |
 
 Also decided in the same session, outside the numbered rows: an earlier option with a comparison table (five agent columns) was dropped by the owner ("với option B phải ngước lên trên để xem logo nào xong phải ngước xuống nhìn logo agent đó có đang được checked không, thì đây là 1 option failed"); agent logos identify an agent wherever one is shown, because a logo is recognised faster than text ("trong các design những chỗ cần thêm logo agent hãy thêm vào, logo agent nhận diện tốt hơn là text"); and writing these decisions into the repo on a branch ("theo rec").
 

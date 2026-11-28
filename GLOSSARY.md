@@ -74,7 +74,7 @@ An item that appears in the scanned local logs at least once, with its count.
 
 **Never ran**:
 An item that appears in no scanned log. A state to act on. A newly added item carries a quiet note ("added recently") so a fresh install is not removed by mistake. D63 decided that this note replaces the separate `pending` state; the shell already shows it that way, while the core still reports such an item with the wire state `pending` and a reason ([inventory.md](docs/internals/inventory.md#usage-cell-states)).
-On the redesigned Skills page the label is "Never used" (ND35); the term and every other page keep "Never ran".
+On the redesigned Skills page the label is "Never used" (ND35); the term and every other page keep "Never ran". A Skill or Subagent that a CLI with no countable log also reads is not Never ran: its use there is not known (ND38).
 _Avoid_: unused, dead, pending, not counted yet (in labels)
 
 **Dead**:

@@ -41,7 +41,10 @@ struct FrameWorldTests {
             #expect(Set(w.clean.agentRows.map(\.id)) == Set(w.candidates.map(\.id)))
             #expect(!w.candidates.contains { $0.id == "skill::used" || $0.id == "hook::busy@claude" })
             #expect(!w.candidates.contains { $0.id == "skill::unread" }, "an unknown cell never makes an item Never ran")
-            #expect(w.suggested == ["skill::never", "agent::agent-never", "hook::dead@claude", "hook::quiet@claude"])
+            // ND38: where a CLI that keeps no countable log holds the Skills and Subagents, none of them is known to be
+            // unused, so only the Hooks are suggested.
+            let blind = registry.dropFirst(2).contains { $0.supports.skill && !$0.supports.logs }
+            #expect(w.suggested == (blind ? ["hook::dead@claude", "hook::quiet@claude"] : ["skill::never", "agent::agent-never", "hook::dead@claude", "hook::quiet@claude"]), "N=\(registry.count)")
         }
     }
 
@@ -101,8 +104,10 @@ struct FrameWorldTests {
             for cli in registry.dropFirst(2) where !cli.supports.skill {
                 #expect(w.rows(.skill).allSatisfy { $0.presence(cli.id) == .notSupported })
             }
-            // A CLI with no logs reads Unmeasurable: it never makes an item Never ran on its own (consistency: no counted cell).
-            #expect(w.rows(.skill).filter { $0.status == .neverRan }.map(\.id).sorted() == ["skill:/p:proj", "skill::fresh", "skill::never", "skill::plug"])
+            // A CLI with no logs reads Unmeasurable. Where one holds the Skills, none is Never ran: what it did with them is
+            // not known (ND38).
+            let blind = registry.dropFirst(2).contains { $0.supports.skill && !$0.supports.logs }
+            #expect(w.rows(.skill).filter { $0.status == .neverRan }.map(\.id).sorted() == (blind ? [] : ["skill:/p:proj", "skill::fresh", "skill::never", "skill::plug"]), "N=\(n)")
         }
     }
 

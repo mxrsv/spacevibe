@@ -21,10 +21,12 @@ struct FrameRowsTests {
         #expect(row(["claude": D.sessions(0), "codex": .missing]).status == .neverRan)
     }
 
-    @Test("Never ran is judged over measured CLIs only: unmeasurable never makes it, unknown beats it")
+    @Test("a Skill a CLI holds unmeasurably is not known to be unused, so never Never ran (ND38); unknown beats Never ran")
     func measuredOnly() {
         #expect(row(["claude": .unmeasurable(reason: "x"), "codex": .missing]).status == .unmeasurable)
-        #expect(row(["claude": D.sessions(0), "codex": .unmeasurable(reason: "x")]).status == .neverRan)
+        #expect(row(["claude": D.sessions(0), "codex": .unmeasurable(reason: "x")]).status == .unmeasurable)
+        #expect(!row(["claude": D.sessions(0), "codex": .unmeasurable(reason: "x")]).isCandidate, "never suggested for removal")
+        #expect(row(["claude": D.sessions(2), "codex": .unmeasurable(reason: "x")]).status == .ran)
         #expect(row(["claude": D.sessions(0), "codex": .unknown]).status == .unknown)
         #expect(row(["claude": D.sessions(2), "codex": .unknown]).status == .ran)
         #expect(row(["claude": .scanning, "codex": .missing]).status == .pending)
