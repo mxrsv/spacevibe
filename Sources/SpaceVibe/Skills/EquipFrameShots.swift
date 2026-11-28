@@ -72,7 +72,7 @@ enum EquipFrameShots {
         ]
         guard kind == .skills else { return all }
         // The Skills panel (RS-T6): a plugin's skill selected (read-only: Open and Show in Finder only), and a used one at the
-        // mock's own 1440 pt, where the panel is as wide as the list card (ND11).
+        // mock's own 1440 pt, where the list card takes 60% and the panel 40% (ND34).
         return all + [
             Shot(name: "plugin", scenario: .normal) { _, state in state.select(plugin) },
             Shot(name: "selected-1440", scenario: .normal, width: 1440) { _, state in state.select(used) },

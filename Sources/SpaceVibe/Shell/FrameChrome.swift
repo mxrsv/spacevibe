@@ -59,8 +59,8 @@ struct FrameInspectorState: Equatable, Sendable {
 /// - The toolbar runs from the sidebar to the window's right edge on every page, over the list and the inspector, as a
 ///   native macOS toolbar does (RD57). Its trailing group (the search field or its place, the inspector button, the 196
 ///   slot) is pinned to the window's right edge and has the same frame on every page, inspector or not.
-/// - A docked inspector is 336 on Subagents and Inbox, 308 elsewhere (DS2) and on Skills half the column right of the sidebar
-///   between 400 and 600 (ND11, `InspectorWidth.panel`), and Clean and Limits have none (the mock's `hasIns`). Docked or as the overlay below 1100 pt, it starts under the toolbar (RD57).
+/// - A docked inspector is 336 on Subagents and Inbox, 308 elsewhere (DS2) and on Skills 40% of the column right of the sidebar,
+///   never under 400 (ND34, `InspectorWidth.panel`), and Clean and Limits have none (the mock's `hasIns`). Docked or as the overlay below 1100 pt, it starts under the toolbar (RD57).
 struct FrameRegionLayout: Equatable, Sendable {
     /// The sidebar column, the floating sidebar's inset included; 0 while it is hidden.
     let sidebarWidth: CGFloat

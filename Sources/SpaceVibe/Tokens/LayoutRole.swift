@@ -38,8 +38,8 @@ enum SpaceRole {
 
 /// The trailing inspector's width at any window width from `SpaceRole.inspectorOverlayBelowWindowWidth` up: `wide` on the
 /// pages whose inspector holds the CLI tile grid (Subagents, Inbox; `FramePage.inspectorWidth`), `standard` on every other
-/// page (the mock's `iw`, owner 2026-11-21: no 1600 rule), and `panel` on Skills (ND11, SP-R3: the right panel is wider than
-/// the list card), the one width that follows the window.
+/// page (the mock's `iw`, owner 2026-11-21: no 1600 rule), and `panel` on Skills (ND34, SP-R3: the list card takes 60% of
+/// the column and the right panel 40%), the one width that follows the window.
 enum InspectorWidth: Hashable, Sendable {
     case standard, wide, panel
 
@@ -52,17 +52,16 @@ enum InspectorWidth: Hashable, Sendable {
         }
     }
 
-    /// The panel's rule (ND11, SP-R3): half of the column right of the sidebar, never under `panelMinimum` or over
-    /// `panelMaximum`. In a 1440 window the half is 600 in Glass and 608 in Solid, so the panel is 600, and the list card (the
-    /// rest of the column less the content's 12 and 20 insets) is 568 or 584, never wider than the panel.
-    static let panelShare: CGFloat = 0.5
+    /// The panel's rule (ND34, SP-R3; it replaces ND11's wide panel): the list and the panel split the column right of the
+    /// sidebar 60/40 at every window width, and the panel is never under `panelMinimum`. In a 1440 window the panel is 480 in
+    /// Glass and 486 in Solid, so a task row's name and its buttons stay close.
+    static let panelShare: CGFloat = 0.4
     static let panelMinimum: CGFloat = 400
-    static let panelMaximum: CGFloat = 600
 
     /// The width in a column `columnWidth` wide: the window less the sidebar (none while it is hidden).
     func points(columnWidth: CGFloat) -> CGFloat {
         guard self == .panel else { return points }
-        return min(Self.panelMaximum, max(Self.panelMinimum, (columnWidth * Self.panelShare).rounded(.down)))
+        return max(Self.panelMinimum, (columnWidth * Self.panelShare).rounded(.down))
     }
 }
 

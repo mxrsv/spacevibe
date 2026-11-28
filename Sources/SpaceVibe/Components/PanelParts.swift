@@ -25,7 +25,12 @@ struct PanelFigure: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: SpaceRole.step4) {
-            Text(label).typeRole(.quiet).foregroundStyle(ColorRole.ink3).lineLimit(1)
+            // "Sessions · last 24 days" in a cell too narrow for it says "Last 24 days": the unit under it names the sessions.
+            ViewThatFits(in: .horizontal) {
+                labelText(label)
+                if let short = Self.shortLabel(label) { labelText(short) }
+            }
+            .help(label)
             HStack(alignment: .firstTextBaseline, spacing: SpaceRole.step6) {
                 FigureText(value, role: .windowFigure).foregroundStyle(ColorRole.ink).lineLimit(1)
                 if let unit { Text(unit).typeRole(.quiet).foregroundStyle(ColorRole.ink3).lineLimit(1) }
@@ -34,6 +39,17 @@ struct PanelFigure: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Self.spoken(label: label, value: value, unit: unit))
+    }
+
+    private func labelText(_ text: String) -> some View {
+        Text(text).typeRole(.quiet).foregroundStyle(ColorRole.ink3).lineLimit(1)
+    }
+
+    /// The part after the last middle dot, capitalised; nil for a label of one part.
+    static func shortLabel(_ label: String) -> String? {
+        guard let dot = label.range(of: " \u{00B7} ", options: .backwards) else { return nil }
+        let tail = label[dot.upperBound...]
+        return tail.isEmpty ? nil : tail.prefix(1).uppercased() + tail.dropFirst()
     }
 
     static func spoken(label: String, value: String, unit: String?) -> String {

@@ -277,28 +277,30 @@ struct SkillPanelModelTests {
 
     // MARK: Width
 
-    @Test("ND11: the panel is half the column right of the sidebar, never under 400 or over 600")
+    @Test("ND34: the panel is 40% of the column right of the sidebar at every width, never under 400")
     func widthRule() {
         let panel = InspectorWidth.panel
-        #expect(panel.points(columnWidth: 1216) == 600 && panel.points(columnWidth: 1200) == 600)
-        #expect(panel.points(columnWidth: 1000) == 500 && panel.points(columnWidth: 900) == 450)
+        #expect(panel.points(columnWidth: 1216) == 486 && panel.points(columnWidth: 1200) == 480)
+        #expect(panel.points(columnWidth: 1500) == 600 && panel.points(columnWidth: 1000) == 400)
         #expect(panel.points(columnWidth: 700) == 400 && panel.points(columnWidth: 0) == 400, "the narrowest")
-        #expect(panel.points(columnWidth: 3000) == 600, "the widest")
+        #expect(panel.points(columnWidth: 3000) == 1200, "no widest: the list and the panel keep one ratio (ND34)")
+        // At 40% a figure's cell is narrow: a two-part label falls back to its last part there, a one-part label has no fallback.
+        #expect(PanelFigure.shortLabel("Sessions \u{00B7} last 24 days") == "Last 24 days" && PanelFigure.shortLabel("Added") == nil)
         // Every other width is fixed, whatever the column.
         #expect(InspectorWidth.standard.points(columnWidth: 1200) == 308 && InspectorWidth.wide.points(columnWidth: 3000) == 336)
     }
 
-    @Test("SP-R3: at a 1440 window the panel is at least as wide as the list card, in Glass and Solid")
+    @Test("SP-R3: at a 1440 window the list card is wider than the panel, in Glass and Solid")
     @MainActor
-    func panelIsWiderThanTheList() {
+    func listIsWiderThanThePanel() {
         for look in [MaterialLook.glass, .solid] {
             let chrome = FrameChrome(page: .skills)
             chrome.setWindowWidth(1440)
             chrome.pageHasInspector = true
             let layout = chrome.layout(on: .skills, hasInspector: true, look: look)
             let list = layout.mainColumnWidth - layout.contentInsets.leading - layout.contentInsets.trailing
-            #expect(layout.presentation == .docked && layout.inspectorWidth >= list, "\(look): panel \(layout.inspectorWidth), list \(list)")
-            #expect(layout.inspectorWidth == 600)
+            #expect(layout.presentation == .docked && list > layout.inspectorWidth, "\(look): panel \(layout.inspectorWidth), list \(list)")
+            #expect(layout.inspectorWidth == (look == .glass ? 480 : 486))
         }
     }
 

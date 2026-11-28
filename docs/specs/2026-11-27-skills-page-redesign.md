@@ -19,7 +19,7 @@ The decisions are rows of the [ledger](2026-11-27-reference-system-redesign-deci
 Page frame
 - SP-R1. The page has, top to bottom: a header (page icon and title, one-line subtitle, search field, "Select"), a row of four stat tiles, a row of filter pills with an "All agents" menu, then a list card on the left and one right panel. (ND2, ND9, ND11, ND13)
 - SP-R2. The stat tiles describe skills, not agents: installed, in use, never used, worth adding. (ND1, ND2, NDS2)
-- SP-R3. The list card is narrower than the right panel. (ND11)
+- SP-R3. The list card takes 60% of the width beside the sidebar and the right panel 40%, at every window width. (ND34, which replaces ND11)
 
 List
 - SP-R4. The list holds every skill, most used first. A row is: rank tile, name, the strip of pinned agents' logos, a session meter and the session count. No second line and no text badge. (ND1, ND4, ND5, ND7, NDS4)
@@ -72,7 +72,7 @@ Agents
 | ND8 "A" | SP-R5 | SP-A1 |
 | ND9 "ok bộ khung đã ổn hơn nhiều rồi" | SP-R1, SP-R9, SP-R10 | SP-A1 |
 | ND10 "các button này không cần size to lớn quá, chỉ vừa size đủ dùng là đủ, và cụm button cho xuống dưới đáy của cột phải đó" | SP-R13 | SP-A1 |
-| ND11 "thu hẹp danh sách lại, cho cột phải rộng thêm" | SP-R3 | SP-A1 |
+| ND34 "tôi nghĩ chia 60/40 vẫn là đẹp hơn" (replaces ND11 "thu hẹp danh sách lại, cho cột phải rộng thêm") | SP-R3 | SP-A1 |
 | ND12 "ok giao diện ổn rồi đó" | all | SP-A1 |
 | ND13 "Áp dụng" | SP-R1, SP-R10 | SP-A1 |
 | ND14 "nhận cả O1–O6 đi" | SP-R7, SP-R9, SP-R10, SP-R14 | SP-A1 |

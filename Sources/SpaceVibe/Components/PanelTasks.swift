@@ -61,7 +61,8 @@ struct PanelTaskRow<Trailing: View>: View {
             .onHover { hovering = $0 }
             .accessibilityLabel(spoken)
             .accessibilityHint("Shows its details")
-            trailing
+            // The controls keep their size: in a narrow panel the name gives way, never a button's title.
+            trailing.fixedSize()
         }
         .padding(.horizontal, SpaceRole.step16)
         .padding(.vertical, SpaceRole.step8)
