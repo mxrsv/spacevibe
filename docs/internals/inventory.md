@@ -70,7 +70,7 @@ What a maintainer would get wrong:
 
 ## Readers map
 
-`loadout.rows` says, per item and hook, which folder it was read from and which CLIs read that folder, so the shell derives "via" (RD31), the number of files of a row (D53) and who loses an item (RD-R11) without guessing ([readers-map.go](../../core/internal/inventory/readers-map.go); wire shape in [core-protocol.md](core-protocol.md#wire-types)). The table `folders` lists each installed CLI's own skills folder, agents folder and hook file, the shared `~/.agents/skills`, and every plugin or project folder a row lives in. A reader is listed only for what was checked: Codex 0.170.0 lists skills from `$CODEX_HOME/skills` and `~/.agents/skills` (plan RB-T0a); Claude Code is taken to read `~/.claude/skills` only.
+`loadout.rows` says, per item and hook, which folder it was read from and which CLIs read that folder, so the shell derives "via" (RD31), the number of files of a row (D53) and who loses an item (RD-R11) without guessing ([readers-map.go](../../core/internal/inventory/readers-map.go); wire shape in [core-protocol.md](core-protocol.md#wire-types)). The table `folders` lists each installed CLI's own skills folder, agents folder and hook file, the shared `~/.agents/skills`, and every plugin or project folder a row lives in. A reader is listed only for what was checked: Codex 0.170.0 lists skills from `$CODEX_HOME/skills` and `~/.agents/skills` (plan RB-T0a); Claude Code is taken to read `~/.claude/skills` only. The three skills-only agents are listed from their vendors' documentation, not from a real install ([below](#skills-only-agents)).
 
 What the shell computes, all from the wire:
 
@@ -78,15 +78,34 @@ What the shell computes, all from the wire:
 - **Files of a row**: the distinct `realPath` of its items. D53's last copy is the last file, not the last lit logo.
 - **What a removal takes**: removing a member whose `owner` is `link` takes only that link; removing any other member takes its file, so every member with the same `realPath` goes with it (a link to it would dangle).
 - **Losers**: a CLI loses the item when it reads at least one member and every member it reads is gone. Every registry CLI counts, shown or hidden.
-- **Via**: a CLI reads a row "via" others when none of the folders it reads the row from has `ownedBy` equal to it; the owners of those folders are the "via" names. With Claude Code and Codex nobody is via: each reads only folders it owns.
+- **Via**: a CLI reads a row "via" others when none of the folders it reads the row from has `ownedBy` equal to it; the owners of those folders are the "via" names. Claude Code and Codex read only folders they own; OpenCode and Cursor CLI read other agents' folders, so they are the ones that read "via".
 
 What a maintainer would get wrong:
 
 - **v5 fields exclude `~/.agents/skills` until RB-X1.** The v5 shell splits a key with two members of one CLI into two rows, so a skill in both Codex folders would show twice, and a skill only in `~/.agents/skills` would appear as a new row (FE-P9, plan AR1). So `inventory.read` and the v5 members of `loadout.rows` (`items`, `hooks`, `cells`, `inOther`, `countsByScope`, `rowFlags`, `problems`) are exactly what they were without that folder (`TestV5FieldsIgnoreAgentsSkills`). Its skills go to `extraItems`, the lines about it to `extraProblems`, and they count in every row's `cliCells`: the Codex cliCell of a Claude skill whose only Codex copy is there reads present while its v5 `cells.codex` stays missing. The new frame reads `items` and `extraItems` together.
 - **`~/.agents/skills` is Codex's second skills folder, read only while the Codex root exists.** Without `~/.codex` nothing says Codex is installed, so the folder is not read. Its skills are Codex items with the id tag `agents` (`codex:skill:agents:<entry>`), so a skill in both Codex folders has two ids in one row; an extra item carries `cliCells` but no `cells`. A denied `~/.agents/skills` makes absent Codex skills unknown in `cliCells`, like a denied `~/.codex/skills`. In `loadout.rows` they are not `removable`, and the v5 write methods look ids up through `inventory.Read`, which leaves them out, so `loadout.removeItem` and `loadout.copyToOther` answer 404 for them. `loadout.copyTo`, `removeFrom` and `removeMany` read [`ReadMembers`](../../core/internal/inventory/write-members.go) instead: the same items and folder table, with the shared skills `Removable` (they are user files), so they can be removed with their readers named ([mutations.md](mutations.md#rules-that-are-easy-to-get-wrong)). `copyTarget` is false there: a copy into Codex writes into `~/.codex/skills`.
+- **`cliCells` say who can read a skill, not who owns a copy.** A CLI that loads another CLI's global skills folder has every skill of that folder: its cell is present, and "missing" means it can read no copy (ND25). `attachUsage` adds those members from the folder table before it builds the cells. Only the skills-only agents read other folders, and their cells never count (`supports.logs` is false), so no count of Claude Code or Codex depends on this.
 - **`.system` is not listed.** `$CODEX_HOME/skills/.system` holds the skills Codex ships and manages; like every dot-named entry it is skipped, so it is neither a row nor a folder of the table.
 - **Project folders other than `.claude` are not read.** Codex also lists `<repo>/.codex/skills` and `<repo>/.agents/skills`; project reading stays as it was, so those folders and their readers are not in the map.
 - **`inventory.read` has none of this.** `folder`, `realPath`, `folders`, `extraItems` and `extraProblems` are written by `loadout.rows` only, so the v5 decode and the frozen inventory golden are unchanged; the readers map has its own golden, `readers-map.json`.
+
+### Skills-only agents
+
+OpenCode, Cursor CLI and Antigravity CLI are read for skills and nothing else (pass one of the [multi-CLI spec](../specs/2026-11-19-multi-cli.md), MC-R17). Each is one row of facts in [`roots.SkillsAgent`](../../core/internal/roots/roots.go); no code branches on its id.
+
+| Agent | Found when this exists | Own skills folder | Also reads |
+| --- | --- | --- | --- |
+| OpenCode (`opencode`) | `~/.config/opencode` | `~/.config/opencode/skills` | `~/.claude/skills`, `~/.agents/skills` |
+| Cursor CLI (`cursor`) | `~/.cursor` | `~/.cursor/skills` | `~/.claude/skills`, `~/.codex/skills`, `~/.agents/skills` |
+| Antigravity CLI (`antigravity`) | `~/.gemini/antigravity-cli` | `~/.gemini/antigravity-cli/skills` | `~/.gemini/config/skills` (id tag `config`), `~/.gemini/skills` (id tag `gemini`) |
+
+- **Their skills are extra items.** Like the Codex skills of `~/.agents/skills`, they are in `extraItems` and `cliCells` only, so `inventory.read`, the v5 members of `loadout.rows` and the `roots` map are what they were.
+- **An agent that is not found reads nothing.** It joins no folder's `readBy`, and its cell on every row is `missing`.
+- **`~/.agents/skills` without Codex.** The first found agent that reads it lists its skills, with that agent's id (`opencode:skill:agents:<entry>`), and owns the folder in the table.
+- **Only the agent's own folder is a copy target.** Antigravity CLI's two extra folders are read and can be removed from, never copied into: `~/.gemini/config/skills` is also read by the Antigravity app and IDE.
+- **An installed skill is `unmeasurable`, never 0.** No vendor describes a local record of skill use.
+- **Not read yet:** their project folders (`.opencode/skills`, `.cursor/skills`, `.agents/skills`, and `.claude/skills` as read by OpenCode and Cursor CLI), OpenCode's single-file skills and the folders named in `opencode.json`, and a `~/.claude/skills` or `~/.codex/skills` whose own CLI is not found.
+- **Writes.** `loadout.copyTo`, `removeFrom` and `removeMany` accept the three ids. A file that several agents read goes only when every reader is named, so removing a Claude Code skill where OpenCode or Cursor CLI is found needs those ids too. A copy to Cursor CLI is refused when the name in `SKILL.md` is not the folder's name, because Cursor would not load it. Undo is limited to the agents' skills folders ([`containment.go`](../../core/internal/mutate/containment.go)); nothing else in their configuration is ever written.
 
 ## Verification
 

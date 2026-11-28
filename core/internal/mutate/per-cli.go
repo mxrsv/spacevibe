@@ -79,7 +79,7 @@ func (tx *Tx) copyTo(id string, targetIDs []string) (CopyToResult, error) {
 	if !item.Removable {
 		return CopyToResult{}, fail("This one belongs to a plugin, so SpaceVibe does not copy it. Install the plugin in the other CLI instead.", coreerr.StatusForbidden)
 	}
-	targets, err := writableCLIs(targetIDs)
+	targets, err := tx.targetCLIs(targetIDs, item.Kind)
 	if err != nil {
 		return CopyToResult{}, err
 	}
@@ -97,6 +97,12 @@ func (tx *Tx) copyTo(id string, targetIDs []string) (CopyToResult, error) {
 	name, err := copyName(item)
 	if err != nil {
 		return CopyToResult{}, err
+	}
+	for _, target := range targets {
+		// A copy the target would not load is not made (Cursor: the name in SKILL.md must be the folder's name).
+		if agent, ok := tx.r.SkillsAgent(cliregistry.ID(target)); ok && agent.NameMustMatchFolder && bare != name {
+			return CopyToResult{}, fail(label(target)+" only loads a skill whose name is its folder's name, and "+bare+" is in the folder \""+name+"\", so nothing was copied. Rename one of them first.", coreerr.StatusConflict)
+		}
 	}
 	var ops []Op
 	if item.Kind == inventory.KindSkill {
@@ -211,7 +217,7 @@ func (tx *Tx) removeFrom(id string, cliIDs []string) (RemoveFromResult, error) {
 	if err := requireRemovable(item.Removable, item.Scope); err != nil {
 		return RemoveFromResult{}, err
 	}
-	clis, err := writableCLIs(cliIDs)
+	clis, err := tx.namedCLIs(cliIDs)
 	if err != nil {
 		return RemoveFromResult{}, err
 	}

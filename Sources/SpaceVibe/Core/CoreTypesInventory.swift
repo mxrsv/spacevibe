@@ -4,10 +4,29 @@ import Foundation
 // "Inventory and usage"; Go: core/internal/inventory). A member the wire always writes is `@CoreNullable`; one it omits
 // when absent (`cells`, `override`, a counted cell's `errors`) is a plain optional.
 
-enum CoreCLI: String, Codable, CaseIterable, Hashable, Sendable {
-    case claude, codex
+/// A CLI's registry id on the wire. It is an open string (MC-R2 of docs/specs/2026-11-19-multi-cli.md): the core names
+/// agents this build has no code for (the skills-only agents of pass one, MC-R17), and an item or a session of one must
+/// decode. `claude` and `codex` are the two every v5 page knows; `allCases` and `other` are theirs alone, as before.
+struct CoreCLI: RawRepresentable, Codable, CaseIterable, Hashable, Sendable {
+    let rawValue: String
 
+    init(rawValue: String) { self.rawValue = rawValue }
+
+    static let claude = CoreCLI(rawValue: "claude")
+    static let codex = CoreCLI(rawValue: "codex")
+
+    /// The two CLIs the v5 pages read. An agent the core names beyond them is never in this list.
+    static let allCases: [CoreCLI] = [.claude, .codex]
+
+    /// The other of the two v5 CLIs. Only v5 code asks, and it only ever holds one of the two.
     var other: CoreCLI { self == .claude ? .codex : .claude }
+
+    init(from decoder: Decoder) throws { rawValue = try decoder.singleValueContainer().decode(String.self) }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
 }
 
 enum CoreKind: String, Codable, Hashable, Sendable {

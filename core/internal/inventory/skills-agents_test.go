@@ -1,0 +1,177 @@
+package inventory
+
+import (
+	"os"
+	"slices"
+	"testing"
+
+	"spacevibe.dev/core/internal/usage"
+)
+
+// Pass one of docs/specs/2026-11-19-multi-cli.md (MC-R17, MC-R19): the skills of OpenCode, Cursor CLI and Antigravity
+// CLI, and who can read each skill.
+
+func mkdirs(t *testing.T, h tempHome, dirs ...string) {
+	t.Helper()
+	for _, dir := range dirs {
+		if err := os.MkdirAll(h.path(dir), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// readyRows is loadout.rows once a usage scan has finished.
+func readyRows(t *testing.T, h tempHome) LoadoutRows {
+	t.Helper()
+	r := h.roots()
+	return BuildLoadoutRows(Read(r), usage.Ready(scanOf(t, r)), mustTime(t, "2026-12-01T00:00:00Z"))
+}
+
+func memberAt(rows LoadoutRows, path string) *Item {
+	for _, list := range [][]Item{rows.Items, rows.ExtraItems} {
+		for i := range list {
+			if list[i].Path == path {
+				return &list[i]
+			}
+		}
+	}
+	return nil
+}
+
+func states(cells map[string]CLICell) map[string]string {
+	out := map[string]string{}
+	for id, cell := range cells {
+		out[id] = cell.State
+	}
+	return out
+}
+
+// A skill only in ~/.claude/skills: OpenCode and Cursor CLI load that folder, so they have it (never counted: they
+// keep no log SpaceVibe reads); Codex and Antigravity CLI do not.
+func TestASkillInClaudesFolderIsReadByOpenCodeAndCursor(t *testing.T) {
+	h := newTempHome(t)
+	h.write(".claude/skills/foo/SKILL.md", skillFile("foo"))
+	mkdirs(t, h, ".codex", ".config/opencode", ".cursor", ".gemini/antigravity-cli")
+	rows := readyRows(t, h)
+
+	folder := folderOf(rows, h.path(".claude/skills"))
+	if folder == nil || !slices.Equal(folder.ReadBy, []string{"claude", "opencode", "cursor"}) || folder.OwnedBy != "claude" {
+		t.Fatalf("~/.claude/skills: %+v", folder)
+	}
+	if codex := folderOf(rows, h.path(".codex/skills")); codex == nil || !slices.Equal(codex.ReadBy, []string{"codex", "cursor"}) {
+		t.Fatalf("~/.codex/skills: %+v", codex)
+	}
+	foo := memberAt(rows, h.path(".claude/skills/foo"))
+	if foo == nil {
+		t.Fatal("no skill foo")
+	}
+	got := states(foo.CLICells)
+	want := map[string]string{"claude": got["claude"], "codex": CLICellMissing, "opencode": CLICellUnmeasurable, "cursor": CLICellUnmeasurable, "antigravity": CLICellMissing}
+	for id, state := range want {
+		if got[id] != state {
+			t.Errorf("%s cell = %s, want %s", id, got[id], state)
+		}
+	}
+	if len(got) != 5 {
+		t.Errorf("cells for %d agents, want 5", len(got))
+	}
+	if foo.CLICells["opencode"].Reason != NoCountableLog {
+		t.Errorf("OpenCode's reason = %q", foo.CLICells["opencode"].Reason)
+	}
+	// The v5 fields carry nothing of the three new agents.
+	if len(rows.Items) != 1 || len(rows.Roots) != 2 {
+		t.Errorf("v5 fields changed: %d items, roots %v", len(rows.Items), rows.Roots)
+	}
+}
+
+// Each new agent's own folder, and Antigravity CLI's two extra ones, are read as extra items of that agent, each
+// folder a copy target only when it is the agent's own.
+func TestSkillsOnlyAgentsOwnFolders(t *testing.T) {
+	h := newTempHome(t)
+	h.write(".config/opencode/skills/a/SKILL.md", skillFile("a"))
+	h.write(".cursor/skills/b/SKILL.md", skillFile("b"))
+	h.write(".gemini/antigravity-cli/skills/c/SKILL.md", skillFile("c"))
+	h.write(".gemini/config/skills/c/SKILL.md", skillFile("c"))
+	h.write(".gemini/skills/d/SKILL.md", skillFile("d"))
+	rows := readyRows(t, h)
+
+	if len(rows.Items) != 0 || len(rows.ExtraItems) != 5 {
+		t.Fatalf("%d v5 items, %d extra items", len(rows.Items), len(rows.ExtraItems))
+	}
+	ids := map[string]string{
+		h.path(".config/opencode/skills/a"):        "opencode:skill:local:a",
+		h.path(".cursor/skills/b"):                 "cursor:skill:local:b",
+		h.path(".gemini/antigravity-cli/skills/c"): "antigravity:skill:local:c",
+		h.path(".gemini/config/skills/c"):          "antigravity:skill:config:c",
+		h.path(".gemini/skills/d"):                 "antigravity:skill:gemini:d",
+	}
+	for path, id := range ids {
+		if m := memberAt(rows, path); m == nil || m.ID != id || m.Removable {
+			t.Errorf("%s: %+v, want id %s, not removable through v5", path, m, id)
+		}
+	}
+	for path, target := range map[string]bool{
+		h.path(".config/opencode/skills"): true, h.path(".cursor/skills"): true, h.path(".gemini/antigravity-cli/skills"): true,
+		h.path(".gemini/config/skills"): false, h.path(".gemini/skills"): false,
+	} {
+		if f := folderOf(rows, path); f == nil || f.CopyTarget != target || len(f.ReadBy) != 1 {
+			t.Errorf("%s: %+v, want copyTarget %v and one reader", path, f, target)
+		}
+	}
+	a := memberAt(rows, h.path(".config/opencode/skills/a"))
+	if got := states(a.CLICells); got["opencode"] != CLICellUnmeasurable || got["cursor"] != CLICellMissing || got["claude"] != CLICellMissing {
+		t.Errorf("cells of a: %v", got)
+	}
+	// ReadMembers makes them removable for the per-CLI writes.
+	for _, m := range ReadMembers(h.roots()).Items {
+		if !m.Removable {
+			t.Errorf("%s is not removable through ReadMembers", m.ID)
+		}
+	}
+}
+
+// ~/.agents/skills: with Codex its skills are Codex's and OpenCode and Cursor CLI join the readers; without Codex the
+// first agent that reads it lists them.
+func TestAgentsSkillsWithTheSkillsOnlyAgents(t *testing.T) {
+	h := newTempHome(t)
+	h.write(".agents/skills/s/SKILL.md", skillFile("s"))
+	mkdirs(t, h, ".codex", ".config/opencode", ".cursor", ".gemini/antigravity-cli")
+	rows := readyRows(t, h)
+	shared := folderOf(rows, h.path(".agents/skills"))
+	if shared == nil || !slices.Equal(shared.ReadBy, []string{"codex", "opencode", "cursor"}) || shared.OwnedBy != "codex" {
+		t.Fatalf("with Codex: %+v", shared)
+	}
+	if m := memberAt(rows, h.path(".agents/skills/s")); m == nil || m.ID != "codex:skill:agents:s" {
+		t.Fatalf("with Codex: %+v", m)
+	}
+
+	alone := newTempHome(t)
+	alone.write(".agents/skills/s/SKILL.md", skillFile("s"))
+	mkdirs(t, alone, ".cursor", ".config/opencode")
+	rows = readyRows(t, alone)
+	shared = folderOf(rows, alone.path(".agents/skills"))
+	if shared == nil || !slices.Equal(shared.ReadBy, []string{"opencode", "cursor"}) || shared.OwnedBy != "opencode" {
+		t.Fatalf("without Codex: %+v", shared)
+	}
+	m := memberAt(rows, alone.path(".agents/skills/s"))
+	if m == nil || m.ID != "opencode:skill:agents:s" {
+		t.Fatalf("without Codex: %+v", m)
+	}
+	if got := states(m.CLICells); got["opencode"] != CLICellUnmeasurable || got["cursor"] != CLICellUnmeasurable || got["codex"] != CLICellMissing {
+		t.Errorf("cells without Codex: %v", got)
+	}
+}
+
+// An agent that is not found reads nothing and joins no folder's readers.
+func TestASkillsOnlyAgentThatIsNotFound(t *testing.T) {
+	h := newTempHome(t)
+	h.write(".claude/skills/foo/SKILL.md", skillFile("foo"))
+	h.write(".gemini/skills/d/SKILL.md", skillFile("d"))
+	rows := readyRows(t, h)
+	if f := folderOf(rows, h.path(".claude/skills")); f == nil || !slices.Equal(f.ReadBy, []string{"claude"}) {
+		t.Fatalf("~/.claude/skills: %+v", f)
+	}
+	if len(rows.ExtraItems) != 0 || folderOf(rows, h.path(".gemini/skills")) != nil {
+		t.Fatalf("Antigravity CLI is not found, yet %d extra items", len(rows.ExtraItems))
+	}
+}

@@ -1,6 +1,7 @@
 package inventory
 
 import (
+	"spacevibe.dev/core/internal/cliregistry"
 	"context"
 	"path/filepath"
 	"strconv"
@@ -80,6 +81,50 @@ func read(ctx context.Context, r roots.Roots) (Snapshot, []string, error) {
 			problems = append(problems, c.r.HookFile+" is too large to read, so its hooks cannot be shown.")
 		case jsonUnreadable:
 			problems = append(problems, c.r.HookFile+" cannot be read, so its hooks cannot be shown.")
+		}
+	}
+
+	// The skills-only agents (pass one, docs/specs/2026-11-19-multi-cli.md MC-R17). Their skills and problem lines are
+	// extra, like the shared Codex skills: no field the v5 shell decodes carries them.
+	ownSkills := map[cliregistry.ID]string{cliregistry.Claude: r.Claude.Skills, cliregistry.Codex: r.Codex.Skills}
+	for _, agent := range r.SkillsAgents {
+		if err := ctx.Err(); err != nil {
+			return Snapshot{}, nil, err
+		}
+		cli, id := CLI(agent.ID), string(agent.ID)
+		switch fsx.PathPresence(agent.Root) {
+		case fsx.Missing:
+			continue
+		case fsx.Unknown:
+			sharedProblems = append(sharedProblems, agent.Root+" cannot be read, so its skills cannot be shown.")
+			unreadable = unreadable.mark(cli, KindSkill)
+			continue
+		}
+		found, foundUnreadable := readSkills(agent.Skills, cli, nil, nil, &sharedProblems)
+		shared = append(shared, extraSkills(found, cli, "")...)
+		unreadable = unreadable.markIf(foundUnreadable, cli, KindSkill)
+		folders = append(folders, Folder{Path: trimSlash(agent.Skills), Kind: KindSkill, ReadBy: []string{id}, OwnedBy: id, CopyTarget: true})
+		for _, extra := range agent.Extra {
+			if fsx.PathPresence(extra.Path) == fsx.Missing {
+				continue
+			}
+			found, foundUnreadable := readSkills(extra.Path, cli, nil, nil, &sharedProblems)
+			shared = append(shared, extraSkills(found, cli, extra.Tag)...)
+			unreadable = unreadable.markIf(foundUnreadable, cli, KindSkill)
+			folders = append(folders, Folder{Path: trimSlash(extra.Path), Kind: KindSkill, ReadBy: []string{id}, OwnedBy: id})
+		}
+		// The folders of other CLIs this agent also loads: it joins their readers, when that CLI's folder is listed.
+		for _, other := range agent.ReadsSkillsOf {
+			folders = withReader(folders, ownSkills[other], id)
+		}
+		if agent.ReadsAgentsSkills && !hasFolder(folders, r.AgentsSkills) && fsx.PathPresence(r.AgentsSkills) != fsx.Missing {
+			// No Codex here, so nobody listed ~/.agents/skills yet: the first agent that reads it lists its skills.
+			found, foundUnreadable := readSkills(r.AgentsSkills, cli, nil, nil, &sharedProblems)
+			shared = append(shared, extraSkills(found, cli, agentsSkillsTag)...)
+			unreadable = unreadable.markIf(foundUnreadable, cli, KindSkill)
+			folders = append(folders, Folder{Path: trimSlash(r.AgentsSkills), Kind: KindSkill, ReadBy: []string{id}, OwnedBy: id})
+		} else if agent.ReadsAgentsSkills {
+			folders = withReader(folders, r.AgentsSkills, id)
 		}
 	}
 

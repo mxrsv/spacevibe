@@ -279,7 +279,7 @@ struct CleanRows {
     /// While the first `clean.scan` counts: one log row per shown CLI the scan covers (Claude Code and Codex, RD42), its
     /// files not counted yet, its size a skeleton, nothing to tick (the mock's scanning "Counting files…").
     func countingLogs() -> [CleanRowModel] {
-        world.clis.filter { CoreCLI(rawValue: $0.id) != nil && $0.supports.logs }.map { cli in
+        world.clis.filter { CoreCLI.allCases.contains(CoreCLI(rawValue: $0.id)) && $0.supports.logs }.map { cli in
             // A running session already holds the logs (the live Activity report): the lock shows before any count.
             let lock = world.clean.locks.logs[cli.id].map {
                 CleanRowModel.Detail.lock(CleanLockNote(id: "logs:\(cli.id)", lock: $0, isCache: false, activity: world.snapshot.activity))

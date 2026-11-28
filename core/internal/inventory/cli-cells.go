@@ -211,8 +211,8 @@ func readsCLI(id cliregistry.ID) bool {
 	return slices.Contains(clisRead[:], CLI(id))
 }
 
-// clisRead are the CLIs inventory and usage read.
-var clisRead = [...]CLI{Claude, Codex}
+// clisRead are the CLIs inventory reads: Claude Code and Codex in full, and the skills-only agents of roots.SkillsAgent.
+var clisRead = [...]CLI{Claude, Codex, CLI(cliregistry.OpenCode), CLI(cliregistry.Cursor), CLI(cliregistry.Antigravity)}
 
 // unreadableKinds records, per CLI, the kinds whose own folder or file the reader could not use: the CLI root,
 // its skills or agents folder, its hook file, and for Claude the plugin list, the settings that enable plugins

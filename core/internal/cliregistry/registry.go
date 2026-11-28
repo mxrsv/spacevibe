@@ -3,10 +3,10 @@
 // of the `clis.registry` method and the set of keys of every `cliCells` map in `loadout.rows`
 // (docs/internals/core-protocol.md).
 //
-// The engine reads Claude Code and Codex only, so the registry lists those two. Another CLI joins by adding
-// an entry here together with its readers (the folders it reads, inventory/readers-map.go; spec
-// 2026-11-20-spacevibe-redesign "Out of scope"); the shape of
-// the wire already allows any number of entries and any string id. The package has no imports, so every
+// The engine reads Claude Code and Codex at full depth, and OpenCode, Cursor CLI and Antigravity CLI for skills only
+// (docs/specs/2026-11-19-multi-cli.md, MC-R17: pass one). Another CLI joins by adding an entry here together with
+// its folders (roots.SkillsAgent) and its readers (inventory/readers-map.go); the shape of the wire allows any
+// number of entries and any string id. The package has no imports, so every
 // other package can use it.
 package cliregistry
 
@@ -18,6 +18,11 @@ type ID string
 const (
 	Claude ID = "claude"
 	Codex  ID = "codex"
+	// The three below are read for skills only (pass one). Their sessions are not counted: Logs is false, so an
+	// installed skill reads Unmeasurable, never 0.
+	OpenCode    ID = "opencode"
+	Cursor      ID = "cursor"
+	Antigravity ID = "antigravity"
 )
 
 // Supports says which concepts a CLI has. False means "Not supported": the CLI has no such concept, which is
@@ -56,6 +61,9 @@ type Result struct {
 var all = [...]CLI{
 	{ID: Claude, Name: "Claude Code", Supports: Supports{Skill: true, Agent: true, Hook: true, Rule: true, Logs: true, Limits: true}},
 	{ID: Codex, Name: "Codex", Supports: Supports{Skill: true, Agent: true, Hook: true, Rule: true, Logs: true, Limits: true}},
+	{ID: OpenCode, Name: "OpenCode", Supports: Supports{Skill: true}},
+	{ID: Cursor, Name: "Cursor CLI", Supports: Supports{Skill: true}},
+	{ID: Antigravity, Name: "Antigravity CLI", Supports: Supports{Skill: true}},
 }
 
 // All is every CLI in the fixed order, as a new slice the caller may change.

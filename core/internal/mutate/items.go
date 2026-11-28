@@ -51,9 +51,15 @@ func labels(clis []usage.CLI) string {
 
 func events(cli usage.CLI) []string { return inventory.Events()[string(cli)] }
 
+// cliRoots are the folders of a CLI SpaceVibe writes for. A skills-only agent (roots.SkillsAgent) has a root and a
+// skills folder and nothing else. Any other id, Codex included, gets Codex's folders, as before: the callers that take
+// an id from outside check it first (targetCLIs, namedCLIs).
 func (tx *Tx) cliRoots(cli usage.CLI) roots.CLIRoots {
 	if cli == inventory.Claude {
 		return tx.r.Claude
+	}
+	if agent, ok := tx.r.SkillsAgent(cliregistry.ID(cli)); ok {
+		return roots.CLIRoots{Root: agent.Root, Skills: agent.Skills}
 	}
 	return tx.r.Codex
 }

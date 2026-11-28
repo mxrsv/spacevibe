@@ -8,7 +8,9 @@ import (
 
 	"spacevibe.dev/core/internal/activity"
 	"spacevibe.dev/core/internal/cliregistry"
+	"spacevibe.dev/core/internal/config"
 	"spacevibe.dev/core/internal/limits"
+	"spacevibe.dev/core/internal/roots"
 	"spacevibe.dev/core/internal/usage"
 )
 
@@ -19,12 +21,38 @@ func TestRegistryIDsMatchTheProtocol(t *testing.T) {
 	for _, c := range cliregistry.All() {
 		ids = append(ids, string(c.ID))
 	}
+	var counted []string
+	for _, c := range cliregistry.All() {
+		if c.Supports.Logs {
+			counted = append(counted, string(c.ID))
+		}
+	}
 	var scanned []string
 	for _, c := range usage.CLIs {
 		scanned = append(scanned, string(c))
 	}
-	if !slices.Equal(ids, scanned) {
-		t.Fatalf("registry ids %v, usage.CLIs %v: the engine reads exactly the CLIs the registry lists", ids, scanned)
+	if !slices.Equal(counted, scanned) {
+		t.Fatalf("registry ids with logs %v, usage.CLIs %v: the engine scans exactly the CLIs the registry says keep logs", counted, scanned)
+	}
+	// Every other entry is a skills-only agent with folders of its own (pass one, MC-R17), in the same order.
+	r, err := roots.Resolve(config.Config{UserHome: t.TempDir()}, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var skillsOnly, withFolders []string
+	for _, c := range cliregistry.All() {
+		if !c.Supports.Logs {
+			skillsOnly = append(skillsOnly, string(c.ID))
+			if c.Supports != (cliregistry.Supports{Skill: true}) {
+				t.Errorf("%s: a CLI without logs supports %+v, want skills only", c.ID, c.Supports)
+			}
+		}
+	}
+	for _, agent := range r.SkillsAgents {
+		withFolders = append(withFolders, string(agent.ID))
+	}
+	if !slices.Equal(skillsOnly, withFolders) || !slices.Equal(ids, append(slices.Clone(scanned), withFolders...)) {
+		t.Fatalf("skills-only registry ids %v, roots.SkillsAgents %v", skillsOnly, withFolders)
 	}
 	same := []struct{ registry, other string }{
 		{string(cliregistry.Claude), string(limits.Claude)},
@@ -81,7 +109,10 @@ func TestReadWireShape(t *testing.T) {
 	}
 	want := `{"clis":[` +
 		`{"id":"claude","name":"Claude Code","supports":{"skill":true,"agent":true,"hook":true,"rule":true,"logs":true,"limits":true}},` +
-		`{"id":"codex","name":"Codex","supports":{"skill":true,"agent":true,"hook":true,"rule":true,"logs":true,"limits":true}}]}`
+		`{"id":"codex","name":"Codex","supports":{"skill":true,"agent":true,"hook":true,"rule":true,"logs":true,"limits":true}},` +
+		`{"id":"opencode","name":"OpenCode","supports":{"skill":true,"agent":false,"hook":false,"rule":false,"logs":false,"limits":false}},` +
+		`{"id":"cursor","name":"Cursor CLI","supports":{"skill":true,"agent":false,"hook":false,"rule":false,"logs":false,"limits":false}},` +
+		`{"id":"antigravity","name":"Antigravity CLI","supports":{"skill":true,"agent":false,"hook":false,"rule":false,"logs":false,"limits":false}}]}`
 	if string(data) != want {
 		t.Fatalf("clis.registry =\n%s\nwant\n%s", data, want)
 	}

@@ -1,0 +1,156 @@
+package mutate
+
+import (
+	"os"
+	"slices"
+	"testing"
+
+	"spacevibe.dev/core/internal/coreerr"
+)
+
+// Pass one of docs/specs/2026-11-19-multi-cli.md (MC-R17, MC-R19): OpenCode, Cursor CLI and Antigravity CLI have skills
+// folders SpaceVibe copies into and removes from. Every test writes under t.TempDir().
+
+// fiveAgentHome has all five agents found. The skill foo is in Claude Code's folder only.
+func fiveAgentHome(t *testing.T) tempHome {
+	h := newHome(t)
+	h.write(".claude/skills/foo/SKILL.md", skillMd("foo", "claude copy"))
+	for _, dir := range []string{".codex", ".config/opencode", ".cursor", ".gemini/antigravity-cli"} {
+		if err := os.MkdirAll(h.path(dir), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return h
+}
+
+// A copy goes into the target agent's own folder (ND26), and one Undo takes it away again.
+func TestCopyToASkillsOnlyAgentThenUndo(t *testing.T) {
+	h := fiveAgentHome(t)
+	r := h.roots()
+	before := tree(t, h.root)
+	id := memberID(t, r, h.path(".claude/skills/foo"))
+
+	res := must(CopyTo(r, id, []string{"antigravity"}))
+	if res.Entry.Label != "Copied skill foo to Antigravity CLI" || res.Entry.Count != 1 {
+		t.Fatalf("result %+v", res)
+	}
+	if h.read(".gemini/antigravity-cli/skills/foo/SKILL.md") != skillMd("foo", "claude copy") {
+		t.Fatal("the copy is not in Antigravity CLI's own folder")
+	}
+	must(Undo(r, res.Entry.ID))
+	after := tree(t, h.root)
+	delete(after, ".gemini/antigravity-cli/skills")
+	wantSameTree(t, before, after)
+}
+
+// OpenCode and Cursor CLI read ~/.claude/skills, so they already have foo: a copy is refused, nothing is written.
+func TestCopyToAnAgentThatAlreadyReadsTheSkill(t *testing.T) {
+	h := fiveAgentHome(t)
+	r := h.roots()
+	before := tree(t, h.root)
+	id := memberID(t, r, h.path(".claude/skills/foo"))
+	for cli, name := range map[string]string{"opencode": "OpenCode", "cursor": "Cursor CLI"} {
+		_, err := CopyTo(r, id, []string{cli})
+		if msg := wantErr(t, err, coreerr.StatusConflict); msg != name+" already has foo, so nothing was copied." {
+			t.Fatal(msg)
+		}
+	}
+	wantSameTree(t, before, tree(t, h.root))
+}
+
+// Cursor loads a skill only when its name is its folder's name: a copy it would not load is not made.
+func TestCopyToCursorNeedsTheNameToMatchTheFolder(t *testing.T) {
+	h := newHome(t)
+	h.write(".config/opencode/skills/folder-name/SKILL.md", skillMd("other-name", "opencode only"))
+	if err := os.MkdirAll(h.path(".cursor"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	r := h.roots()
+	before := tree(t, h.root)
+	_, err := CopyTo(r, memberID(t, r, h.path(".config/opencode/skills/folder-name")), []string{"cursor"})
+	want := "Cursor CLI only loads a skill whose name is its folder's name, and other-name is in the folder \"folder-name\", so nothing was copied. Rename one of them first."
+	if msg := wantErr(t, err, coreerr.StatusConflict); msg != want {
+		t.Fatal(msg)
+	}
+	wantSameTree(t, before, tree(t, h.root))
+}
+
+// A skills-only agent has no Subagents: a copy of one is refused before any path is built.
+func TestCopyAnAgentToASkillsOnlyAgentIsRefused(t *testing.T) {
+	h := fiveAgentHome(t)
+	h.write(".claude/agents/rev.md", "---\nname: rev\ndescription: Reviews\n---\n\nReview the change.\n")
+	r := h.roots()
+	before := tree(t, h.root)
+	_, err := CopyTo(r, memberID(t, r, h.path(".claude/agents/rev.md")), []string{"opencode"})
+	if msg := wantErr(t, err, coreerr.StatusConflict); msg != "OpenCode has no agents, so nothing was copied." {
+		t.Fatal(msg)
+	}
+	wantSameTree(t, before, tree(t, h.root))
+}
+
+// Claude Code's file is also what OpenCode and Cursor CLI read: it goes only when all three are named, and one Undo
+// brings it back.
+func TestRemoveFromAFolderOtherAgentsReadNeedsThemAll(t *testing.T) {
+	h := fiveAgentHome(t)
+	r := h.roots()
+	before := tree(t, h.root)
+	id := memberID(t, r, h.path(".claude/skills/foo"))
+
+	_, err := RemoveFrom(r, id, []string{"claude"})
+	want := "foo is one file that Claude Code and OpenCode and Cursor CLI read, so it can only be removed from all of them at once. Nothing was changed."
+	if msg := wantErr(t, err, coreerr.StatusConflict); msg != want {
+		t.Fatal(msg)
+	}
+	wantSameTree(t, before, tree(t, h.root))
+
+	res := must(RemoveFrom(r, id, []string{"claude", "opencode", "cursor"}))
+	if res.Entry.Count != 1 || !slices.Equal(res.Lost, []string{"claude", "opencode", "cursor"}) || len(res.StillHave) != 0 {
+		t.Fatalf("result %+v", res)
+	}
+	if exists(h.path(".claude/skills/foo")) {
+		t.Fatal("the file is still there")
+	}
+	must(Undo(r, res.Entry.ID))
+	wantSameTree(t, before, tree(t, h.root))
+}
+
+// A skill in a skills-only agent's own folder, and in Antigravity CLI's extra folder, is removed and restored.
+func TestRemoveFromASkillsOnlyAgentsOwnFolders(t *testing.T) {
+	h := fiveAgentHome(t)
+	h.write(".config/opencode/skills/mine/SKILL.md", skillMd("mine", "opencode only"))
+	h.write(".gemini/config/skills/shared/SKILL.md", skillMd("shared", "antigravity app and cli"))
+	r := h.roots()
+	before := tree(t, h.root)
+
+	own := must(RemoveFrom(r, memberID(t, r, h.path(".config/opencode/skills/mine")), []string{"opencode"}))
+	if own.Entry.Label != "Removed skill mine from OpenCode" || exists(h.path(".config/opencode/skills/mine")) {
+		t.Fatalf("result %+v", own)
+	}
+	extra := must(RemoveFrom(r, memberID(t, r, h.path(".gemini/config/skills/shared")), []string{"antigravity"}))
+	if extra.Entry.Label != "Removed skill shared from Antigravity CLI" || exists(h.path(".gemini/config/skills/shared")) {
+		t.Fatalf("result %+v", extra)
+	}
+	must(Undo(r, extra.Entry.ID))
+	must(Undo(r, own.Entry.ID))
+	wantSameTree(t, before, tree(t, h.root))
+
+	// Only the skills folders are managed, never the rest of an agent's configuration.
+	guard := newContainment(r)
+	if !guard.managedPath(h.path(".config/opencode/skills/mine")) || guard.managedPath(h.path(".config/opencode/opencode.json")) ||
+		guard.managedPath(h.path(".cursor/cli-config.json")) || guard.managedPath(h.path(".gemini/settings.json")) {
+		t.Fatal("containment of the skills-only agents is wrong")
+	}
+}
+
+// An id the registry does not hold is still refused, for a copy and for a removal.
+func TestSkillsOnlyAgentsDoNotOpenTheDoorToUnknownIDs(t *testing.T) {
+	h := fiveAgentHome(t)
+	r := h.roots()
+	id := memberID(t, r, h.path(".claude/skills/foo"))
+	if _, err := CopyTo(r, id, []string{"amp"}); wantErr(t, err, coreerr.StatusBadRequest) != msgNotAKnownCLI {
+		t.Fatal("an unknown copy target was not refused")
+	}
+	if _, err := RemoveFrom(r, id, []string{"claude", "amp"}); wantErr(t, err, coreerr.StatusBadRequest) != msgNotAKnownCLI {
+		t.Fatal("an unknown CLI in a removal was not refused")
+	}
+}

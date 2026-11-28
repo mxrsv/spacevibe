@@ -139,7 +139,7 @@ struct FrameRouteTests {
         let store = FrameStore(core: client)
         await store.start()
         defer { store.stop() }
-        #expect(store.snapshot.registry.map(\.id) == ["claude", "codex"])
+        #expect(store.snapshot.registry.map(\.id) == ["claude", "codex", "opencode", "cursor", "antigravity"])
         let loadout = try #require(store.snapshot.loadout)
         #expect(loadout.usage == .ready)
         let world = store.world()
