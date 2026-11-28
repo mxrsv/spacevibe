@@ -381,7 +381,7 @@ h4{font-size:13.5px;font-weight:500}
 .all li.idle .r-bar{background:transparent}
 
 /* C: narrower list, wider right panel (owner, D11) */
-.split-c{grid-template-columns:584px minmax(0,1fr)}
+.split-c{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
 .rail.one .card{padding:0 22px}
 .rail.one .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 36px}
 .rail.one .cols > div + div{border-left:1px solid var(--line);padding-left:36px}

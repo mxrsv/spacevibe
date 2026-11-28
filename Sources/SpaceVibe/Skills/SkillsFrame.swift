@@ -6,7 +6,7 @@ import SwiftUI
 enum SkillsFrame {
     /// The `?` text: the page in the new words (SP-R16: agents, never CLIs).
     static let help = "Every skill, the agents that can read it and how many sessions used it, most used first. "
-        + "Never ran means no session used it; Worth adding means a much-used skill some agent cannot read."
+        + "Never used means no session used it; Worth adding means a much-used skill some agent cannot read."
 
     @MainActor
     static func content(model: FrameModel) -> FramePageContent {

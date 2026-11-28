@@ -8,7 +8,7 @@ enum SkillsPill: String, CaseIterable, Sendable {
         switch self {
         case .all: "All"
         case .inUse: "In use"
-        case .neverRan: "Never ran"
+        case .neverRan: "Never used"
         case .worthAdding: "Worth adding"
         }
     }
@@ -105,7 +105,7 @@ struct SkillsRankedRow: Identifiable, Sendable {
         if let rank { parts.append("rank \(NumberWording.count(rank))") }
         switch sessions {
         case .count(let n): parts.append(NumberWording.plural(n, "session"))
-        case .zero: parts.append("never ran")
+        case .zero: parts.append("never used")
         case .unknown: parts.append("usage unknown")
         case .pending: parts.append("counting sessions")
         }
@@ -260,14 +260,14 @@ struct SkillsRankedModel: Sendable {
     var tiles: [Tile] {
         let figure = { (n: Int) -> String? in self.isCounting ? nil : NumberWording.count(n) }
         let neverNote = isCounting ? "Counting sessions" : "\(NumberWording.count(counts.readyToDecide)) ready to decide"
-        var useNote = isCounting ? "Counting sessions" : "\(NumberWording.count(counts.neverRan)) never ran"
+        var useNote = isCounting ? "Counting sessions" : "\(NumberWording.count(counts.neverRan)) never used"
         if !isCounting, counts.notKnown > 0 { useNote += " \u{00B7} \(NumberWording.count(counts.notKnown)) not known" }
         return [
             Tile(icon: .skills, label: "Installed", figure: NumberWording.count(counts.installed), unit: "skills",
                  note: "Across \(NumberWording.plural(counts.agents, "agent"))"),
             Tile(icon: .activity, label: "In use", figure: figure(counts.inUse), unit: "of \(NumberWording.count(counts.installed))",
                  note: useNote),
-            Tile(icon: .circleDashed, label: "Never ran", figure: figure(counts.neverRan), unit: "skills", note: neverNote),
+            Tile(icon: .circleDashed, label: "Never used", figure: figure(counts.neverRan), unit: "skills", note: neverNote),
             Tile(icon: .copy, label: "Worth adding", figure: figure(counts.worthAdding), unit: "skills",
                  note: "\(Self.worthAddingSessions)+ sessions, missing somewhere", emphasis: true),
         ]
@@ -322,7 +322,7 @@ enum SkillsRankedWording {
         switch pill {
         case .all: return "No skill\(who)."
         case .inUse: return "No skill in use\(who)."
-        case .neverRan: return "No skill that never ran\(who)."
+        case .neverRan: return "No skill that was never used\(who)."
         case .worthAdding: return "No skill worth adding\(who)."
         }
     }

@@ -193,7 +193,7 @@ struct SkillsIdleModelTests {
         #expect(model.neverRanCount.isEmpty && model.worthCount.isEmpty)
     }
 
-    @Test("every word of the panel says agents, never CLIs, and Never ran is the glossary's word")
+    @Test("every word of the panel says agents, never CLIs, and Never used is the page's word (ND35)")
     func words() {
         let model = Self.idle(specs: [Self.claudeOnly()], clis: 5)
         var texts = [SkillsIdleModel.neverRanTitle, SkillsIdleModel.worthTitle, SkillsIdleModel.neverRanEmpty, SkillsIdleModel.worthEmpty,
@@ -201,7 +201,7 @@ struct SkillsIdleModelTests {
         texts += model.worth.flatMap { [$0.buttonTitle ?? "", $0.spoken] + $0.menu.map(\.title) }
         texts += Self.idle().neverRan.map(\.spoken)
         #expect(texts.allSatisfy { !$0.contains("CLI") || $0.contains("Copilot CLI") || $0.contains("Cursor CLI") })
-        #expect(!texts.joined().contains("Never used") && SkillsIdleModel.neverRanTitle == "Never ran")
+        #expect(!texts.joined().localizedCaseInsensitiveContains("never ran") && SkillsIdleModel.neverRanTitle == "Never used")
     }
 }
 

@@ -143,7 +143,7 @@ struct SkillPanelModel: Equatable, Sendable {
         var parts = ["Skill"]
         switch row.sessions {
         case .count: parts.append("in use")
-        case .zero: parts.append("never ran")
+        case .zero: parts.append("never used")
         case .unknown: parts.append("usage unknown")
         case .pending: parts.append("counting sessions")
         }

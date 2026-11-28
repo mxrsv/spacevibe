@@ -148,7 +148,7 @@ struct SkillsRankedModelTests {
         #expect(model.rows(.inUse).count == model.counts.inUse && model.rows(.inUse).allSatisfy { $0.rank != nil })
         #expect(Set(model.rows(.neverRan).map(\.name)) == ["pdf-extract", "changelog-writer", "release-notes", "checkout-flows", "brand-voice"])
         #expect(model.rows(.worthAdding).map(\.name) == ["review-pr"])
-        #expect(SkillsPill.allCases.map(\.title) == ["All", "In use", "Never ran", "Worth adding"])
+        #expect(SkillsPill.allCases.map(\.title) == ["All", "In use", "Never used", "Worth adding"])
         for pill in SkillsPill.allCases { #expect(model.rows(pill).count == model.counts.count(pill), "\(pill)") }
     }
 
@@ -156,11 +156,11 @@ struct SkillsRankedModelTests {
     func tiles() {
         let model = Self.ranked()
         let tiles = model.tiles
-        #expect(tiles.map(\.label) == ["Installed", "In use", "Never ran", "Worth adding"])
+        #expect(tiles.map(\.label) == ["Installed", "In use", "Never used", "Worth adding"])
         #expect(tiles.map(\.figure) == ["16", "11", "5", "1"])
         #expect(tiles.map(\.unit) == ["skills", "of 16", "skills", "skills"])
         #expect(tiles[0].note == "Across 2 agents" && tiles[2].note == "2 ready to decide" && tiles[3].note == "20+ sessions, missing somewhere")
-        #expect(tiles[1].note == "5 never ran")
+        #expect(tiles[1].note == "5 never used")
         #expect(tiles.map(\.emphasis) == [false, false, false, true])
         // One shown agent (the others hidden in Settings): "agent", not "agents".
         let list = EquipListModelTests.model(.skills)
@@ -171,7 +171,7 @@ struct SkillsRankedModelTests {
     func inUseNote() {
         let a = Self.claudeOnly("a", 3)
         let model = Self.ranked(specs: [a, Self.ghost], loadout: .some(Self.unreadable(a, Self.ghost)))
-        #expect(model.tiles[1].note == "0 never ran \u{00B7} 1 not known")
+        #expect(model.tiles[1].note == "0 never used \u{00B7} 1 not known")
     }
 
     // MARK: Reach, glyphs, words
@@ -221,10 +221,10 @@ struct SkillsRankedModelTests {
         #expect(!row("lint-fixer").isLocked && !row("lint-fixer").isRecentlyAdded)
         #expect(row("lint-fixer").spoken == "lint-fixer, rank 1, 67 sessions, Claude Code: has it, Codex: has it")
         #expect(row("brand-voice").spoken.hasSuffix("read-only plugin skill") && row("release-notes").spoken.hasSuffix("added recently"))
-        #expect(row("pdf-extract").spoken.hasPrefix("pdf-extract, never ran"))
+        #expect(row("pdf-extract").spoken.hasPrefix("pdf-extract, never used"))
     }
 
-    @Test("no label of the page says CLI, and Never ran is the glossary's word")
+    @Test("no label of the page says CLI, and Never used is the page's word (ND35)")
     func words() {
         let model = Self.ranked()
         var texts = model.tiles.flatMap { [$0.label, $0.unit, $0.note] } + SkillsPill.allCases.map(\.title)
@@ -233,8 +233,8 @@ struct SkillsRankedModelTests {
         texts += SkillsPill.allCases.map { SkillsRankedWording.noMatch(pill: $0, agent: "Codex") }
         texts += model.rows.flatMap { $0.reach.map(\.help) + [$0.spoken] }
         #expect(texts.allSatisfy { !$0.contains("CLI") || $0.contains("Cursor CLI") || $0.contains("Antigravity CLI") || $0.contains("Copilot CLI") })
-        #expect(!texts.joined().contains("Never used") && !texts.joined().contains("Unused"))
-        #expect(SkillsPill.neverRan.title == "Never ran" && CLIMenuEntries.allAgentsTitle == "All agents")
+        #expect(!texts.joined().localizedCaseInsensitiveContains("never ran") && !texts.joined().contains("Unused"))
+        #expect(SkillsPill.neverRan.title == "Never used" && CLIMenuEntries.allAgentsTitle == "All agents")
     }
 
     // MARK: Blocks

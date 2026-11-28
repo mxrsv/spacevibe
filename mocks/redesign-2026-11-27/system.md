@@ -93,7 +93,7 @@ Icons: Lucide outline, stroke 1.7, sizes 12 to 17 (nav 17, buttons 14/15, marker
 | Header `.head` | padding-top 16px; left: title 25px + subtitle 5px below (one sentence, 14px `--text-2`); right: search field 260px wide + one 40px button, 10px gap, 4px down. |
 | Tiles `.tiles` | margin-top 22px, 4 equal columns, 12px gap (≈275 each, ≈102 high, first at y≈93). |
 | Filter row `.filters` | margin-top 20px, 8px gap, pills left, `.gap` spacer, one dropdown pill at the right edge (y≈215). |
-| Split `.split-c` | margin-top 14px, `flex:1`, grid 584px + `minmax(0,1fr)`, 14px gap (D11). Panel ≈538. Ends at y≈876 (24px bottom margin). |
+| Split `.split-c` | margin-top 14px, `flex:1`, grid `minmax(0,3fr)` + `minmax(0,2fr)`, 14px gap (ND34, which replaces D11): list 60%, panel 40%. Ends at y≈876 (24px bottom margin). |
 
 ## 3. Components
 
@@ -141,7 +141,7 @@ All helpers below are in `build.mjs` unless noted; CSS in `base.css`.
 | Things to decide live on the list and, when nothing is selected, in the panel as two task lists. | D6, S28 |
 | One number per row: the session count. No "2/5", no days column. | D7 |
 | Buttons small, natural width, grouped at the bottom of the panel; first text button filled; open / reveal / remove are icon buttons with `title`. | D10, S29 |
-| List 584px, panel takes the rest. | D11 |
+| List 60% of the split, panel 40%. | ND34 (replaces D11) |
 | Wherever an agent is identified, use its logo tile; the name is text in the panel and `title` on strips. One treatment for every agent: one colour, no brand colours. | ledger intro, S9 |
 | Missing agent = same logo dimmed with a dashed ring, never an add button on the strip. Worth adding = violet dashed ring plus tint. | S16, S21, S31 |
 | Idle item: name and number dimmed, no bar, no badge. Unknown count shows "–". Amber is for medals and the note. | S19 |

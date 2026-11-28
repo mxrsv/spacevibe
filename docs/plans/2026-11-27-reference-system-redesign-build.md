@@ -41,7 +41,7 @@ Each task names what it serves. One task is one session or less.
 - [x] **RS-T9. Skills: select several and review.** Select mode, review panel with folder and reader counts, `loadout.removeMany` with one undo. Serves SP-R15, SP-A5. Check: a test for one undo; beside `skills-c-select.png`.
 - [x] **RS-T10. The log window.** Keep the window that `usage.scan` returns so the list can say "last N days". Serves SP-R4. Check: a store test.
 - [ ] **RS-T11. Subagents, Hooks, Rules on the same parts.** After the owner has looked at their screens in the mock. Needs a spec line per page first.
-- [ ] **RS-T12. Lucide and no colour per page.** Generator entry, icon data, policy tests, credit; category tones go neutral. Serves ND24, ND13, NDS8.
+- [ ] **RS-T12. Lucide and no colour per page.** Generator entry, icon data, policy tests, credit; category tones go neutral. Agent logos keep their brand colour (ND36). Serves ND24, ND13, NDS8.
 - [ ] **RS-T13. Light theme.**
 - [ ] **RS-T14. Five agents.** Core work: registry rows, roots and readers for OpenCode, Cursor CLI and Antigravity CLI (Skills only, ND30), an open agent id in the shell, found, tracked and pinned with a cap of five, the Agents screen. Its own spec and plan, reconciled with the multi-CLI plan.
 - [ ] **RS-T15. Owner's eye.** The frame on the synthetic home beside the mock's screens; then the cut-over from the shipped interface, which needs the owner's approval of its own.

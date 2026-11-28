@@ -26,12 +26,12 @@ struct SkillPanelModelTests {
     @Test("the sub-line leads with the kind and says used, never ran, from a plugin, project, added recently and kept")
     func subline() {
         #expect(Self.panel("commit-helper").subline == "Skill \u{00B7} in use")
-        #expect(Self.panel("pdf-extract").subline == "Skill \u{00B7} never ran")
-        #expect(Self.panel("brand-voice").subline == "Skill \u{00B7} never ran \u{00B7} from a plugin")
-        #expect(Self.panel("checkout-flows").subline == "Skill \u{00B7} never ran \u{00B7} project payments-web")
-        #expect(Self.panel("release-notes").subline == "Skill \u{00B7} never ran \u{00B7} added recently")
+        #expect(Self.panel("pdf-extract").subline == "Skill \u{00B7} never used")
+        #expect(Self.panel("brand-voice").subline == "Skill \u{00B7} never used \u{00B7} from a plugin")
+        #expect(Self.panel("checkout-flows").subline == "Skill \u{00B7} never used \u{00B7} project payments-web")
+        #expect(Self.panel("release-notes").subline == "Skill \u{00B7} never used \u{00B7} added recently")
         #expect(Self.panel("figma-sync").subline == "Skill \u{00B7} in use \u{00B7} from a plugin")
-        #expect(Self.panel("pdf-extract", kept: ["skill::pdf-extract"]).subline == "Skill \u{00B7} never ran \u{00B7} kept")
+        #expect(Self.panel("pdf-extract", kept: ["skill::pdf-extract"]).subline == "Skill \u{00B7} never used \u{00B7} kept")
         // A kept skill that has since been used is just in use.
         #expect(Self.panel("commit-helper", kept: ["skill::commit-helper"]).subline == "Skill \u{00B7} in use")
     }

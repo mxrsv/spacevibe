@@ -272,7 +272,7 @@ struct SkillsSelectModelTests {
         let ranked = Self.ranked()
         let project = ranked.rows.first { $0.name == "checkout-flows" }!
         #expect(project.isProject && project.projectName == "payments-web")
-        #expect(SkillPanelModel.subline(project) == "Skill \u{00B7} never ran \u{00B7} project payments-web")
+        #expect(SkillPanelModel.subline(project) == "Skill \u{00B7} never used \u{00B7} project payments-web")
         #expect(SkillsRankedRow.projectHelp(project.projectName) == "Belongs to project payments-web")
         #expect(SkillsRankedRow.projectHelp(nil) == "Belongs to a project" && SkillsRankedRow.projectHelp("") == "Belongs to a project")
         #expect(project.spoken.contains("Belongs to project payments-web"))

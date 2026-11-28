@@ -64,7 +64,7 @@ struct SkillsIdleModel: Sendable {
         var name: String { row.name }
         var agents: [AgentLogo] { row.reach.map { AgentLogo(cli: $0.cli, isLit: $0.reach.isLit, help: $0.help) } }
         var spoken: String {
-            ([name, "never ran"] + [added, decision.help ?? "ready to decide", removeBlock].compactMap { $0 }).joined(separator: ", ")
+            ([name, "never used"] + [added, decision.help ?? "ready to decide", removeBlock].compactMap { $0 }).joined(separator: ", ")
         }
     }
 
@@ -114,7 +114,7 @@ struct SkillsIdleModel: Sendable {
     /// The first usage scan runs: the two lists are not known yet.
     let isCounting: Bool
 
-    static let neverRanTitle = "Never ran"
+    static let neverRanTitle = "Never used"
     static let worthTitle = "Worth adding"
     static let neverRanEmpty = "Nothing to decide."
     static let worthEmpty = "Nothing to add."

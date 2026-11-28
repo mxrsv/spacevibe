@@ -1,7 +1,7 @@
 # SpaceVibe: Skills page in the reference-system redesign
 
 Date: 2026-11-27
-Status: decided, 2026-11-27. The look is approved by the owner's eye in dark on the mock (ND12); nothing is built. The older specs that cover the same page are not yet reconciled with this one (see the ledger, "Not compared").
+Status: decided, 2026-11-27; see "Status" at the end for what is built. The look is approved by the owner's eye in dark on the mock (ND12). The older specs that cover the same page are not yet reconciled with this one (see the ledger, "Not compared").
 Parent: [redesign decision ledger](2026-11-27-reference-system-redesign-decisions.md) (`ND`, `NDS`, `NDF` ids). Plan: [build plan](../plans/2026-11-27-reference-system-redesign-build.md).
 
 ## Intent
@@ -40,8 +40,8 @@ Removing several
 - SP-R15. "Select" lets a person tick several skills; the right panel becomes a review that lists them, how many folders move to the Trash and how many agents read those folders, before anything is removed. Plugin skills cannot be ticked. (NDS7, ND25)
 
 Vocabulary and look
-- SP-R16. Labels use "agent" for Claude Code, Codex and the like, and "Never used" is not changed by this spec (see Inferred). (ND16)
-- SP-R17. Text is set in Inter; paths and code in the system monospace. Interface icons are Lucide; an agent is identified by its logo, with its name as text where there is room and as a title where there is not. (ND23, ND24, NDS11)
+- SP-R16. Labels use "agent" for Claude Code, Codex and the like, and a skill that appears in no scanned log is "Never used". (ND16, ND35)
+- SP-R17. Text is set in Inter; paths and code in the system monospace. Interface icons are Lucide; an agent is identified by its logo in its brand colour, with its name as text where there is room and as a title where there is not. (ND23, ND24, ND36, NDS11)
 - SP-R18. Violet means "worth adding" only; green is for usage meters; amber marks something that needs attention; red is for failures. (NDS8)
 
 Agents
@@ -82,10 +82,12 @@ Agents
 | ND23 "Inter theo đề xuất", ND24 "chốt lucide" | SP-R17 | SP-A1, SP-A6 |
 | ND25 "đọc được theo đề xuất" | SP-R6, SP-R10, SP-R11, SP-R15 | SP-A3, SP-A5 |
 | ND26 "theo a" | SP-R11, SP-R12 | SP-A4 |
+| ND35 "dùng Never used" | SP-R16 | SP-A1, SP-A6 |
+| ND36 "dùng logo agent màu thương hiệu" | SP-R17 | SP-A1 |
+| ND37 "5 agents" | SP-R19 | SP-A1, SP-A3 |
 
 ## Inferred, not decided
 
-- The label "Never used" on this page. The glossary's term for an item that appears in no log is "Never ran", and it lists "unused" as a word to avoid; the mock the owner approved says "Never used" for skills. Source: the mock; the owner has not been asked.
 - The threshold of 20 sessions for "worth adding" (NDS2). Source: the agent.
 - What the tiles count exactly: "in use" counts skills with at least one session; "never used" includes a skill too new to judge and a plugin skill with zero sessions; a skill with unknown usage is in neither. Source: the mock.
 - What "Keep" does: it stops the app suggesting the skill's removal. Source: the product facts given for the mock.
@@ -96,3 +98,12 @@ Agents
 ## Out of scope
 
 The light theme. The pages Subagents, Hooks and Rules and the Agents configuration screen (drawn in the same mock, not commented on by the owner). The pages Inbox, Clean, Limits and Activity. How the core learns three more agents and the found, tracked and pinned states (ND21, ND22, ND27); that needs its own spec and a comparison with the multi-CLI spec of 2026-11-19. Any SwiftUI code.
+
+## Status
+
+2026-11-28. Branch `redesign/reference-system-build`, not pushed, no PR. The page is built behind `SPACEVIBE_REDESIGN=1` in a development build, on the two agents the core knows.
+
+- Done: SP-R1 to SP-R18 on two agents (frame, tiles, pills, ranked list, both panels, select and remove with one undo); the 60/40 split (ND34); the "Never used" label (ND35); logos in brand colour (ND36).
+- Remaining: SP-R19 and SP-A3, five agents (ND37; core work, needs its own spec); Lucide icons (ND24); the header's subtitle and the width of "Select" against the mock; the owner's eye on the built page (SP-A1); the light theme is out of scope.
+- Checks run: the Skills model suites, `RoleTokenTests`, `FramePageSwitchTests`, `FrameRouteTests` and `StyleBoundaryTests` pass (150 tests); headless shots at 1440 show no clipped text with nothing selected and with a skill selected. The whole `scripts/test.sh` was not rerun after ND34 to ND36.
+- Blockers: `SkillsModelEngineTests`, "adding the same skill again after Undo writes again", times out on this branch's earlier commit `1545890` too; cause not found.
