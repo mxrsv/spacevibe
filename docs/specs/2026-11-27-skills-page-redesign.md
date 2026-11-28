@@ -93,7 +93,7 @@ Agents
 - What "Keep" does: it stops the app suggesting the skill's removal. Source: the product facts given for the mock.
 - The open state of `SKILL.md` in the panel is not drawn; the mock shows a collapsed row. Source: the mock (there was no room at 900px).
 - The dialog that asks which pinned agent a sixth replaces, and the question asked before a pinned agent stops being tracked (ND20), are not drawn. They belong to the Agents screen.
-- What the app says when a copy would be rejected by its target because the front-matter `name` does not match the folder (NDF9).
+- What the app says when a copy to Cursor CLI would be rejected because the front-matter `name` does not match the folder (NDF9).
 
 ## Out of scope
 
