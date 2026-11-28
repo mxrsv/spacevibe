@@ -98,12 +98,25 @@ func read(ctx context.Context, r roots.Roots) (Snapshot, []string, error) {
 		case fsx.Unknown:
 			sharedProblems = append(sharedProblems, agent.Root+" cannot be read, so its skills cannot be shown.")
 			unreadable = unreadable.mark(cli, KindSkill)
+			// Whether the agent is there is not known, so it still counts as a reader of the folders it would load: a
+			// removal from one of them has to name it rather than take its file unseen.
+			for _, other := range agent.ReadsSkillsOf {
+				folders = withReader(folders, ownSkills[other], id)
+			}
+			if agent.ReadsAgentsSkills {
+				folders = withReader(folders, r.AgentsSkills, id)
+			}
 			continue
 		}
 		found, foundUnreadable := readSkills(agent.Skills, cli, nil, nil, &sharedProblems)
+		// Something that is not a folder where the skills folder should be: nothing can be read or copied there.
+		notAFolder := fsx.PathPresence(agent.Skills) == fsx.Present && !isDirectory(agent.Skills)
+		if notAFolder {
+			sharedProblems = append(sharedProblems, agent.Skills+" is not a folder, so its skills cannot be shown.")
+		}
 		shared = append(shared, extraSkills(found, cli, "")...)
-		unreadable = unreadable.markIf(foundUnreadable, cli, KindSkill)
-		folders = append(folders, Folder{Path: trimSlash(agent.Skills), Kind: KindSkill, ReadBy: []string{id}, OwnedBy: id, CopyTarget: true})
+		unreadable = unreadable.markIf(foundUnreadable || notAFolder, cli, KindSkill)
+		folders = append(folders, Folder{Path: trimSlash(agent.Skills), Kind: KindSkill, ReadBy: []string{id}, OwnedBy: id, CopyTarget: !notAFolder})
 		for _, extra := range agent.Extra {
 			if fsx.PathPresence(extra.Path) == fsx.Missing {
 				continue

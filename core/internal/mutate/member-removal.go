@@ -205,6 +205,21 @@ func (tx *Tx) memberBase(item inventory.Item) error {
 	return fail("Refusing a path outside the CLI folder.", coreerr.StatusForbidden)
 }
 
+// alsoReadBy names who else reads the member's folder besides the agents SpaceVibe knows (roots.ExtraSkills.AlsoReadBy);
+// empty for every other folder.
+func (tx *Tx) alsoReadBy(item inventory.Item) string {
+	agent, ok := tx.r.SkillsAgent(cliregistry.ID(item.CLI))
+	if !ok {
+		return ""
+	}
+	for _, extra := range agent.Extra {
+		if extra.AlsoReadBy != "" && textjs.Normalize(item.Folder) == textjs.Normalize(extra.Path) {
+			return extra.AlsoReadBy
+		}
+	}
+	return ""
+}
+
 // removeMembers removes the members, every check first: each path must pass memberBase. Then, per file, the links go
 // (each unlinked, its text kept) and one path of the file goes to the trash (the one that is the real path when there is
 // one), which takes every other spelling of it along. A failed step puts back what this call already removed.

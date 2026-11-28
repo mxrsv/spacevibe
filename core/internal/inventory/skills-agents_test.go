@@ -175,3 +175,20 @@ func TestASkillsOnlyAgentThatIsNotFound(t *testing.T) {
 		t.Fatalf("Antigravity CLI is not found, yet %d extra items", len(rows.ExtraItems))
 	}
 }
+
+// Where the skills folder should be there is a file: the agent's skills are unknown, a problem line says so, and the
+// path is no copy target.
+func TestASkillsFolderThatIsAFile(t *testing.T) {
+	h := newTempHome(t)
+	h.write(".claude/skills/foo/SKILL.md", skillFile("foo"))
+	h.write(".cursor/skills", "not a folder")
+	rows := readyRows(t, h)
+	f := folderOf(rows, h.path(".cursor/skills"))
+	if f == nil || f.CopyTarget {
+		t.Fatalf("~/.cursor/skills: %+v, want listed and no copy target", f)
+	}
+	if !slices.Contains(rows.ExtraProblems, h.path(".cursor/skills")+" is not a folder, so its skills cannot be shown.") || len(rows.Problems) != 0 {
+		t.Fatalf("problems %v, extra %v", rows.Problems, rows.ExtraProblems)
+	}
+}
+

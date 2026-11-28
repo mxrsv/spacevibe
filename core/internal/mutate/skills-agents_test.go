@@ -3,6 +3,7 @@ package mutate
 import (
 	"os"
 	"slices"
+	"strings"
 	"testing"
 
 	"spacevibe.dev/core/internal/coreerr"
@@ -114,11 +115,11 @@ func TestRemoveFromAFolderOtherAgentsReadNeedsThemAll(t *testing.T) {
 	wantSameTree(t, before, tree(t, h.root))
 }
 
-// A skill in a skills-only agent's own folder, and in Antigravity CLI's extra folder, is removed and restored.
+// A skill in a skills-only agent's own folder, and in Antigravity CLI's ~/.gemini/skills, is removed and restored.
 func TestRemoveFromASkillsOnlyAgentsOwnFolders(t *testing.T) {
 	h := fiveAgentHome(t)
 	h.write(".config/opencode/skills/mine/SKILL.md", skillMd("mine", "opencode only"))
-	h.write(".gemini/config/skills/shared/SKILL.md", skillMd("shared", "antigravity app and cli"))
+	h.write(".gemini/skills/old/SKILL.md", skillMd("old", "left from Gemini CLI"))
 	r := h.roots()
 	before := tree(t, h.root)
 
@@ -126,8 +127,8 @@ func TestRemoveFromASkillsOnlyAgentsOwnFolders(t *testing.T) {
 	if own.Entry.Label != "Removed skill mine from OpenCode" || exists(h.path(".config/opencode/skills/mine")) {
 		t.Fatalf("result %+v", own)
 	}
-	extra := must(RemoveFrom(r, memberID(t, r, h.path(".gemini/config/skills/shared")), []string{"antigravity"}))
-	if extra.Entry.Label != "Removed skill shared from Antigravity CLI" || exists(h.path(".gemini/config/skills/shared")) {
+	extra := must(RemoveFrom(r, memberID(t, r, h.path(".gemini/skills/old")), []string{"antigravity"}))
+	if extra.Entry.Label != "Removed skill old from Antigravity CLI" || exists(h.path(".gemini/skills/old")) {
 		t.Fatalf("result %+v", extra)
 	}
 	must(Undo(r, extra.Entry.ID))
@@ -139,6 +140,40 @@ func TestRemoveFromASkillsOnlyAgentsOwnFolders(t *testing.T) {
 	if !guard.managedPath(h.path(".config/opencode/skills/mine")) || guard.managedPath(h.path(".config/opencode/opencode.json")) ||
 		guard.managedPath(h.path(".cursor/cli-config.json")) || guard.managedPath(h.path(".gemini/settings.json")) {
 		t.Fatal("containment of the skills-only agents is wrong")
+	}
+}
+
+// ~/.gemini/config/skills is also read by the Antigravity app and IDE, which SpaceVibe does not know: one press on
+// Antigravity CLI never takes a skill out of it, alone or together with the CLI's own copy.
+func TestRemoveFromNeverTakesTheFolderTheAntigravityAppReads(t *testing.T) {
+	h := fiveAgentHome(t)
+	h.write(".gemini/config/skills/shared/SKILL.md", skillMd("shared", "app, IDE and CLI"))
+	h.write(".gemini/antigravity-cli/skills/both/SKILL.md", skillMd("both", "the CLI's own copy"))
+	h.write(".gemini/config/skills/both/SKILL.md", skillMd("both", "the shared copy"))
+	r := h.roots()
+	before := tree(t, h.root)
+	for _, path := range []string{".gemini/config/skills/shared", ".gemini/antigravity-cli/skills/both"} {
+		_, err := RemoveFrom(r, memberID(t, r, h.path(path)), []string{"antigravity"})
+		msg := wantErr(t, err, coreerr.StatusConflict)
+		if !strings.Contains(msg, h.path(".gemini/config/skills")+", which the Antigravity app and IDE read too, so it was not removed. Nothing was changed.") {
+			t.Fatal(msg)
+		}
+	}
+	wantSameTree(t, before, tree(t, h.root))
+}
+
+// Cursor does not load a skill whose name is not its folder's name, also from a folder it reads: Add says so instead of
+// claiming Cursor already has it.
+func TestCopyToCursorSaysTheNameRuleBeforeAlreadyHas(t *testing.T) {
+	h := newHome(t)
+	h.write(".claude/skills/folder-a/SKILL.md", skillMd("other-name", "claude"))
+	if err := os.MkdirAll(h.path(".cursor"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	r := h.roots()
+	_, err := CopyTo(r, memberID(t, r, h.path(".claude/skills/folder-a")), []string{"cursor"})
+	if msg := wantErr(t, err, coreerr.StatusConflict); !strings.HasPrefix(msg, "Cursor CLI only loads a skill whose name is its folder's name") {
+		t.Fatal(msg)
 	}
 }
 

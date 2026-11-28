@@ -49,6 +49,9 @@ type SkillsAgent struct {
 type ExtraSkills struct {
 	Tag  string
 	Path string
+	// AlsoReadBy names who else reads the folder and is not an agent SpaceVibe knows ("the Antigravity app and IDE").
+	// Empty when only the agent reads it. A per-agent removal never takes a skill out of such a folder.
+	AlsoReadBy string
 }
 
 // Roots is where the config, the logs and SpaceVibe's own data live.
@@ -162,7 +165,7 @@ func skillsAgentsUnder(home, geminiRoot string) []SkillsAgent {
 			ReadsSkillsOf: []cliregistry.ID{cliregistry.Claude, cliregistry.Codex}, ReadsAgentsSkills: true, NameMustMatchFolder: true},
 		{ID: cliregistry.Antigravity, Root: antigravity, Skills: filepath.Join(antigravity, "skills"),
 			Extra: []ExtraSkills{
-				{Tag: "config", Path: filepath.Join(geminiRoot, "config", "skills")},
+				{Tag: "config", Path: filepath.Join(geminiRoot, "config", "skills"), AlsoReadBy: "the Antigravity app and IDE"},
 				{Tag: "gemini", Path: filepath.Join(geminiRoot, "skills")},
 			}},
 	}

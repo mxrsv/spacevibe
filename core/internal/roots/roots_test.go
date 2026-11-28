@@ -321,3 +321,31 @@ func TestRefusesAgentsSkillsThroughSymlinks(t *testing.T) {
 		t.Fatalf("no guard without the flag: %v", err)
 	}
 }
+
+// MC-R13: the folders of the skills-only agents are guarded like every other root. A link from the test home into
+// the real home is refused, naming the agent.
+func TestRefusesSkillsAgentFoldersUnderTheRealHome(t *testing.T) {
+	for label, rel := range map[string]string{
+		"opencode": ".config/opencode", "cursor": ".cursor", "antigravity": ".gemini/antigravity-cli",
+		"cursor skills": ".cursor/skills", "antigravity skills": ".gemini/config/skills",
+	} {
+		fakeReal, scratch := newTempHome(t), newTempHome(t)
+		target := fakeReal.url("elsewhere")
+		if err := os.MkdirAll(target, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		link := scratch.url(rel)
+		if err := os.MkdirAll(filepath.Dir(link), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(target, link); err != nil {
+			t.Skipf("symlinks unavailable: %v", err)
+		}
+		_, err := Resolve(scratch.cfg(), fakeReal.root)
+		var refused *UnderRealHomeError
+		if !errors.As(err, &refused) || refused.Label != label {
+			t.Errorf("%s linked into the real home: %v, want it refused as %q", rel, err, label)
+		}
+	}
+}
+

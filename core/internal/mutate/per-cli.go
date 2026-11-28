@@ -86,6 +86,11 @@ func (tx *Tx) copyTo(id string, targetIDs []string) (CopyToResult, error) {
 	row := m.Row(item)
 	bare := hashes.Bare(item.Name)
 	for _, target := range targets {
+		// A copy the target would not load is not made (Cursor: the name in SKILL.md must be the folder's name). Checked
+		// before "already has": such a skill in a folder the target reads is one it does not load either.
+		if agent, ok := tx.r.SkillsAgent(cliregistry.ID(target)); ok && agent.NameMustMatchFolder && item.Kind == inventory.KindSkill && bare != item.Entry {
+			return CopyToResult{}, fail(label(target)+" only loads a skill whose name is its folder's name, and "+bare+" is in the folder \""+item.Entry+"\", so nothing was copied. Rename one of them first.", coreerr.StatusConflict)
+		}
 		if len(readBy(m, row, string(target))) > 0 {
 			return CopyToResult{}, fail(label(target)+" already has "+bare+", so nothing was copied.", coreerr.StatusConflict)
 		}
@@ -97,12 +102,6 @@ func (tx *Tx) copyTo(id string, targetIDs []string) (CopyToResult, error) {
 	name, err := copyName(item)
 	if err != nil {
 		return CopyToResult{}, err
-	}
-	for _, target := range targets {
-		// A copy the target would not load is not made (Cursor: the name in SKILL.md must be the folder's name).
-		if agent, ok := tx.r.SkillsAgent(cliregistry.ID(target)); ok && agent.NameMustMatchFolder && bare != name {
-			return CopyToResult{}, fail(label(target)+" only loads a skill whose name is its folder's name, and "+bare+" is in the folder \""+name+"\", so nothing was copied. Rename one of them first.", coreerr.StatusConflict)
-		}
 	}
 	var ops []Op
 	if item.Kind == inventory.KindSkill {
@@ -236,6 +235,14 @@ func (tx *Tx) removeFrom(id string, cliIDs []string) (RemoveFromResult, error) {
 	for _, member := range going {
 		if err := requireMemberRemovable(member); err != nil {
 			return RemoveFromResult{}, err
+		}
+	}
+	// A folder that something SpaceVibe does not know also reads (the Antigravity app and IDE read
+	// ~/.gemini/config/skills): one press on an agent never takes a skill out of it. loadout.removeMany can, after the
+	// review the shell shows first.
+	for _, member := range going {
+		if also := tx.alsoReadBy(member); also != "" {
+			return RemoveFromResult{}, fail(hashes.Bare(member.Name)+" is also in "+member.Folder+", which "+also+" read too, so it was not removed. Nothing was changed.", coreerr.StatusConflict)
 		}
 	}
 	named := make([]string, len(clis))
