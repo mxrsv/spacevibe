@@ -134,4 +134,4 @@ No owner decision stands behind these lines beyond not correcting them. The mock
 - Whether Antigravity CLI has skills, and where it reads them (NDF10).
 - A copied skill whose `name` does not match its folder (NDF9): what the app says before copying.
 - The documents listed under "Not compared" above.
-- Settled by ND37 on 2026-11-28: ND33 (launch early) pulled against ND21 (five agents in the first version); the five agents win. The core still knows two agents; that work is RS-T14 and needs its own spec.
+- Settled by ND37 on 2026-11-28: ND33 (launch early) pulled against ND21 (five agents in the first version); the five agents win. The core still knows two agents; that work is RS-T14, and its requirements are owned by the [multi-CLI spec](2026-11-19-multi-cli.md), which is updated in place (one spec per scope).

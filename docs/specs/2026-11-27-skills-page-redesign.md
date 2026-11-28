@@ -97,13 +97,13 @@ Agents
 
 ## Out of scope
 
-The light theme. The pages Subagents, Hooks and Rules and the Agents configuration screen (drawn in the same mock, not commented on by the owner). The pages Inbox, Clean, Limits and Activity. How the core learns three more agents and the found, tracked and pinned states (ND21, ND22, ND27); that needs its own spec and a comparison with the multi-CLI spec of 2026-11-19. Any SwiftUI code.
+The light theme. The pages Subagents, Hooks and Rules and the Agents configuration screen (drawn in the same mock, not commented on by the owner). The pages Inbox, Clean, Limits and Activity. How the core learns three more agents and the found, tracked and pinned states (ND21, ND22, ND27): the [multi-CLI spec](2026-11-19-multi-cli.md) owns that and is updated, not replaced. Any SwiftUI code.
 
 ## Status
 
 2026-11-28. Branch `redesign/reference-system-build`, not pushed, no PR. The page is built behind `SPACEVIBE_REDESIGN=1` in a development build, on the two agents the core knows.
 
 - Done: SP-R1 to SP-R18 on two agents (frame, tiles, pills, ranked list, both panels, select and remove with one undo); the 60/40 split (ND34); the "Never used" label (ND35); logos in brand colour (ND36).
-- Remaining: SP-R19 and SP-A3, five agents (ND37; core work, needs its own spec); Lucide icons (ND24); the header's subtitle and the width of "Select" against the mock; the owner's eye on the built page (SP-A1); the light theme is out of scope.
+- Remaining: SP-R19 and SP-A3, five agents (ND37; core work, owned by the [multi-CLI spec](2026-11-19-multi-cli.md), which is updated for ND28 to ND32 and ND37 before any code); Lucide icons (ND24); the header's subtitle and the width of "Select" against the mock; the owner's eye on the built page (SP-A1); the light theme is out of scope.
 - Checks run: the Skills model suites, `RoleTokenTests`, `FramePageSwitchTests`, `FrameRouteTests` and `StyleBoundaryTests` pass (150 tests); headless shots at 1440 show no clipped text with nothing selected and with a skill selected. The whole `scripts/test.sh` was not rerun after ND34 to ND36.
 - Blockers: `SkillsModelEngineTests`, "adding the same skill again after Undo writes again", times out on this branch's earlier commit `1545890` too; cause not found.
