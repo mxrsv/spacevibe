@@ -102,9 +102,15 @@ The light theme. The pages Subagents, Hooks and Rules and the Agents configurati
 
 ## Status
 
-2026-11-28. Branch `redesign/reference-system-build`, not pushed, no PR. The page is built behind `SPACEVIBE_REDESIGN=1` in a development build, on the two agents the core knows.
+2026-11-28. Branch `redesign/reference-system-build` in the worktree `.claude/worktrees/simplify-5ff734`, HEAD `40781a6` or later, not pushed, no PR. The page is built behind `SPACEVIBE_REDESIGN=1` in a development build. This section replaces the handoff notes of the [build plan](../plans/2026-11-27-reference-system-redesign-build.md), which is a historical record.
 
-- Done: SP-R1 to SP-R18 on two agents (frame, tiles, pills, ranked list, both panels, select and remove with one undo); the 60/40 split (ND34); the "Never used" label (ND35); logos in brand colour (ND36).
-- Remaining: SP-R19 and SP-A3, five agents (ND37; core work, owned by the [multi-CLI spec](2026-11-19-multi-cli.md), which is updated for ND28 to ND32 and ND37 before any code); Lucide icons (ND24); the header's subtitle and the width of "Select" against the mock; the owner's eye on the built page (SP-A1); the light theme is out of scope.
-- Checks run: the Skills model suites, `RoleTokenTests`, `FramePageSwitchTests`, `FrameRouteTests` and `StyleBoundaryTests` pass (150 tests); headless shots at 1440 show no clipped text with nothing selected and with a skill selected. The whole `scripts/test.sh` was not rerun after ND34 to ND36.
-- Blockers: `SkillsModelEngineTests`, "adding the same skill again after Undo writes again", times out on this branch's earlier commit `1545890` too; cause not found.
+- Done: SP-R1 to SP-R18 (frame, tiles, pills, ranked list, both panels, select and remove with one undo); the 60/40 split (ND34); the "Never used" label (ND35); logos in brand colour (ND36); "not known" instead of "Never used" where an uncounted agent reads the skill (ND38). The core reads, copies and removes skills for five agents (the [multi-CLI spec](2026-11-19-multi-cli.md) holds that work and its status), so the page shows five.
+- Remaining, in the order to take them:
+  1. The owner's eye on the built page with five agents (SP-A1); nobody has looked at the window since the core learned three more agents.
+  2. Found, tracked and pinned in the core and the Agents screen (multi-CLI spec, MC-R18, MC-R4): until then an agent that is not installed still shows, dimmed on every row.
+  3. Subagents, Hooks and Rules on the same parts, with "not supported yet" for the three skills-only agents (mock screens in `mocks/redesign-2026-11-27/`, not commented on by the owner).
+  4. Lucide icons (ND24); the header's subtitle and the width of "Select" against the mock; the mock's logos are still drawn in one colour (ND36 says brand colour).
+  5. The light theme (out of scope here).
+- Checks run: `scripts/test.sh` ends with every Go package ok and 1257 Swift tests with the 3 known wire-decode issues only (`clean.scan` bytes in `CoreWireTests`, `CoreTypesTests`); headless shots at 1440 showed no clipped text with nothing selected and with a skill selected (taken with two agents, before the core change).
+- To look at it: `scripts/build-app.sh`, then `scripts/dev-fixture.sh --prepare` and open `build/SpaceVibe.app` with the printed `HOME`, `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `SPACEVIBE_HOME`, `SPACEVIBE_TEST=1`, `SPACEVIBE_PROC_FIXTURE` and `SPACEVIBE_REDESIGN=1`. Never `scripts/dev.sh`: it reads the real configuration.
+- Blockers: none. Open questions for the owner are in the multi-CLI spec's "Inferred, not decided" (the refusal sentence for a copy to Cursor CLI; `~/.gemini/antigravity-cli/skills` as the copy target).

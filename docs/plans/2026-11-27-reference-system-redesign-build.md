@@ -1,5 +1,7 @@
 # SpaceVibe: redesign on one reference system, build plan
 
+Historical record since 2026-11-28: plan files are no longer kept. Progress and what is left are in the Status of the [Skills page spec](../specs/2026-11-27-skills-page-redesign.md#status) and of the [multi-CLI spec](../specs/2026-11-19-multi-cli.md#status); nothing below is updated.
+
 Started 2026-11-27. Status: in progress; RS-T1 to RS-T10 done: palette, type, sidebar and the whole Skills page on the two agents the core knows. The Skills page passed a build review and its nine findings are fixed; it waits for the owner's eye on the synthetic home. RS-T11 onward not started.
 Spec: [Skills page](../specs/2026-11-27-skills-page-redesign.md) (`SP-R1` to `SP-R19`) and the [decision ledger](../specs/2026-11-27-reference-system-redesign-decisions.md) (`ND1` to `ND33`). This plan does not repeat the requirements.
 Checkout: worktree `simplify-5ff734`, branch `redesign/reference-system-build`, cut from `docs/redesign-2026-11-27-decisions`. Not pushed. Commit with `git commit -- <paths>` only.
