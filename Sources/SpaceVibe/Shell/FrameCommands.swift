@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The frame's menu-bar shortcuts, in one place so the reserved list (`FrameShortcut.reserved`) and the menus cannot differ.
 enum FrameCommandMap {
-    /// ⌘1 to ⌘8 open the pages in sidebar order (RD39), through `FrameRoute.page(forShortcut:)`.
+    /// ⌘1 to ⌘9 open the pages in sidebar order (RD39), through `FrameRoute.page(forShortcut:)`.
     static let pageShortcuts: [(page: FramePage, shortcut: FrameShortcut)] = (1...FramePage.allCases.count).compactMap { number in
         guard let page = FrameRoute.page(forShortcut: number), let key = String(number).first else { return nil }
         return (page, FrameShortcut(key))

@@ -50,6 +50,9 @@ type CLI struct {
 	ID       ID       `json:"id"`
 	Name     string   `json:"name"`
 	Supports Supports `json:"supports"`
+	// Binary is the name of the agent's command. The agent counts as found when its configuration folder exists or a
+	// file of this name is on PATH (MC8, internal/tracking). It is never run (S-R4, D-4), and it is not on the wire.
+	Binary string `json:"-"`
 }
 
 // Result is the `clis.registry` result: every CLI, in the fixed order.
@@ -58,12 +61,14 @@ type Result struct {
 }
 
 // all is the registry in the fixed order. Never handed out: All returns a copy.
+// The binaries were read from each vendor's install page on 2026-11-28: Cursor's current page names the command `agent`,
+// too common a name to say Cursor CLI is here, so only its older name `cursor-agent` counts; Antigravity CLI installs `agy`.
 var all = [...]CLI{
-	{ID: Claude, Name: "Claude Code", Supports: Supports{Skill: true, Agent: true, Hook: true, Rule: true, Logs: true, Limits: true}},
-	{ID: Codex, Name: "Codex", Supports: Supports{Skill: true, Agent: true, Hook: true, Rule: true, Logs: true, Limits: true}},
-	{ID: OpenCode, Name: "OpenCode", Supports: Supports{Skill: true}},
-	{ID: Cursor, Name: "Cursor CLI", Supports: Supports{Skill: true}},
-	{ID: Antigravity, Name: "Antigravity CLI", Supports: Supports{Skill: true}},
+	{ID: Claude, Name: "Claude Code", Binary: "claude", Supports: Supports{Skill: true, Agent: true, Hook: true, Rule: true, Logs: true, Limits: true}},
+	{ID: Codex, Name: "Codex", Binary: "codex", Supports: Supports{Skill: true, Agent: true, Hook: true, Rule: true, Logs: true, Limits: true}},
+	{ID: OpenCode, Name: "OpenCode", Binary: "opencode", Supports: Supports{Skill: true}},
+	{ID: Cursor, Name: "Cursor CLI", Binary: "cursor-agent", Supports: Supports{Skill: true}},
+	{ID: Antigravity, Name: "Antigravity CLI", Binary: "agy", Supports: Supports{Skill: true}},
 }
 
 // All is every CLI in the fixed order, as a new slice the caller may change.

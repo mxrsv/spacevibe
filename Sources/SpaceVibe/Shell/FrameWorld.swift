@@ -3,6 +3,9 @@ import Foundation
 /// The latest engine readings the store holds, as one value: the input of every derivation (plan AR2, AR3).
 struct FrameSnapshot: Equatable, Sendable {
     var registry: [CoreRegistryCLI] = []
+    /// `clis.state`: found, tracked and pinned per agent (MC-R18). Nil until it answers: the pages then show every registry
+    /// agent, as before the core reported the three states.
+    var agents: CoreAgentsState?
     var inventory: CoreInventorySnapshot?
     var loadout: CoreLoadoutRows?
     /// Global, and the Shared and Local file of every known project.
@@ -26,8 +29,6 @@ struct FrameFacts: Equatable, Sendable {
     /// The store fills hook errors in 7 days (from `loadout.rows`) and the Keep list (from `findings.kept`); RB-R8 the
     /// Balance pins.
     var findings = FindingFacts()
-    /// RB-R8 Settings › CLIs › Show: hidden registry ids. A hidden CLI leaves every list; it still locks and still loses files.
-    var hidden: Set<String> = []
     /// RB-R5 Clean's age control: registry id → the log age (30, 90 or 180 days) its row offers. A fact, not page state,
     /// because the age decides what can be cleaned, which the sidebar shows too (AR3: hero = sidebar). Empty is 90 days.
     var cleanLogAges: [String: Int] = [:]
@@ -55,10 +56,15 @@ enum PageFigure: Equatable, Sendable {
 struct FrameWorld: Sendable {
     let snapshot: FrameSnapshot
     let facts: FrameFacts
-    /// The shown CLIs in registry order; at least one stays shown ("Show guard").
+    /// The pinned agents in their pinned order (MC-R18, ND20): what every page shows, counts and compares. A tracked agent that
+    /// is not pinned appears only in the `All agents` menu and on the Agents page (ND20). Empty when none is pinned. Before
+    /// `clis.state` answers, every registry agent in registry order. An agent that is not pinned still locks logs and still
+    /// loses files (`losers`, `fileReaders`, Clean's locks read the whole registry).
     let clis: [CoreRegistryCLI]
     /// Every row any shown CLI has or might have (an unknown cell keeps a row listed).
     let rows: [FrameRow]
+    /// Every row of `loadout.rows`, whoever has it: what a list scoped to a tracked agent that is not pinned draws from.
+    private let everyRow: [FrameRow]
     /// The Never ran / Dead set every surface shares (consistency rule "one Never ran set").
     let candidates: [FrameRow]
     let windows: [WindowPace]
@@ -72,12 +78,10 @@ struct FrameWorld: Sendable {
     init(snapshot: FrameSnapshot, facts: FrameFacts = FrameFacts(), now: Date) {
         self.snapshot = snapshot
         self.facts = facts
-        let shown = snapshot.registry.filter { !facts.hidden.contains($0.id) }
-        clis = shown.isEmpty ? Array(snapshot.registry.prefix(1)) : shown
+        clis = Self.shown(snapshot)
         let ids = clis.map(\.id)
-        rows = (snapshot.loadout.map { FrameRow.rows(from: $0, now: now) } ?? []).filter { row in
-            ids.contains { row.presence($0) == .on || row.presence($0) == .unknown }
-        }
+        everyRow = snapshot.loadout.map { FrameRow.rows(from: $0, now: now) } ?? []
+        rows = Self.rows(everyRow, among: ids)
         candidates = rows.filter(\.isCandidate)
         windows = WindowPace.windows(limits: snapshot.limits, registry: clis, now: now)
         heroWindow = WindowPace.hero(windows)
@@ -85,13 +89,39 @@ struct FrameWorld: Sendable {
             WholeToolRule.allows(in: snapshot.rules[file]!, file: file).map { (rule: $0, file: file) }
         }
         sessions = (snapshot.activity?.sessions ?? []).filter { ids.contains($0.cli.rawValue) }
-        let found = Findings.all(rows: rows, wideAllows: wideAllows, windows: windows, sessions: sessions, shownCLIs: ids, facts: facts.findings,
+        // Balance compares the pinned agents (ND32); a snapshot without `clis.state` keeps the pins its facts were given.
+        var findingFacts = facts.findings
+        if snapshot.agents != nil { findingFacts.pinned = ids }
+        let found = Findings.all(rows: rows, wideAllows: wideAllows, windows: windows, sessions: sessions, shownCLIs: ids, facts: findingFacts,
                                  folders: snapshot.loadout?.folders ?? [])
         findings = found.open
         keptFindings = found.kept
         clean = CleanPlan(candidates: candidates, kept: facts.findings.kept, scan: snapshot.clean,
                           locks: CleanLocks(scan: snapshot.clean, activity: snapshot.activity, registry: snapshot.registry), shownCLIs: ids,
                           logAge: facts.cleanLogAges)
+    }
+
+    /// The pinned registry agents in pinned order; every registry agent before `clis.state` answers.
+    static func shown(_ snapshot: FrameSnapshot) -> [CoreRegistryCLI] {
+        guard let agents = snapshot.agents else { return snapshot.registry }
+        return agents.pinned.compactMap { id in snapshot.registry.first { $0.id == id } }
+    }
+
+    private static func rows(_ rows: [FrameRow], among ids: [String]) -> [FrameRow] {
+        rows.filter { row in ids.contains { row.presence($0) == .on || row.presence($0) == .unknown } }
+    }
+
+    /// The rows of one kind that the pinned agents and `extra` have or might have: a list scoped through the `All agents` menu
+    /// to a tracked agent that is not pinned (MC-R18) adds that agent's own rows.
+    func rows(_ kind: CoreKind, adding extra: CoreRegistryCLI) -> [FrameRow] {
+        Self.rows(everyRow, among: clis.map(\.id) + [extra.id]).filter { $0.kind == kind }
+    }
+
+    /// The tracked agents that are not pinned, in registry order: what the `All agents` menu adds below the pinned ones (MC-R18).
+    var trackedNotPinned: [CoreRegistryCLI] {
+        guard let agents = snapshot.agents else { return [] }
+        let tracked = Set(agents.agents.filter { $0.tracked && !$0.pinned }.map(\.id))
+        return snapshot.registry.filter { tracked.contains($0.id) }
     }
 
     /// Global first, then projects by folder, Shared before Local.
@@ -104,7 +134,7 @@ struct FrameWorld: Sendable {
 
     func rows(_ kind: CoreKind) -> [FrameRow] { rows.filter { $0.kind == kind } }
 
-    /// A page's `All CLIs` pick as the lists apply it: a CLI hidden in Settings › CLIs since it was picked (or one the
+    /// A page's `All CLIs` pick as the lists apply it: an agent not pinned since it was picked (or one the
     /// registry no longer lists) reads as nil, All CLIs, as the menu then shows it (`CLIMenuEntries.scope`).
     func shownScope(_ cli: String?) -> String? {
         guard let cli, clis.contains(where: { $0.id == cli }) else { return nil }
@@ -187,6 +217,8 @@ struct FrameWorld: Sendable {
         let usage: Set<FrameSource> = [.loadout]
         let scanning = snapshot.loadout?.usage == .scanning
         func gate(_ needs: Set<FrameSource>, usageToo: Bool) -> PageFigure? {
+            // Every page counts the pinned agents (MC-R18): until `clis.state` answers, no page has a figure of its own.
+            let needs = needs.union([.agents])
             if !needs.isDisjoint(with: failed) { return .failed }
             if !needs.isDisjoint(with: loading) || (usageToo && scanning) { return .pending }
             return nil
@@ -219,6 +251,11 @@ struct FrameWorld: Sendable {
             // `.clean` is loading or failed once a scan was asked for (`FrameStore.readClean`: at launch, RD45, and after).
             if let early = gate(usage.union([.activity, .clean]), usageToo: true) { return early }
             return clean.cleanableBytes.map(PageFigure.bytes) ?? .notMeasured
+        case .agents:
+            // The tracked agents (the mock's "6 tracked"): what the Agents page manages, counted by the core.
+            if let early = gate([.agents], usageToo: false) { return early }
+            guard let agents = snapshot.agents else { return .notMeasured }
+            return .count(agents.agents.filter(\.tracked).count, tone: nil)
         }
     }
 }

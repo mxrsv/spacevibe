@@ -107,7 +107,7 @@ The light theme. The pages Subagents, Hooks and Rules and the Agents configurati
 - Done: SP-R1 to SP-R18 (frame, tiles, pills, ranked list, both panels, select and remove with one undo); the 60/40 split (ND34); the "Never used" label (ND35); logos in brand colour (ND36); "not known" instead of "Never used" where an uncounted agent reads the skill (ND38). The core reads, copies and removes skills for five agents (the [multi-CLI spec](2026-11-19-multi-cli.md) holds that work and its status), so the page shows five.
 - Remaining, in the order to take them:
   1. The owner's eye on the built page with five agents (SP-A1); nobody has looked at the window since the core learned three more agents.
-  2. Found, tracked and pinned in the core and the Agents screen (multi-CLI spec, MC-R18, MC-R4): until then an agent that is not installed still shows, dimmed on every row.
+  2. Done on 2026-11-28, uncommitted: found, tracked and pinned in the core and the Agents page (multi-CLI spec, MC-R18, MC-R4; its Status holds the checks). The page's strip and numbers now follow the pinned agents in their order, so an agent that is not found no longer shows dimmed on every row. The owner's eye on the Agents page joins item 1.
   3. Subagents, Hooks and Rules on the same parts, with "not supported yet" for the three skills-only agents (mock screens in `mocks/redesign-2026-11-27/`, not commented on by the owner).
   4. Lucide icons (ND24); the header's subtitle and the width of "Select" against the mock; the mock's logos are still drawn in one colour (ND36 says brand colour).
   5. The light theme (out of scope here).

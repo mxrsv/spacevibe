@@ -1,19 +1,20 @@
 import SwiftUI
 
 /// The pages of the redesign's frame in sidebar order: Inbox on its own, then Equipment (Skills, Subagents, Hooks, Rules),
-/// then Upkeep (Clean, Limits, Activity). "Agents" names no group: it means the tools themselves (ND16, ND32 of
+/// then Upkeep (Clean, Limits, Activity), then Setup (Agents: which agents are found, tracked and pinned, MC-R4). "Agents"
+/// names the tools themselves, never a group of pages (ND16, ND32 of
 /// `docs/specs/2026-11-27-reference-system-redesign-decisions.md`, which replace RD-R1's Triage, Agents, Watch). The order
-/// of the cases is the ⌘1 to ⌘8 order (RD39, `FrameRoute.page(forShortcut:)`). Settings is not a page: it opens its own
+/// of the cases is the ⌘1 to ⌘9 order (RD39, `FrameRoute.page(forShortcut:)`). Settings is not a page: it opens its own
 /// window (RD4).
 ///
 /// This is the page part of the one route value (plan AR5, `FrameRoute`). The raw value is the page's
 /// `SPACEVIBE_SHOT_SCREEN` key while the redesign switch is on.
 enum FramePage: String, CaseIterable, Identifiable, Sendable {
-    case inbox, skills, subagents, hooks, rules, clean, limits, activity
+    case inbox, skills, subagents, hooks, rules, clean, limits, activity, agents
 
     /// The sidebar's groups, in order; their pages in order make `allCases`.
     enum SidebarGroup: String, CaseIterable, Identifiable, Sendable {
-        case top, equipment, upkeep
+        case top, equipment, upkeep, setup
 
         var id: String { rawValue }
 
@@ -23,6 +24,7 @@ enum FramePage: String, CaseIterable, Identifiable, Sendable {
             case .top: nil
             case .equipment: "Equipment"
             case .upkeep: "Upkeep"
+            case .setup: "Setup"
             }
         }
 
@@ -44,6 +46,7 @@ enum FramePage: String, CaseIterable, Identifiable, Sendable {
         case .rules: "Rules"
         case .limits: "Limits"
         case .activity: "Activity"
+        case .agents: "Agents"
         }
     }
 
@@ -52,6 +55,7 @@ enum FramePage: String, CaseIterable, Identifiable, Sendable {
         case .inbox: .top
         case .skills, .subagents, .hooks, .rules: .equipment
         case .clean, .limits, .activity: .upkeep
+        case .agents: .setup
         }
     }
 
@@ -66,6 +70,7 @@ enum FramePage: String, CaseIterable, Identifiable, Sendable {
         case .rules: .rules
         case .limits: .limits
         case .activity: .activity
+        case .agents: .terminalWindow
         }
     }
 
@@ -76,7 +81,7 @@ enum FramePage: String, CaseIterable, Identifiable, Sendable {
         case .subagents: ColorRole.toneSubagents
         case .hooks: ColorRole.toneHooks
         case .rules: ColorRole.toneRules
-        case .inbox, .clean, .limits, .activity: nil
+        case .inbox, .clean, .limits, .activity, .agents: nil
         }
     }
 
@@ -95,13 +100,14 @@ enum FramePage: String, CaseIterable, Identifiable, Sendable {
         case .clean: "What CLIs leave behind: unused items, old session logs, caches. Logs of a CLI in use stay until its sessions end."
         case .limits: "How much of each plan Window is left, judged against the time left. A Window counts down near its reset."
         case .activity: "Sessions running now and commands that failed. Stop ends a session and cannot be undone."
+        case .agents: AgentsPageWording.help
         }
     }
 
     /// Whether the page has a trailing inspector (the mock's `hasIns`): Clean and Limits have none.
     var hasInspector: Bool {
         switch self {
-        case .inbox, .skills, .subagents, .hooks, .rules, .activity: true
+        case .inbox, .skills, .subagents, .hooks, .rules, .activity, .agents: true
         case .clean, .limits: false
         }
     }
@@ -109,7 +115,7 @@ enum FramePage: String, CaseIterable, Identifiable, Sendable {
     /// The inspector's width on this page: wide where it holds the CLI tile grid, the panel's own rule on Skills (ND34).
     var inspectorWidth: InspectorWidth {
         switch self {
-        case .skills: .panel
+        case .skills, .agents: .panel
         case .subagents, .inbox: .wide
         case .clean, .hooks, .rules, .limits, .activity: .standard
         }

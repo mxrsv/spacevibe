@@ -30,6 +30,10 @@ final class RulesShotCore: CoreService, @unchecked Sendable {
 
     func initialize() async throws -> CoreInitializeResult { throw refuse("initialize") }
     func clisRegistry() async throws -> CoreRegistryResult { CoreRegistryResult(clis: scenario == .many ? Self.registry10 : HooksShotCore.registry2) }
+    func clisState() async throws -> CoreAgentsState { CoreAgentsState.firstLaunch(try await clisRegistry().clis) }
+    func clisTrack(cli: String, tracked: Bool) async throws -> CoreEntryResult { throw refuse("clis.track") }
+    func clisPin(cli: String, pinned: Bool, replaces: String?) async throws -> CoreEntryResult { throw refuse("clis.pin") }
+    func clisReorder(pinned: [String]) async throws -> CoreEntryResult { throw refuse("clis.reorder") }
 
     /// RD13's 10-CLI preset: every other synthetic CLI has Rules (read only, no reading: Unmeasurable), the rest are Not
     /// supported in the CLI pop-up. Five other CLIs with Rules: three lines beside the hero and `+2 more CLIs`.

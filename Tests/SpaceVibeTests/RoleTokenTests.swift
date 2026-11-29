@@ -163,7 +163,8 @@ struct RoleTokenTests {
         // Skills is the one page with a panel of its own (RS-T6, ND34): 40% of the column right of the sidebar at every
         // width, never under 400 (ND34: the list and the panel keep one ratio, 60/40).
         #expect(FramePage.allCases.filter { $0.inspectorWidth == .wide } == [.inbox, .subagents])
-        #expect(FramePage.allCases.filter { $0.inspectorWidth == .panel } == [.skills])
+        // The Agents page's pinned order uses the same panel (MC-R4, the mock's `agents-config`).
+        #expect(FramePage.allCases.filter { $0.inspectorWidth == .panel } == [.skills, .agents])
         #expect([InspectorWidth.panelShare, InspectorWidth.panelMinimum] == [0.4, 400])
         #expect([700, 1200, 2320].map { InspectorWidth.panel.points(columnWidth: $0) } == [400, 480, 928])
         #expect(SpaceRole.inspectorOverlayBelowWindowWidth == 1100)

@@ -4,6 +4,8 @@ import Observation
 /// One engine reading the store holds. A write names the ones it touched, and only those are read again (AR2).
 enum FrameSource: Hashable, Sendable {
     case registry, inventory, loadout, limits, activity, journal
+    /// `clis.state`: found, tracked and pinned per agent, kept in `snapshot.agents` (MC-R18).
+    case agents
     case rules(FrameScope)
     /// `findings.kept`: the Keep list, kept in `facts.findings.kept`.
     case kept
@@ -18,7 +20,7 @@ enum FrameSourceState: Equatable, Sendable {
     case failed(String)
 }
 
-/// The redesign's one app-wide data store (plan AR2). It holds the latest `clis.registry`, `inventory.read`, `loadout.rows`,
+/// The redesign's one app-wide data store (plan AR2). It holds the latest `clis.registry`, `clis.state`, `inventory.read`, `loadout.rows`,
 /// `rules.snapshot` (global and both files of every known project), `limits.read`, the `activity.subscribe` reports,
 /// `journal.history` and `findings.kept`, and it is the only object of the new frame that talks to `CoreService`. Pages
 /// read `world(now:)`.
@@ -48,8 +50,8 @@ final class FrameStore {
     /// The core's sentence when the last usage scan failed.
     private(set) var scanFailure: String?
     /// The derivations' other inputs (`FrameFacts`). The store fills `findings.kept` from each `findings.kept` and
-    /// `findings.hookErrorsLastWeek` from each `loadout.rows`; the rest are set by their owners or still empty. With
-    /// `cliPreferences`, `world` takes `hidden` and `findings.pinned` from Settings › CLIs instead of from here.
+    /// `findings.hookErrorsLastWeek` from each `loadout.rows`; the rest are set by their owners or still empty. Which agents
+    /// the pages show and Balance compares is `snapshot.agents` (`clis.state`), never a preference of the shell's.
     var facts = FrameFacts()
 
     /// Reads `clean.scan` (RB-R5 sets it). The scan walks every log of every CLI (the RB-E7 build-review), so it is never
@@ -58,8 +60,6 @@ final class FrameStore {
     /// core's `clean.scan`; nil (a test, a shot) reads nothing.
     @ObservationIgnored var cleanScanner: (@MainActor () async throws -> CoreCleanScan)?
 
-    /// Settings › CLIs (Show, Balance pins). Nil: `facts.hidden` and `facts.findings.pinned` stand as set (tests).
-    @ObservationIgnored let cliPreferences: CLIPreferences?
     @ObservationIgnored private let core: any CoreService
     @ObservationIgnored private var generations: [FrameSource: Int] = [:]
     @ObservationIgnored private var lastRefresh: Date?
@@ -73,22 +73,11 @@ final class FrameStore {
     /// The controls with a write running, shared by every `FrameWrites` over this store.
     @ObservationIgnored let writesPending = FrameWritesPending()
 
-    init(core: any CoreService, cliPreferences: CLIPreferences? = nil) {
+    init(core: any CoreService) {
         self.core = core
-        self.cliPreferences = cliPreferences
     }
 
-    func world(now: Date = Date()) -> FrameWorld { FrameWorld(snapshot: snapshot, facts: appliedFacts, now: now) }
-
-    /// `facts` with Settings › CLIs applied: the hidden CLIs and the Balance pins, both over the registry read.
-    var appliedFacts: FrameFacts {
-        guard let cliPreferences else { return facts }
-        var applied = facts
-        applied.hidden = cliPreferences.hidden(in: snapshot.registry)
-        applied.findings.pinned = cliPreferences.pins(in: snapshot.registry,
-                                                      installed: CLIPreferences.installedForBalance(snapshot.loadout?.folders))
-        return applied
-    }
+    func world(now: Date = Date()) -> FrameWorld { FrameWorld(snapshot: snapshot, facts: facts, now: now) }
 
     /// A write service over this store's core and `toasts`: what a window beside the frame (the Journal window) writes
     /// through, so it takes the same path (AR4) without reaching the core itself.
@@ -206,7 +195,7 @@ final class FrameStore {
     }
 
     private func readEverything(refreshProjects: Bool) async {
-        var sources: Set<FrameSource> = [.registry, .inventory, .loadout, .limits, .journal, .kept]
+        var sources: Set<FrameSource> = [.registry, .agents, .inventory, .loadout, .limits, .journal, .kept]
         if subscription == nil { sources.insert(.activity) }
         sources.formUnion(snapshot.rules.keys.filter { $0 != .global }.map(FrameSource.rules))
         await withTaskGroup(of: Void.self) { group in
@@ -219,6 +208,7 @@ final class FrameStore {
     private func hasData(_ source: FrameSource) -> Bool {
         switch source {
         case .registry: !snapshot.registry.isEmpty
+        case .agents: snapshot.agents != nil
         case .inventory: snapshot.inventory != nil
         case .loadout: snapshot.loadout != nil
         case .limits: snapshot.limits != nil
@@ -250,6 +240,10 @@ final class FrameStore {
             case .registry:
                 let value = try await core.clisRegistry().clis
                 if isLatest(source, generation) { snapshot.registry = value }
+            case .agents:
+                // A list the core cannot read is refused, never read as empty: the last one read stays.
+                let value = try await core.clisState()
+                if isLatest(source, generation) { snapshot.agents = value }
             case .inventory:
                 let value = try await core.inventoryRead()
                 if isLatest(source, generation) { snapshot.inventory = value }

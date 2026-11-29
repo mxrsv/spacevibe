@@ -162,17 +162,17 @@ struct FindingsTests {
         #expect(world(D.snapshot(loadout), facts: facts).findings.map(\.id) == ["bal:skill::deploy"])
     }
 
-    @Test("the default Balance pins skip a CLI that owns no Skills or Subagents folder SpaceVibe copies into")
-    @MainActor
-    func defaultPinsSkipNotInstalled() {
-        let registry = D.registry(count: 4)
-        let prefs = CLIPreferences(defaults: nil)
-        #expect(prefs.pins(in: registry) == ["claude", "codex"], "no readers map read yet: the registry order")
-        let folders = [D.folder("/h/.claude/skills", readBy: ["claude"], ownedBy: "claude"),
-                       D.folder("/h/.cli3/agents", readBy: ["cli3"], ownedBy: "cli3", kind: .agent)]
-        let installed = CLIPreferences.installedForBalance(folders)
-        #expect(installed == ["claude", "cli3"])
-        #expect(prefs.pins(in: registry, installed: installed) == ["claude", "cli3"])
-        #expect(CLIPreferences.installedForBalance([]) == nil && CLIPreferences.installedForBalance(nil) == nil)
+    @Test("Balance compares the agents the core reports pinned (ND32), whatever pins the facts were given")
+    func balanceComparesThePinnedAgents() {
+        var loadout = D.loadout([D.item("deploy", cells: ["claude": D.sessions(40), "codex": .missing])])
+        loadout.folders = [D.folder("/h/.claude/skills", readBy: ["claude"], ownedBy: "claude"),
+                           D.folder("/h/.codex/skills", readBy: ["codex"], ownedBy: "codex")]
+        var snapshot = D.snapshot(loadout)
+        snapshot.agents = CoreAgentsState.firstLaunch(snapshot.registry, pinned: ["codex", "claude"])
+        #expect(FrameWorld(snapshot: snapshot, now: D.now).findings.map(\.id) == ["bal:skill::deploy"])
+        snapshot.agents = CoreAgentsState.firstLaunch(snapshot.registry, pinned: ["claude"])
+        var facts = FrameFacts()
+        facts.findings.pinned = ["claude", "codex"]
+        #expect(FrameWorld(snapshot: snapshot, facts: facts, now: D.now).findings.isEmpty, "one pinned agent: nothing to compare")
     }
 }

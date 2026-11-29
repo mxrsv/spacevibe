@@ -32,6 +32,10 @@ final class CoreClient: CoreService, @unchecked Sendable {
     private struct CopyTo: Encodable { let id: String, targets: [String] }
     private struct RemoveFrom: Encodable { let id: String, clis: [String] }
     private struct IDs: Encodable { let ids: [String] }
+    private struct Track: Encodable { let cli: String, tracked: Bool }
+    /// `replaces` nil is left out, as the core wants it on a pin past five only.
+    private struct Pin: Encodable { let cli: String, pinned: Bool, replaces: String? }
+    private struct Reorder: Encodable { let pinned: [String] }
     private struct CleanMove: Encodable { let logs: [CoreCleanLogPick], caches: [String] }
 
     /// The members of every `rules.*` call; a member a call does not take stays nil and is left out (params are strict).
@@ -59,6 +63,17 @@ final class CoreClient: CoreService, @unchecked Sendable {
     func initialize() async throws -> CoreInitializeResult { try await connection.handshake() }
 
     func clisRegistry() async throws -> CoreRegistryResult { try await connection.call("clis.registry") }
+    func clisState() async throws -> CoreAgentsState { try await connection.call("clis.state") }
+
+    func clisTrack(cli: String, tracked: Bool) async throws -> CoreEntryResult {
+        try await connection.call("clis.track", Track(cli: cli, tracked: tracked))
+    }
+
+    func clisPin(cli: String, pinned: Bool, replaces: String?) async throws -> CoreEntryResult {
+        try await connection.call("clis.pin", Pin(cli: cli, pinned: pinned, replaces: replaces))
+    }
+
+    func clisReorder(pinned: [String]) async throws -> CoreEntryResult { try await connection.call("clis.reorder", Reorder(pinned: pinned)) }
 
     // MARK: Inventory, usage, loadout
 

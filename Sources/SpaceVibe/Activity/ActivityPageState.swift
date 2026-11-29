@@ -46,8 +46,12 @@ final class ActivityPageState {
         let store = model.store
         let world = store.world(now: now)
         let report = store.snapshot.activity
+        // A tracked agent that is not pinned, picked in the menu, brings its own sessions (MC-R18); All shows the pinned ones.
+        let extra = world.trackedNotPinned.first { $0.id == scope }
+        let extraSessions = extra.map { cli in (report?.sessions ?? []).filter { $0.cli.rawValue == cli.id } } ?? []
         return ActivityPageInput(
-            clis: world.clis, sessions: world.sessions, failures: report?.failures ?? [], hasReport: report != nil,
+            clis: world.clis, unpinned: world.trackedNotPinned, sessions: world.sessions + extraSessions,
+            failures: report?.failures ?? [], hasReport: report != nil,
             source: store.states[.activity],
             figure: world.figure(for: .activity, loading: store.loading, failed: store.failedEmpty),
             tab: tab, scope: scope, dismissed: dismissed, ticked: ticked, selection: model.router.route.selection,

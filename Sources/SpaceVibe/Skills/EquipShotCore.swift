@@ -31,14 +31,25 @@ final class EquipShotCore: CoreService, @unchecked Sendable {
     private var removed: Set<String> = []
     private var added: [String: [String]] = [:]
 
-    init(_ scenario: Scenario, kind: CoreKind, now: Date = Date()) {
+    /// The Agents page's shots (`AgentsFrameShots`): another registry and another `clis.state` answer, or a refusal of it. Nil
+    /// keeps the scenario's registry and the core's first-launch answer (every agent found, the first five pinned).
+    let agentsRegistry: [CoreRegistryCLI]?
+    let agents: CoreAgentsState?
+    let agentsFailure: String?
+
+    init(_ scenario: Scenario, kind: CoreKind, now: Date = Date(), agentsRegistry: [CoreRegistryCLI]? = nil,
+         agents: CoreAgentsState? = nil, agentsFailure: String? = nil) {
         self.scenario = scenario
         self.kind = kind
         self.now = now
+        self.agentsRegistry = agentsRegistry
+        self.agents = agents
+        self.agentsFailure = agentsFailure
     }
 
     var registry: [CoreRegistryCLI] {
-        switch scenario {
+        if let agentsRegistry { return agentsRegistry }
+        return switch scenario {
         case .six: EquipShotData.registry(count: 6)
         case .ten, .worst: EquipShotData.registry(count: 10)
         default: EquipShotData.registry(count: 2)
@@ -59,6 +70,13 @@ final class EquipShotCore: CoreService, @unchecked Sendable {
 
     func initialize() async throws -> CoreInitializeResult { throw refuse("initialize") }
     func clisRegistry() async throws -> CoreRegistryResult { CoreRegistryResult(clis: registry) }
+    func clisState() async throws -> CoreAgentsState {
+        if let agentsFailure { throw CoreError(agentsFailure, status: 409) }
+        return agents ?? CoreAgentsState.firstLaunch(registry)
+    }
+    func clisTrack(cli: String, tracked: Bool) async throws -> CoreEntryResult { throw refuse("clis.track") }
+    func clisPin(cli: String, pinned: Bool, replaces: String?) async throws -> CoreEntryResult { throw refuse("clis.pin") }
+    func clisReorder(pinned: [String]) async throws -> CoreEntryResult { throw refuse("clis.reorder") }
 
     func inventoryRead() async throws -> CoreInventorySnapshot {
         CoreInventorySnapshot(items: [], hooks: [], problems: [], events: [:], roots: ["claude": "~/.claude", "codex": "~/.codex"])

@@ -9,10 +9,6 @@ enum SettingsWindowState: String, CaseIterable, Sendable {
     case empty
     /// The limits could not be read: the Limits pane, Unmeasurable.
     case error
-    /// Ten CLIs: the CLIs pane.
-    case worst
-    /// The CLIs pane with three pins, the fourth refused in place.
-    case dialog
     /// A setting macOS refused (Open at login): the error toast over General.
     case refused
 
@@ -20,27 +16,23 @@ enum SettingsWindowState: String, CaseIterable, Sendable {
     var openingPane: SettingsPane? {
         switch self {
         case .empty, .error: .limits
-        case .worst, .dialog: .clis
         case .normal, .refused: nil
         }
     }
 }
 
-/// What the panes read from the frame's store (AR2), as one value: the registry (CLIs pane), the status-line snapshot and
-/// whether `limits.read` answered (Limits pane), and `journal.history` (the Journal window). A screenshot passes its own.
+/// What the panes read from the frame's store (AR2), as one value: the status-line snapshot and whether `limits.read` answered
+/// (Limits pane), and `journal.history` (the Journal window). A screenshot passes its own. Agents are managed on the Agents
+/// page, not here (ND32).
 struct SettingsFacts: Equatable, Sendable {
-    var registry: [CoreRegistryCLI] = []
     var statuslineAt: Date?
     /// Nil before the store has asked.
     var limits: FrameSourceState?
     var journal: CoreJournalHistory?
     var journalState: FrameSourceState?
-    /// The CLIs the default Balance pins may take (`CLIPreferences.installedForBalance`); nil before `loadout.rows`.
-    var installedForBalance: Set<String>?
 
-    init(registry: [CoreRegistryCLI] = [], statuslineAt: Date? = nil, limits: FrameSourceState? = nil,
-         journal: CoreJournalHistory? = nil, journalState: FrameSourceState? = nil) {
-        self.registry = registry
+    init(statuslineAt: Date? = nil, limits: FrameSourceState? = nil, journal: CoreJournalHistory? = nil,
+         journalState: FrameSourceState? = nil) {
         self.statuslineAt = statuslineAt
         self.limits = limits
         self.journal = journal
@@ -50,80 +42,10 @@ struct SettingsFacts: Equatable, Sendable {
     @MainActor
     init(store: FrameStore?) {
         guard let store else { return }
-        registry = store.snapshot.registry
         statuslineAt = FrameWorld.statuslineAt(store.snapshot)
         limits = store.states[.limits]
         journal = store.snapshot.journal
         journalState = store.states[.journal]
-        installedForBalance = CLIPreferences.installedForBalance(store.snapshot.loadout?.folders)
-    }
-}
-
-// MARK: CLIs
-
-/// One line of Settings › CLIs: the logo, the name, what SpaceVibe can show for it, and its Show and Balance switches
-/// (the mock's `cliRows`).
-struct SettingsCLIRow: Identifiable, Equatable, Sendable {
-    let cli: CLIIdentity
-    /// "Skills · Subagents · Hooks · Rules · Logs · Limits", or "Nothing SpaceVibe can show".
-    let supports: String
-    let isShown: Bool
-    /// False for the last shown CLI ("Show guard").
-    let canChangeShow: Bool
-    let isPinned: Bool
-    /// False for a CLI without Skills or Subagents, and for an unpinned one while three are pinned.
-    let canChangePin: Bool
-
-    var id: String { cli.id }
-
-    @MainActor
-    static func rows(registry: [CoreRegistryCLI], preferences: CLIPreferences, installed: Set<String>? = nil) -> [SettingsCLIRow] {
-        let hidden = preferences.hidden(in: registry)
-        let shownCount = registry.filter { !hidden.contains($0.id) }.count
-        let pins = preferences.pins(in: registry, installed: installed)
-        return registry.map { cli in
-            let isShown = !hidden.contains(cli.id)
-            let canBalance = CLIPreferences.canBalance(cli)
-            let isPinned = canBalance && pins.contains(cli.id)
-            return SettingsCLIRow(
-                cli: CLIIdentity(id: cli.id, name: cli.name), supports: supportText(cli.supports),
-                isShown: isShown, canChangeShow: !(isShown && shownCount <= 1),
-                isPinned: isPinned, canChangePin: canBalance && (isPinned || pins.count < CLIPreferences.maxPins))
-        }
-    }
-
-    static func supportText(_ supports: CoreRegistrySupports) -> String {
-        let parts: [(Bool, String)] = [(supports.skill, "Skills"), (supports.agent, "Subagents"), (supports.hook, "Hooks"),
-                                       (supports.rule, "Rules"), (supports.logs, "Logs"), (supports.limits, "Limits")]
-        let on = parts.filter(\.0).map(\.1)
-        return on.isEmpty ? "Nothing SpaceVibe can show" : on.joined(separator: " · ")
-    }
-
-    /// The pane's footnote; a sentence more once three are pinned.
-    static func footnote(pinCount: Int) -> String {
-        let base = "Show hides a CLI from every list (one stays shown); removing a shared file still names it. Balance compares "
-            + "the pinned CLIs: two to three, and only CLIs that hold Skills or Subagents."
-        return pinCount >= CLIPreferences.maxPins ? base + " Three are pinned; unpin one to pin another." : base
-    }
-
-    /// The sentence for a refused switch, shown in the error toast.
-    static func refusal(_ refusal: CLIPreferences.Refusal, name: String) -> String {
-        switch refusal {
-        case .lastShown: "\(name) is the only CLI shown; one stays shown. Nothing changed."
-        case .cannotBalance: "\(name) holds no Skills or Subagents, so Balance cannot compare it. Nothing changed."
-        case .pinsFull: "Three CLIs are pinned; unpin one to pin \(name). Nothing changed."
-        case .noPartner: "\(name) is the only CLI that holds Skills or Subagents, so Balance has nothing to compare. Nothing changed."
-        }
-    }
-
-    /// The sentence when a Balance switch moved a second one (RD55): nil when it moved only itself or was refused.
-    static func pinNote(_ change: CLIPreferences.PinChange, registry: [CoreRegistryCLI]) -> String? {
-        let name = { (id: String) in registry.first { $0.id == id }?.name ?? id }
-        switch change {
-        case .alsoUnpinned: return "Balance needs two CLIs, so it is off."
-        case .alsoPinned(let partner): return "Pinned \(name(partner)) too: Balance compares two CLIs."
-        case .changed, .refused: return nil
-        }
     }
 }
 

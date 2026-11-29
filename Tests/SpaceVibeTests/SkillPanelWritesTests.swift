@@ -134,7 +134,7 @@ struct SkillPanelWritesTests {
         #expect(!row(state, "pdf-extract").isReadyToDecide, "kept: no longer ready to decide")
         #expect(after.counts.readyToDecide == before.counts.readyToDecide - 1 && after.counts.neverRan == before.counts.neverRan)
         // The panel then offers a kept never-ran skill no Keep and no left Remove.
-        let model = SkillPanelModel.make(row(state, "pdf-extract"), kept: state.store?.appliedFacts.findings.kept ?? [], now: Date())
+        let model = SkillPanelModel.make(row(state, "pdf-extract"), kept: state.store?.facts.findings.kept ?? [], now: Date())
         #expect(model.leading.isEmpty && model.trailing.contains(.remove) && model.subline.hasSuffix("kept"))
     }
 

@@ -35,6 +35,39 @@ struct CoreRegistryResult: Codable, Equatable, Sendable {
     var clis: [CoreRegistryCLI]
 }
 
+/// One agent of `clis.state` (MC-R18, ND20): found on this Mac (its folder, or its command on PATH), tracked (found and not
+/// turned off) and pinned (tracked and in the pinned order). `skills` is its own global skills folder, where a copy for it
+/// goes; it may not exist.
+struct CoreAgentState: Codable, Equatable, Hashable, Sendable, Identifiable {
+    var id: String
+    var found: Bool
+    var tracked: Bool
+    var pinned: Bool
+    var skills: String
+}
+
+/// The `clis.state` result: every registry agent in registry order, and the pinned ids in the order every page uses.
+struct CoreAgentsState: Codable, Equatable, Sendable {
+    /// How many agents can be pinned (ND20); the core sends it as `maxPinned`.
+    static let maxPinned = 5
+
+    var agents: [CoreAgentState]
+    var pinned: [String]
+    var maxPinned: Int
+
+    /// The core's first-launch answer for `registry` with every agent found (shots, tests): all tracked, the first five in
+    /// registry order pinned, unless `pinned` names others. `found` nil is every agent; skills folders are `~/.<id>/skills`.
+    static func firstLaunch(_ registry: [CoreRegistryCLI], found: Set<String>? = nil, pinned: [String]? = nil) -> CoreAgentsState {
+        let isFound = { (id: String) in found?.contains(id) ?? true }
+        let order = pinned ?? Array(registry.map(\.id).filter(isFound).prefix(maxPinned))
+        let agents = registry.map { cli in
+            CoreAgentState(id: cli.id, found: isFound(cli.id), tracked: isFound(cli.id), pinned: order.contains(cli.id),
+                           skills: "~/.\(cli.id)/skills")
+        }
+        return CoreAgentsState(agents: agents, pinned: order, maxPinned: maxPinned)
+    }
+}
+
 /// One day of a counted hook cell's `last7Days` (RB-E5): the day (YYYY-MM-DD, UTC like every usage day) and the runs and
 /// errors logged on it.
 struct CoreHookDay: Codable, Equatable, Sendable {

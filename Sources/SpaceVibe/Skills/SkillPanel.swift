@@ -21,7 +21,7 @@ struct SkillPanel: View {
             SkillsReviewPanel(state: state, page: page, ranked: ranked)
         } else if let row = ranked.rows.first(where: { $0.id == selection }) {
             SkillPanelBody(row: row,
-                           model: SkillPanelModel.make(row, kept: state.store?.appliedFacts.findings.kept ?? [], now: Date(),
+                           model: SkillPanelModel.make(row, kept: state.store?.facts.findings.kept ?? [], now: Date(),
                                                        windowDays: ranked.windowDays),
                            state: state, page: page)
         } else {

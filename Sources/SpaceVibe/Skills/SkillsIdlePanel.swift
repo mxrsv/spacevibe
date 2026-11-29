@@ -14,7 +14,7 @@ struct SkillsIdlePanel: View {
     let ranked: SkillsRankedModel
 
     var body: some View {
-        let model = SkillsIdleModel.make(ranked, kept: state.store?.appliedFacts.findings.kept ?? [], now: Date())
+        let model = SkillsIdleModel.make(ranked, kept: state.store?.facts.findings.kept ?? [], now: Date())
         SpaceVibeScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 PanelSectionHead(title: SkillsIdleModel.neverRanTitle, trailing: model.neverRanCount)

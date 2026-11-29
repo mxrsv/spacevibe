@@ -101,6 +101,7 @@ struct FrameSidebarValue: Equatable, Sendable {
         case .pending: self.init(text: page == .clean ? "Measuring" : "\u{2026}")
         case .failed, .unmeasurable: self.init(text: "Unmeasurable")
         case .notMeasured: self.init()
+        case .count(let n, _) where page == .agents: self.init(text: "\(NumberWording.count(n)) tracked")
         case .count(let n, let tone): self.init(text: NumberWording.count(n), mark: mark(tone), criticalCount: criticalCount)
         case .percentLeft(_, _, isOver: true): self.init(text: Self.overLimit)
         case .percentLeft(let left, _, _): self.init(text: "\(WindowPace.percentText(left)) left")

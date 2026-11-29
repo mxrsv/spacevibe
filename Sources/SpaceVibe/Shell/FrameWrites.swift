@@ -352,6 +352,35 @@ extension FrameWrite {
         FrameWrite(control: "unkeep:\(findingID)", label: label, touches: [.kept]) { .entry(try await $0.findingsUnkeep(id: findingID).entry) }
     }
 
+    // MARK: Agents (MC-R18)
+
+    /// The control every agent write holds: one write of SpaceVibe's list of agents at a time, so a second press waits.
+    static let agentsControl = "agents"
+
+    /// Tracking on or off (`clis.track`); off unpins a pinned agent in the same write. Every page reads the pinned agents, so the
+    /// whole store follows the re-read of `clis.state`.
+    static func track(_ cli: CoreRegistryCLI, tracked: Bool, wasPinned: Bool) -> FrameWrite {
+        FrameWrite(control: agentsControl,
+                   label: tracked ? AgentsPageWording.tracked(cli.name) : AgentsPageWording.untracked(cli.name, wasPinned: wasPinned),
+                   touches: [.agents, .journal]) { .entry(try await $0.clisTrack(cli: cli.id, tracked: tracked).entry) }
+    }
+
+    /// A pin (last in the order, or in the place of `replacing`) or an unpin (`clis.pin`).
+    static func pin(_ cli: CoreRegistryCLI, pinned: Bool, replacing: CoreRegistryCLI? = nil) -> FrameWrite {
+        FrameWrite(control: agentsControl,
+                   label: pinned ? AgentsPageWording.pinned(cli.name, replacing: replacing?.name) : AgentsPageWording.unpinned(cli.name),
+                   touches: [.agents, .journal]) {
+            .entry(try await $0.clisPin(cli: cli.id, pinned: pinned, replaces: replacing?.id).entry)
+        }
+    }
+
+    /// The pinned agents in a new order (`clis.reorder`).
+    static func reorder(_ ids: [String]) -> FrameWrite {
+        FrameWrite(control: agentsControl, label: AgentsPageWording.reordered, touches: [.agents, .journal]) {
+            .entry(try await $0.clisReorder(pinned: ids).entry)
+        }
+    }
+
     // MARK: Wording
 
     /// Registry names in a sentence ("Claude Code and Codex"); an id the registry does not list shows as itself.

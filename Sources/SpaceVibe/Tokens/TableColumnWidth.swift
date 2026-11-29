@@ -35,6 +35,12 @@ enum TableColumnWidth {
     static let rankedCount: CGFloat = 44
     /// Last ran on Skills and Subagents: a day (`today`, `12 days ago`; `76px`).
     static let lastRan: CGFloat = 76
+    /// The Agents table (MC-R4; the mock's `agents-config`, `188px 92px 48px 92px`): an agent's own skills folder in mono, On
+    /// this Mac (a dot and Found or Not found), the Track switch, and the Pinned badge or the Pin button.
+    static let agentFolder: CGFloat = 188
+    static let agentPresence: CGFloat = 92
+    static let agentTrack: CGFloat = 48
+    static let agentPin: CGFloat = 92
     /// A table's header line: the hit cell's 28 (the mock's final `.th{height:var(--h-hit)}`, which overrides its 30).
     static let headerHeight = SizeRole.hitCell
     /// The list width from which a table shows its wide columns (the mock's `ctx.wide`, `mw >= 940`): below it Hooks folds

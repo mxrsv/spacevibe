@@ -36,6 +36,8 @@ final class EquipFakeCore: UnservedCore, @unchecked Sendable {
     }
 
     override func clisRegistry() async throws -> CoreRegistryResult { CoreRegistryResult(clis: registry) }
+    /// The core's first-launch answer: every agent of the fake's registry found, tracked and pinned.
+    override func clisState() async throws -> CoreAgentsState { CoreAgentsState.firstLaunch(registry) }
     override func loadoutRows() async throws -> CoreLoadoutRows { rows }
     override func usageScan(progress: (@Sendable (CoreUsageProgress) -> Void)?) async throws -> CoreUsageResult {
         let cli = CoreCLITotals(skill: [:], agent: [:], hook: [:])

@@ -48,7 +48,7 @@ struct FramePageSwitchTests {
                     case (true, false): #expect(layout.presentation == .hidden, "below 1100 the inspector starts closed, \(page)")
                     case (true, true):
                         #expect(layout.presentation == .docked, "\(page)")
-                        if page == .skills {
+                        if page.inspectorWidth == .panel {
                             #expect(layout.inspectorWidth == InspectorWidth.panel.points(columnWidth: width - layout.sidebarWidth), "\(page)")
                         } else {
                             #expect(layout.inspectorWidth == ([.subagents, .inbox].contains(page) ? 336 : 308), "\(page)")

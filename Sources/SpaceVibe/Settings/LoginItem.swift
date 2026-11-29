@@ -84,8 +84,13 @@ final class StandInLoginItem: LoginItemService {
 @MainActor
 @Observable
 final class LoginItem {
-    static let shared = LoginItem(service: CLIPreferences.isTestLaunch()
+    static let shared = LoginItem(service: isTestLaunch()
         ? StandInLoginItem(status: .unavailable(LoginItemWording.testLaunch)) : MainAppLoginItem())
+
+    /// `SPACEVIBE_TEST=1` in a development build: the switch stays off the machine's login items.
+    nonisolated static func isTestLaunch(environment: [String: String] = ProcessInfo.processInfo.environment) -> Bool {
+        CoreEnvironment.overridesAllowed() && environment[CoreEnvironment.testFlag] == "1"
+    }
 
     private(set) var status: LoginItemStatus
     @ObservationIgnored private let service: any LoginItemService

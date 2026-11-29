@@ -20,6 +20,8 @@ const (
 	envCodexHome       = "CODEX_HOME"
 	// envProcFixture is the same name as proc.EnvProcFixture; config cannot import proc (proc imports config).
 	envProcFixture = identity.EnvPrefix + "PROC_FIXTURE"
+	// envPath is the command search path, read only to see whether an agent's binary is there (MC8).
+	envPath = "PATH"
 )
 
 // Config is the typed, validated environment.
@@ -38,6 +40,9 @@ type Config struct {
 	// ProcFixture is SPACEVIBE_PROC_FIXTURE, a process-list fixture file for dev runs (empty counts as unset).
 	// internal/proc takes it as an argument and never reads the environment.
 	ProcFixture string
+	// Path is PATH, as given. Only whether an agent's binary exists in one of its folders is checked
+	// (internal/tracking); nothing is run from it (S-R4).
+	Path string
 }
 
 // Load reads the environment through os.Getenv.
@@ -71,5 +76,6 @@ func LoadFrom(getenv func(string) string) (Config, error) {
 		*folder.into = v
 	}
 	c.ProcFixture = getenv(envProcFixture)
+	c.Path = getenv(envPath)
 	return c, nil
 }

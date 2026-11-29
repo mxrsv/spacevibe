@@ -1,0 +1,28 @@
+{"dir":"send","json":{"id":0,"jsonrpc":"2.0","method":"initialize","params":{"client":{"name":"contract","version":"0"},"protocolVersion":1}}}
+{"dir":"recv","json":{"id":0,"jsonrpc":"2.0","result":{"core":{"name":"spacevibe","version":"dev"},"identity":{"dataDir":".spacevibe","envPrefix":"SPACEVIBE_"},"methods":["activity.read","activity.stop","activity.subscribe","activity.unsubscribe","clean.move","clean.scan","clis.pin","clis.registry","clis.reorder","clis.state","clis.track","findings.keep","findings.kept","findings.unkeep","initialize","inventory.read","journal.history","journal.undo","limits.read","loadout.copyTo","loadout.copyToOther","loadout.removeDeadHooks","loadout.removeFrom","loadout.removeItem","loadout.removeMany","loadout.rows","rules.add","rules.changeVerdict","rules.changeVerdicts","rules.check","rules.preview","rules.remove","rules.removeMany","rules.setCapability","rules.snapshot","usage.scan"],"protocolVersion":1}}}
+{"dir":"send","json":{"id":1,"jsonrpc":"2.0","method":"clis.state","params":{}}}
+{"dir":"recv","json":{"id":1,"jsonrpc":"2.0","result":{"agents":[{"found":true,"id":"claude","pinned":true,"skills":"$HOME/.claude/skills","tracked":true},{"found":true,"id":"codex","pinned":true,"skills":"$HOME/.codex/skills","tracked":true},{"found":true,"id":"opencode","pinned":true,"skills":"$HOME/.config/opencode/skills","tracked":true},{"found":false,"id":"cursor","pinned":false,"skills":"$HOME/.cursor/skills","tracked":false},{"found":false,"id":"antigravity","pinned":false,"skills":"$HOME/.gemini/antigravity-cli/skills","tracked":false}],"maxPinned":5,"pinned":["claude","codex","opencode"]}}}
+{"dir":"send","json":{"id":2,"jsonrpc":"2.0","method":"clis.track","params":{"cli":"cursor","tracked":true}}}
+{"dir":"recv","json":{"error":{"code":-32000,"data":{"message":"Cursor CLI is not found on this Mac, so it cannot be tracked.","status":409},"message":"Cursor CLI is not found on this Mac, so it cannot be tracked."},"id":2,"jsonrpc":"2.0"}}
+{"dir":"send","json":{"id":3,"jsonrpc":"2.0","method":"clis.pin","params":{"cli":"antigravity","pinned":true}}}
+{"dir":"recv","json":{"error":{"code":-32000,"data":{"message":"Antigravity CLI is not tracked, so it cannot be pinned.","status":409},"message":"Antigravity CLI is not tracked, so it cannot be pinned."},"id":3,"jsonrpc":"2.0"}}
+{"dir":"send","json":{"id":4,"jsonrpc":"2.0","method":"clis.track","params":{"cli":"gemini","tracked":false}}}
+{"dir":"recv","json":{"error":{"code":-32000,"data":{"message":"SpaceVibe does not know that agent.","status":400},"message":"SpaceVibe does not know that agent."},"id":4,"jsonrpc":"2.0"}}
+{"dir":"send","json":{"id":5,"jsonrpc":"2.0","method":"clis.reorder","params":{"pinned":["claude","codex"]}}}
+{"dir":"recv","json":{"error":{"code":-32000,"data":{"message":"The new order must name each pinned agent once, so nothing was reordered.","status":409},"message":"The new order must name each pinned agent once, so nothing was reordered."},"id":5,"jsonrpc":"2.0"}}
+{"dir":"send","json":{"id":6,"jsonrpc":"2.0","method":"clis.pin","params":{"at":1,"cli":"codex","pinned":false}}}
+{"dir":"recv","json":{"error":{"code":-32602,"message":"Invalid params: \"at\" is not a known member."},"id":6,"jsonrpc":"2.0"}}
+{"dir":"send","json":{"id":7,"jsonrpc":"2.0","method":"journal.history","params":{}}}
+{"dir":"recv","json":{"id":7,"jsonrpc":"2.0","result":{"entries":[]}}}
+{"dir":"send","json":{"id":8,"jsonrpc":"2.0","method":"clis.reorder","params":{"pinned":["opencode","claude","codex"]}}}
+{"dir":"recv","json":{"id":8,"jsonrpc":"2.0","result":{"entry":{"at":"$TIME","count":1,"id":"$ENTRY_ID","label":"Reordered the pinned agents","undone":false}}}}
+{"dir":"send","json":{"id":9,"jsonrpc":"2.0","method":"clis.track","params":{"cli":"claude","tracked":false}}}
+{"dir":"recv","json":{"id":9,"jsonrpc":"2.0","result":{"entry":{"at":"$TIME","count":1,"id":"$ENTRY_ID_2","label":"Stopped tracking Claude Code","undone":false}}}}
+{"dir":"send","json":{"id":10,"jsonrpc":"2.0","method":"clis.state","params":{}}}
+{"dir":"recv","json":{"id":10,"jsonrpc":"2.0","result":{"agents":[{"found":true,"id":"claude","pinned":false,"skills":"$HOME/.claude/skills","tracked":false},{"found":true,"id":"codex","pinned":true,"skills":"$HOME/.codex/skills","tracked":true},{"found":true,"id":"opencode","pinned":true,"skills":"$HOME/.config/opencode/skills","tracked":true},{"found":false,"id":"cursor","pinned":false,"skills":"$HOME/.cursor/skills","tracked":false},{"found":false,"id":"antigravity","pinned":false,"skills":"$HOME/.gemini/antigravity-cli/skills","tracked":false}],"maxPinned":5,"pinned":["opencode","codex"]}}}
+{"dir":"send","json":{"id":11,"jsonrpc":"2.0","method":"journal.undo","params":{"id":"$ENTRY_ID_2"}}}
+{"dir":"recv","json":{"id":11,"jsonrpc":"2.0","result":{"label":"Stopped tracking Claude Code"}}}
+{"dir":"send","json":{"id":12,"jsonrpc":"2.0","method":"clis.state","params":{}}}
+{"dir":"recv","json":{"id":12,"jsonrpc":"2.0","result":{"agents":[{"found":true,"id":"claude","pinned":true,"skills":"$HOME/.claude/skills","tracked":true},{"found":true,"id":"codex","pinned":true,"skills":"$HOME/.codex/skills","tracked":true},{"found":true,"id":"opencode","pinned":true,"skills":"$HOME/.config/opencode/skills","tracked":true},{"found":false,"id":"cursor","pinned":false,"skills":"$HOME/.cursor/skills","tracked":false},{"found":false,"id":"antigravity","pinned":false,"skills":"$HOME/.gemini/antigravity-cli/skills","tracked":false}],"maxPinned":5,"pinned":["opencode","claude","codex"]}}}
+{"dir":"send","json":{"id":13,"jsonrpc":"2.0","method":"journal.undo","params":{"id":"$ENTRY_ID"}}}
+{"dir":"recv","json":{"id":13,"jsonrpc":"2.0","result":{"label":"Reordered the pinned agents"}}}

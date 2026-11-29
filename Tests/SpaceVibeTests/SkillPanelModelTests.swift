@@ -307,7 +307,7 @@ struct SkillPanelModelTests {
     @Test("the other pages keep their widths at 1440, and the narrow-window overlay still uses the panel's narrowest width")
     @MainActor
     func otherPagesAndOverlay() {
-        for page in FramePage.allCases where page.hasInspector && page != .skills {
+        for page in FramePage.allCases where page.hasInspector && page.inspectorWidth != .panel {
             let chrome = FrameChrome(page: page)
             chrome.setWindowWidth(1440)
             chrome.pageHasInspector = true

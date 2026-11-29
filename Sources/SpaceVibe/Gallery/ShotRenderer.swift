@@ -32,6 +32,12 @@ enum ShotRenderer {
                     try writeFrameGalleries(into: directory)
                     exit(0)
                 }
+                // Agents draws each of its page states from in-memory data (MC-R4, `AgentsFrameShots`).
+                if screen == FramePage.agents.rawValue {
+                    try requireSyntheticHome(environment)
+                    try AgentsFrameShots.run(into: directory)
+                    exit(0)
+                }
                 // Hooks draws each of its page states from in-memory data (RB-R3, `HooksFrameShots`).
                 if screen == FramePage.hooks.rawValue {
                     try requireSyntheticHome(environment)

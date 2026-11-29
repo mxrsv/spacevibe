@@ -71,11 +71,12 @@ extension FrameWrite {
         }
     }
 
-    /// Every source an undone entry may have changed: the item lists, the Keep list, every rules file the store reads, and
-    /// Clean's scan once Clean has read one (an undone Clean move brings logs and caches back; never a first scan here).
+    /// Every source an undone entry may have changed: the item lists, the Keep list, the tracked and pinned agents, every rules
+    /// file the store reads, and Clean's scan once Clean has read one (an undone Clean move brings logs and caches back; never a
+    /// first scan here).
     @MainActor
     static func journalSources(_ store: FrameStore) -> Set<FrameSource> {
-        var sources = Set([.inventory, .loadout, .kept, .rules(.global)]).union(store.snapshot.rules.keys.map(FrameSource.rules))
+        var sources = Set([.inventory, .loadout, .kept, .agents, .rules(.global)]).union(store.snapshot.rules.keys.map(FrameSource.rules))
         if store.snapshot.clean != nil { sources.insert(.clean) }
         return sources
     }

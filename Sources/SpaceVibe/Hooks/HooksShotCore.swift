@@ -36,6 +36,10 @@ final class HooksShotCore: CoreService, @unchecked Sendable {
     func initialize() async throws -> CoreInitializeResult { throw refuse("initialize") }
 
     func clisRegistry() async throws -> CoreRegistryResult { CoreRegistryResult(clis: scenario == .many ? Self.registry10 : Self.registry2) }
+    func clisState() async throws -> CoreAgentsState { CoreAgentsState.firstLaunch(try await clisRegistry().clis) }
+    func clisTrack(cli: String, tracked: Bool) async throws -> CoreEntryResult { throw refuse("clis.track") }
+    func clisPin(cli: String, pinned: Bool, replaces: String?) async throws -> CoreEntryResult { throw refuse("clis.pin") }
+    func clisReorder(pinned: [String]) async throws -> CoreEntryResult { throw refuse("clis.reorder") }
 
     func inventoryRead() async throws -> CoreInventorySnapshot {
         CoreInventorySnapshot(items: [], hooks: [], problems: [], events: Self.events, roots: Self.roots)

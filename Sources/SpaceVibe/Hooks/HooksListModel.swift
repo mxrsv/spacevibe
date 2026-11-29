@@ -207,9 +207,12 @@ struct HooksListModel: Sendable {
     init(world: FrameWorld, loading: Set<FrameSource>, failed: Set<FrameSource>, failure: String?, view: HooksViewState,
          query: FrameSearchQuery = FrameSearchQuery(""), now: Date) {
         self.query = query
-        let registry = world.clis.map(\.id)
+        // A tracked agent that is not pinned, picked in the agent menu, joins the list with its own Hooks (MC-R18).
+        let extra = world.trackedNotPinned.first { $0.id == view.cli }
+        let listed = world.clis + (extra.map { [$0] } ?? [])
+        let registry = listed.map(\.id)
         let order = HooksLifecycle.firingOrder(world.snapshot.loadout?.events ?? [:], registry: registry)
-        let rows = world.rows(.hook)
+        let rows = extra.map { world.rows(.hook, adding: $0) } ?? world.rows(.hook)
         let busiest = max(1, rows.map(\.total).max() ?? 0)
         let suggestedIDs = world.suggested
         // The same 7-day count Inbox's failing Hook reads (RD26).
@@ -246,7 +249,7 @@ struct HooksListModel: Sendable {
         self.phase = phase
 
         let shown = phase == .scanning ? [] : all.filter { row in
-            (view.event.map { row.stage == $0 } ?? true) && (world.shownScope(view.cli).map { row.cli == $0 } ?? true)
+            (view.event.map { row.stage == $0 } ?? true) && ((extra?.id ?? world.shownScope(view.cli)).map { row.cli == $0 } ?? true)
                 && query.matches(row.row.searchFields + [row.label])
         }
         let stageNames = shown.reduce(into: [String]()) { names, row in if !names.contains(row.stage) { names.append(row.stage) } }
@@ -263,14 +266,14 @@ struct HooksListModel: Sendable {
             return LifecycleNode(event: event, count: here.count, mark: mark)
         }
 
-        let hookCLIs = world.clis.filter(\.supports.hook)
+        let hookCLIs = listed.filter(\.supports.hook)
         let unreadable = hookCLIs.filter { cli in rows.contains { $0.cell(cli.id) == .unknown } }
         self.unreadable = unreadable
         noHooks = hookCLIs.filter { cli in !unreadable.contains(cli) && !rows.contains { $0.presence(cli.id) == .on } }
-        notSupported = world.clis.filter { !$0.supports.hook }
-        clis = world.clis
+        notSupported = listed.filter { !$0.supports.hook }
+        clis = listed
         self.registry = world.snapshot.registry
-        cliOptions = world.clis.map { CLIMenuEntries.Option(cli: CLIIdentity(id: $0.id, name: $0.name), isSupported: $0.supports.hook) }
+        cliOptions = CLIMenuEntries.agentOptions(clis: listed, unpinned: world.trackedNotPinned, kind: .hook)
     }
 
     /// From the store as it stands.

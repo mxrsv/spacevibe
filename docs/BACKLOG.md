@@ -136,8 +136,8 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Spac
   - `Remove` in [InboxRegion.swift](../Sources/SpaceVibe/Inbox/InboxRegion.swift) jumps the selection back to row 0. → Advance with `CurrentRow.neighbour`.
 - [ ] **BL-INBOX-4** Inbox and Skills share one inspector · `P2` `M` `refactor` · from BL9
   - [InboxInspector.swift](../Sources/SpaceVibe/Inbox/InboxInspector.swift) diverges from [EquipInspector.swift](../Sources/SpaceVibe/Skills/EquipInspector.swift): it drops `SharedFileConfirmation` ("Copy first, then remove"), spins every tile on one click, skips description clamping, and omits `Keep` on Clean up and `Remove`/`Keep` on Hooks. → Share one inspector component and one tile-toggle handler.
-- [ ] **BL-INBOX-5** `Balance is off` opens Settings · `P2` `ui` · from BL9
-  - [InboxList.swift](../Sources/SpaceVibe/Inbox/InboxList.swift) renders "Balance is off" as dead text. → Make it `Open Settings › CLIs`.
+- [ ] **BL-INBOX-5** `Balance is off` opens the Agents page · `P2` `ui` · from BL9
+  - [InboxList.swift](../Sources/SpaceVibe/Inbox/InboxList.swift) renders "Balance is off" as dead text. → Make it open the Agents page, where agents are pinned (Settings › CLIs is gone, ND32).
 - [ ] **BL-INBOX-6** Remove dead `InboxWording.removableMembers` · `P4` `refactor` · from housekeeping
   - Nothing calls it. → Delete it.
 

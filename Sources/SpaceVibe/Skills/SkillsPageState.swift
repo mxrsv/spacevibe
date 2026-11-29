@@ -121,7 +121,7 @@ extension EquipPageState {
 
     /// The Skills page's ranked derivation now: the Equip rows, the store's Keep list and the log window of the last usage scan.
     func ranked(now: Date = Date()) -> SkillsRankedModel {
-        SkillsRankedModel.make(from: list(now: now), kept: store?.appliedFacts.findings.kept ?? [],
+        SkillsRankedModel.make(from: list(now: now), kept: store?.facts.findings.kept ?? [],
                                windows: store?.snapshot.usageWindows, now: now)
     }
 }
