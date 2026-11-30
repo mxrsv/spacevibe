@@ -9,7 +9,8 @@ import SwiftUI
 ///   `selected-1440` (a used row at the mock's width), `ticked` (Subagents: Select N Suggested pressed, the `N selected` head and `Remove N…`;
 ///   Skills has `idle` instead: nothing selected, the mock's `skills-c-idle`; Skills also `selected-1600`, `idle-1440` and `missing-1440`,
 ///   the hidden "missing somewhere" filter on; `select`, select mode with two never-ran skills ticked and the removal review);
-/// - `six-illustration`, `ten-illustration` (RD13, RD28: the same layout at 6 and 10 CLIs, a row selected; RD42 illustration);
+/// - `six-illustration`, `ten-illustration` (RD13, RD28: the same layout at 6 and 10 CLIs, a row selected; RD42 illustration;
+///   every agent is pinned there, past the five-pin limit of ND20, because the registry has five agents today);
 /// - `sheet` (an item's `Remove…`: the per-CLI sheet, nothing ticked), `dialog-six-illustration` (a shared file turned off:
 ///   the anchored confirmation), `inspop-six-illustration` (the same from the inspector's tile), `menu-six-illustration`
 ///   (`All CLIs` open);

@@ -240,6 +240,24 @@ struct AgentsAcrossPagesTests {
         #expect(entries.map(\.id) == ["claude", "codex"] && entries.last?.note == "Not pinned")
     }
 
+    @Test("Rules opens on the first pinned agent with rules, never on Claude Code when it is not pinned")
+    func rulesDefault() {
+        var agents = CoreAgentsState.firstLaunch(FrameTestData.registry, pinned: ["codex"])
+        agents.agents[0].tracked = false
+        let world = FrameWorld(snapshot: FrameSnapshot(registry: FrameTestData.registry, agents: agents), now: FrameTestData.now)
+        let model = RulesListModel(world: world, states: [:], file: .global, view: RulesViewState(), figure: .pending)
+        #expect(model.cli.id == "codex" && !model.isClaudePage)
+    }
+
+    @Test("an outside route to a session of the unpinned tracked agent picks that agent in Activity's menu")
+    func revealUnpinned() {
+        let state = ActivityPageState()
+        state.reveal(sessionItemID: "codex:s1", router: FrameRouter(), unpinned: ["codex"])
+        #expect(state.scope == "codex")
+        state.reveal(sessionItemID: "claude:s2", router: FrameRouter(), unpinned: ["codex"])
+        #expect(state.scope == nil, "a pinned agent's session is in All")
+    }
+
     @Test("Activity: All shows the pinned agents' sessions; picking the unpinned tracked agent shows its own")
     func activity() {
         let sessions = [FrameTestData.session("a", cli: .claude, state: .running), FrameTestData.session("b", cli: .codex, state: .waiting)]

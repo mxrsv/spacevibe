@@ -4,11 +4,23 @@ import SwiftUI
 /// the frame. A CLI pop-up picks the page: Claude Code's is editable (grid, rules, inspector, `Add Rule…`), every other
 /// CLI's is read only in its own terms and has no inspector. The views share the page's one `RulesPageState`.
 enum RulesFrame {
+    static let noRulesTitle = "No pinned agent has rules"
+    static let noRulesText = "None of the pinned agents keeps permission rules SpaceVibe can read. Pin one that does on the Agents page."
+
     @MainActor
     static func content(model: FrameModel) -> FramePageContent {
         let state = RulesPageState.of(model)
         let list = RulesListModel.from(model.store, view: state.view, file: model.router.route.scope, query: model.search.query)
         let controls = AnyView(RulesToolbarControls(model: model, state: state))
+        // No pinned agent has rules SpaceVibe reads: the page says so instead of drawing another agent's (ND20).
+        guard list.cli.supports.rule else {
+            return FramePageContent(help: FramePage.rules.help, toolbarControls: controls,
+                                    body: AnyView(PageEmptyState(icon: FramePage.rules.icon, title: Self.noRulesTitle, text: Self.noRulesText) {
+                                        Button { model.router.open(.agents) } label: { PushButtonLabel(FrameNonePinnedWording.open) }
+                                            .buttonStyle(PushButtonStyle(.control))
+                                            .focusEffectDisabled()
+                                    }))
+        }
         // Another CLI's page lists no rules, so it has nothing to search (the mock's `srch()` filters the rule table).
         guard list.isClaudePage else {
             return FramePageContent(help: FramePage.rules.help, toolbarControls: controls,

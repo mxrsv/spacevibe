@@ -80,15 +80,20 @@ final class ActivityPageState {
 
     /// An outside route to a session (the glance widget, GW6; `FrameRouter.go(to:)` runs it first): the Sessions tab, and
     /// the CLI menu cleared unless it shows that session's CLI, so the first-row rule finds the session shown and keeps it.
+    /// A session of a tracked agent that is not pinned (`unpinned`) is not in All (MC-R18): the menu picks that agent instead.
     /// `itemID` is `cli:sessionID`.
-    func reveal(sessionItemID itemID: String, router: FrameRouter) {
+    func reveal(sessionItemID itemID: String, router: FrameRouter, unpinned: Set<String> = []) {
         if tab != .sessions {
             if router.route.page == .activity { parkedSelection[tab] = router.route.selection }
             tab = .sessions
             ticked = []
         }
         let cli = itemID.split(separator: ":", maxSplits: 1).first.map(String.init)
-        if let scope, scope != cli { setScope(nil) }
+        if let cli, unpinned.contains(cli) {
+            if scope != cli { setScope(cli) }
+        } else if let scope, scope != cli {
+            setScope(nil)
+        }
     }
 
     func setScope(_ next: String?) {

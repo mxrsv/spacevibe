@@ -7,9 +7,9 @@
 //     binaries it planted and never the machine's.
 //   - Tracked: found, and not turned off by the person. A found agent is tracked by itself (MC9).
 //   - Pinned: tracked, and in the pinned order, at most MaxPinned. An agent is never pinned by itself, with one
-//     exception: the first read that finds no agents.json pins the tracked agents in registry order, up to MaxPinned,
-//     and stores that order at once, so the pages have agents on the first launch and an agent found later is not
-//     pinned by itself.
+//     exception: the first read that finds no agents.json and at least one tracked agent pins the tracked agents in
+//     registry order, up to MaxPinned, and stores that order at once, so the pages have agents on the first launch and
+//     an agent found later is not pinned by itself. Before any agent is found nothing is stored.
 //
 // The choices live in <data>/agents.json. Every change is one journaled file edit, so journal.undo restores the file
 // as it was. The first-launch order is stored by clis.state outside the journal, as loadout.rows stores first-seen.json
@@ -128,7 +128,8 @@ func searchPath(cfg config.Config) []string {
 			continue
 		}
 		dir = filepath.Clean(dir)
-		if cfg.Test && (cfg.UserHome == "" || !inside(filepath.Clean(cfg.UserHome), dir)) {
+		// Compared through real paths: /var and /private/var name one folder on macOS.
+		if cfg.Test && (cfg.UserHome == "" || !inside(realPath(cfg.UserHome), realPath(dir))) {
 			continue
 		}
 		if !slices.Contains(out, dir) {
@@ -136,6 +137,14 @@ func searchPath(cfg config.Config) []string {
 		}
 	}
 	return out
+}
+
+// realPath is path with its links resolved, or path cleaned when it cannot be resolved (a folder that does not exist).
+func realPath(path string) string {
+	if real, err := filepath.EvalSymlinks(path); err == nil {
+		return real
+	}
+	return filepath.Clean(path)
 }
 
 func inside(parent, path string) bool {
@@ -189,7 +198,8 @@ func (s *Service) State(ctx context.Context) (State, error) {
 		return State{}, err
 	}
 	state := s.resolve(stored)
-	if missing {
+	// Nothing found yet is not a choice: the default is worked out again until an agent can be pinned.
+	if missing && len(state.Pinned) > 0 {
 		s.seed(ctx, state)
 	}
 	return state, nil

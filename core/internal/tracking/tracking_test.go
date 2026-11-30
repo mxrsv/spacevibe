@@ -138,6 +138,46 @@ func TestFirstLaunchPinsTheFoundAgentsInRegistryOrder(t *testing.T) {
 	}
 }
 
+// Nothing found is not a first launch to store: an agent installed afterwards is still pinned by the default.
+func TestFirstLaunchWithNoAgentStoresNothing(t *testing.T) {
+	h := newHome(t)
+	if st := state(t, h.service()); len(st.Pinned) != 0 {
+		t.Fatalf("pinned = %v", st.Pinned)
+	}
+	if _, err := os.Stat(filepath.Join(h.r.Data, File)); !os.IsNotExist(err) {
+		t.Fatalf("an empty first launch was stored: %v", err)
+	}
+	h.install(t, cliregistry.Codex)
+	if st := state(t, h.service()); !slices.Equal(st.Pinned, ids(cliregistry.Codex)) {
+		t.Fatalf("after installing Codex: pinned = %v", st.Pinned)
+	}
+}
+
+// Under SPACEVIBE_TEST=1 a PATH folder inside HOME counts whichever way the two are spelled (/var or /private/var).
+func TestSearchPathUnderTestComparesRealPaths(t *testing.T) {
+	root := t.TempDir()
+	real, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bin := filepath.Join(real, "bin")
+	if err := os.MkdirAll(bin, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(t.TempDir(), "home")
+	if err := os.Symlink(real, link); err != nil {
+		t.Fatal(err)
+	}
+	cfg := config.Config{Test: true, UserHome: link, Path: bin}
+	if got := searchPath(cfg); !slices.Equal(got, []string{bin}) {
+		t.Fatalf("HOME through a link: %v", got)
+	}
+	cfg.UserHome, cfg.Path = real, filepath.Join(link, "bin")
+	if got := searchPath(cfg); !slices.Equal(got, []string{filepath.Join(link, "bin")}) {
+		t.Fatalf("PATH through a link: %v", got)
+	}
+}
+
 // MC-R3 acceptance: the folders of three agents and the binary of a fourth on a fake PATH give exactly those four.
 func TestThreeFoldersAndABinaryFindFour(t *testing.T) {
 	h := newHome(t, cliregistry.Claude, cliregistry.Codex, cliregistry.Cursor)

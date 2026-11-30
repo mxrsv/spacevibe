@@ -72,7 +72,13 @@ final class EquipShotCore: CoreService, @unchecked Sendable {
     func clisRegistry() async throws -> CoreRegistryResult { CoreRegistryResult(clis: registry) }
     func clisState() async throws -> CoreAgentsState {
         if let agentsFailure { throw CoreError(agentsFailure, status: 409) }
-        return agents ?? CoreAgentsState.firstLaunch(registry)
+        if let agents { return agents }
+        // The 6 and 10 agent illustrations (RD13, RD28, RD42) draw every agent: they illustrate a registry past five, so they pin
+        // all of them, beyond the five-pin limit the app enforces (ND20).
+        guard [.six, .ten, .worst].contains(scenario) else { return CoreAgentsState.firstLaunch(registry) }
+        var state = CoreAgentsState.firstLaunch(registry, pinned: registry.map(\.id))
+        state.maxPinned = registry.count
+        return state
     }
     func clisTrack(cli: String, tracked: Bool) async throws -> CoreEntryResult { throw refuse("clis.track") }
     func clisPin(cli: String, pinned: Bool, replaces: String?) async throws -> CoreEntryResult { throw refuse("clis.pin") }

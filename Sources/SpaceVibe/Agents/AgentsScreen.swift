@@ -201,7 +201,7 @@ private struct AgentsTableRow: View {
                     MiddleTruncatedText(row.name)
                         .typeRole(row.isFound ? .bodyMedium : .bodyText)
                         .foregroundStyle(row.isFound ? ColorRole.ink : ColorRole.ink3)
-                        .help(row.name)
+                        .help(row.isFound ? row.name : AgentsPageWording.notFoundHelp(row.name))
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 // Each cell is a stack, so an empty one (no folder, no switch) still holds its column's width.
@@ -228,7 +228,6 @@ private struct AgentsTableRow: View {
                     .frame(width: TableColumnWidth.agentPin, alignment: .trailing)
             }
         }
-        .help(row.isFound ? "" : AgentsPageWording.notFoundHelp(row.name))
     }
 
     @ViewBuilder

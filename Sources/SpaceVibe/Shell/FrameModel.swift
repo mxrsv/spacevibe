@@ -33,7 +33,8 @@ final class FrameModel {
         // first-row rule judges (`FrameRouter.go(to:)`).
         router.setRevealer(for: .activity) { [weak self] id in
             guard let self else { return }
-            ActivityPageState.of(self).reveal(sessionItemID: id, router: self.router)
+            ActivityPageState.of(self).reveal(sessionItemID: id, router: self.router,
+                                              unpinned: Set(self.store.world().trackedNotPinned.map(\.id)))
         }
     }
 
