@@ -150,7 +150,7 @@ enum ShotRenderer {
     /// The window widths a page's normal state is also drawn at: the overlay inspector, the docked one, a wide window.
     nonisolated static let frameWidths: [CGFloat] = [1000, 1280, 1600]
 
-    /// With the switch on, `gallery` draws only the redesign's specimens (`frameGalleryParts`); `shell` draws them after the
+    /// `gallery` draws only the specimens (`frameGalleryParts`); `shell` draws them after the
     /// pages.
     nonisolated static let frameGalleryScreen = "gallery"
 

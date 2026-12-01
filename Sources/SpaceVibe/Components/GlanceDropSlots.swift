@@ -6,7 +6,7 @@ import SwiftUI
 struct GlanceDropSlots: View {
     let outlines: [GlanceDropOutline]
     let canvas: CGSize
-    /// The widget's tokens (`GlanceTokens`): 
+    /// The widget's tokens (`GlanceTokens`).
     var tokens: GlanceTokens = .redesign
 
     var body: some View {

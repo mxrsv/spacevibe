@@ -9,7 +9,7 @@ struct GlanceStripView: View {
     /// Why the sessions could not be read (`GlanceFeed.failure`). The entries are then the last read: they fade, their rings
     /// stop, and VoiceOver reads the sentence.
     var failure: String?
-    /// The widget's surface and text tokens (`GlanceTokens`, RD34): 
+    /// The widget's surface and text tokens (`GlanceTokens`, RD34).
     var tokens: GlanceTokens = .redesign
     let open: (GlanceEntry) -> Void
 

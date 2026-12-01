@@ -44,7 +44,7 @@ struct SettingsWindowPreview {
 
 /// The redesign's separate Settings window (RD4, plan AR8): a row of pane tabs under the title bar and the open pane below
 /// (RB-R8: General, CLIs, Limits, Data, Updates; `SettingsPanes.swift`). Declared as its own `Window` scene by
-/// `SpaceVibeApp` only, so a v5 launch never has it; the v5 Settings overlay stays until RB-X1.
+/// `SpaceVibeApp`.
 ///
 /// It reads the app's frame model (`SpaceVibeApp`: the one the main window shows, AR2) for the registry, the
 /// status-line snapshot and the Journal, and edits the app's preferences: theme and Session widget in the v5 stores, the Weekly lead in `LimitsCountdownPreferences`,

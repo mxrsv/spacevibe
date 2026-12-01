@@ -9,7 +9,7 @@
 # shell (default: every page, then the gallery), inbox, clean, skills, subagents, hooks, rules, activity, limits (the page
 # keys draw the frame), settings (the Settings window), gallery or glance.
 # SPACEVIBE_FIXTURE_ACTIVITY=empty|loading and SPACEVIBE_FIXTURE_LIMITS=typical|edge select synthetic states.
-# Screenshot runs verify the displayed data and guarded writes against the synthetic home.
+# Screenshot runs draw the frame's pages from the synthetic home or from in-memory page states.
 #
 # What the fake process list says (written by fixture-home.mjs to <home>/.spacevibe/activity-proc.json, used because
 # SPACEVIBE_TEST=1 and SPACEVIBE_PROC_FIXTURE name it; the pids are made up and only the fake answers for them):

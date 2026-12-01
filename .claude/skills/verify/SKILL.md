@@ -38,10 +38,9 @@ tail -20 "$OUT.log"; ls "$OUT"   # <name>-dark.png and <name>-light.png per imag
 
 - Pass: `exit=0` and PNGs in `$OUT`. Never pipe the run into `tail` or `head` directly: the pipe hides a failed build behind exit 0 and an empty folder.
 - `error: no such module 'Sparkle'` (or another missing package module) comes from a stale shared build folder `/tmp/spacevibe-build-dev-fixture`, not from the change: rerun with a fresh one, `SPACEVIBE_BUILD_PATH=$(mktemp -d)` (a cold build, a few minutes). Do not delete the shared folder; another session may be using it.
-- One screen key renders several images (`shell` gives the panes, palette, settings and toasts).
+- One screen key renders several images (`shell` gives every page in both looks and appearances, then the gallery).
 
 - Screens: `shell`, `inbox`, `clean`, `skills`, `subagents`, `hooks`, `rules`, `activity`, `limits`, `settings`, `gallery`, `glance`; `SPACEVIBE_SHOT_STATE` picks a state. Full list: `Sources/SpaceVibe/Gallery/ShotRenderer.swift`.
-- Rules page in dark and light plus Codex variants: `scripts/rules-shots.sh "$OUT"`.
 - Read each PNG yourself (Read tool) and compare it with the expected result below and with the page's mock or spec.
 - Limit: `ImageRenderer` runs no `.task` and draws no `TextField` or system popover. A change that lives there (typing, the command palette, a popover, async loading) cannot be proven by a render: say so in the report and cover its logic with a test in `Tests/SpaceVibeTests` (uses `CoreFixtureHome`).
 

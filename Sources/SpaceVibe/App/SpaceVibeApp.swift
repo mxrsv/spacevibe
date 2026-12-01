@@ -19,16 +19,16 @@ struct SpaceVibeApp: App {
 
     init() {
         AppEnvironment.shared.updates.start(mode: mode)
-        let model = Self.makeModel(AppEnvironment.shared)
-        // The router belongs to the app, not to the window: a click on the glance widget routes even with the window closed.
-        GlanceController.shared.frame = model.router
-        _model = State(initialValue: model)
+        _model = State(initialValue: Self.makeModel(AppEnvironment.shared))
     }
 
     /// The app's frame model over `env`'s core and toasts.
     @MainActor
     static func makeModel(_ env: AppEnvironment) -> FrameModel {
-        FrameModel(core: env.goCore, toasts: env.toasts)
+        let model = FrameModel(core: env.goCore, toasts: env.toasts)
+        // The router belongs to the app, not to the window: a click on the glance widget routes even with the window closed.
+        GlanceController.shared.frame = model.router
+        return model
     }
 
     var body: some Scene {
