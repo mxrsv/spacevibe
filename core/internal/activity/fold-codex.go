@@ -167,10 +167,16 @@ func codexResponse(st *logState, p jv, at float64) {
 }
 
 func foldCodex(st *logState, line []byte) {
-	if st.forkCopy.Copied(line) {
-		foldCodexCopied(st, line)
-		return
-	}
+	st.forkCopy.Feed(line, func(l []byte, copied bool) {
+		if copied {
+			foldCodexCopied(st, l)
+		} else {
+			foldCodexLine(st, l)
+		}
+	})
+}
+
+func foldCodexLine(st *logState, line []byte) {
 	c := func(s string) bool { return textjs.Contains(line, s) }
 	wanted := c(`"type":"session_meta"`) || c(`"type":"turn_context"`) ||
 		(c(`"type":"event_msg"`) &&

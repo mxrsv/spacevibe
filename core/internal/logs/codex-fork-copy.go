@@ -7,51 +7,106 @@ import (
 )
 
 // CodexForkCopyGapMs ends the copied run of a forked Codex rollout. A fork copies the parent's whole rollout into the
-// child's file in one append, token_count rows included (openai/codex, ForkPersistence::Copied in
-// core/src/session/mod.rs), and the writer stamps each line as it writes it, so the copy is a burst of lines a few ms
-// apart. The child's own first turn waits at least one model round trip before its answer and token_count are written,
-// which takes longer than this.
+// child's file in one append, token_count rows included, then appends the child's own thread_settings_applied in the
+// same write (openai/codex, ForkPersistence::Copied in core/src/session/mod.rs). The writer stamps each line as it
+// writes it, so the copy is a burst of lines a few ms apart.
 const CodexForkCopyGapMs = 100
 
+// codexForkHeldMax caps the lines held after a thread_settings_applied inside the burst. More than this is not the
+// opening of one turn, so the held lines are let go as copied.
+const codexForkHeldMax = 4 << 20
+
 var (
-	sessionMetaType = []byte(`"type":"session_meta"`)
-	forkedFromKey   = []byte(`"forked_from_id":"`)
-	timestampKey    = []byte(`"timestamp":"`)
+	sessionMetaType    = []byte(`"type":"session_meta"`)
+	threadSettingsType = []byte(`"type":"thread_settings_applied"`)
+	forkedFromKey      = []byte(`"forked_from_id":"`)
+	timestampKey       = []byte(`"timestamp":"`)
 )
 
-// CodexForkCopy tells, line by line from the first line of a Codex rollout, which lines a fork copied from its parent.
-// The zero value is ready. Only the first line it is given can open a copy, and only when that line is a session_meta
-// with a non-empty forked_from_id: a read that starts inside the file (a tail window) never sees the child's own
-// session_meta first, so it treats nothing as copied, as before forks were recognised.
+// CodexForkCopy sorts the lines of a Codex rollout, from its first line, into the parent's copy and the rollout's own
+// lines. The zero value is ready.
 //
-// The copied run starts at the line after the child's session_meta, whose gap is not measured because the copy may be
-// written a while after the session_meta. It ends at the first line written CodexForkCopyGapMs or more after the line
-// before it, at a line whose time is earlier than the one before, and at a line without a readable time. The run is
-// only ever cut short, so a doubt counts a line as the child's own rather than dropping it.
+// A copy opens only when the first line given is a session_meta with a non-empty forked_from_id and the next line is a
+// session_meta too, the parent's own, which heads every copied rollout. A fork that copied nothing, or a read that
+// starts inside the file, has no copy.
+//
+// The copy lasts while lines come less than CodexForkCopyGapMs apart. Lines after a thread_settings_applied inside that
+// burst are held: the copy ends with the child's own thread_settings_applied, so a turn the child started at once
+// (a prompt sent with the fork) sits behind it. Another thread_settings_applied in the burst lets the held lines go as
+// copied; the end of the burst (a gap, a time stepping back, a line without a readable time) lets them go as the
+// rollout's own. Blank lines and lines that are not a JSON object pass through without touching the run, as some
+// readers skip them.
 type CodexForkCopy struct {
-	started bool
-	active  bool
-	prevAt  float64
-	prevSet bool
+	started   bool
+	checkNext bool
+	active    bool
+	prevAt    float64
+	prevSet   bool
+	holding   bool
+	held      [][]byte
+	heldBytes int
 }
 
-// Copied reports whether line belongs to the parent's copy. Call it once per line, in order.
-func (c *CodexForkCopy) Copied(line []byte) bool {
+// Feed takes the next line and calls emit, in order, for every line now sorted: copied true for the parent's copy.
+// A held line is emitted later, so emit must not keep line past the call unless it copies it.
+func (c *CodexForkCopy) Feed(line []byte, emit func(line []byte, copied bool)) {
 	if !c.started {
 		c.started = true
-		c.active = bytes.Contains(line, sessionMetaType) && hasForkedFrom(line)
-		return false
+		c.checkNext = bytes.Contains(line, sessionMetaType) && hasForkedFrom(line)
+		emit(line, false)
+		return
 	}
-	if !c.active {
-		return false
+	if !c.checkNext && !c.active {
+		emit(line, false)
+		return
+	}
+	trimmed := bytes.TrimLeft(line, " \t\r")
+	if len(trimmed) == 0 || trimmed[0] != '{' {
+		emit(line, false)
+		return
+	}
+	if c.checkNext {
+		c.checkNext = false
+		c.active = bytes.Contains(line, sessionMetaType)
+		if !c.active {
+			emit(line, false)
+			return
+		}
 	}
 	at, ok := lineTimestamp(line)
 	if !ok || (c.prevSet && (at < c.prevAt || at-c.prevAt >= CodexForkCopyGapMs)) {
 		c.active = false
-		return false
+		c.release(emit, false)
+		emit(line, false)
+		return
 	}
 	c.prevAt, c.prevSet = at, true
-	return true
+	switch {
+	case bytes.Contains(line, threadSettingsType):
+		c.release(emit, true)
+		emit(line, true)
+		c.holding = true
+	case c.holding:
+		c.held = append(c.held, append([]byte(nil), line...))
+		if c.heldBytes += len(line); c.heldBytes > codexForkHeldMax {
+			c.release(emit, true)
+		}
+	default:
+		emit(line, true)
+	}
+}
+
+// Flush lets the held lines go as the rollout's own: for a reader that has reached the end of the log and will not see
+// the end of the burst. A reader that goes on later (Activity's incremental read) keeps holding instead.
+func (c *CodexForkCopy) Flush(emit func(line []byte, copied bool)) {
+	c.release(emit, false)
+}
+
+func (c *CodexForkCopy) release(emit func(line []byte, copied bool), copied bool) {
+	for _, l := range c.held {
+		emit(l, copied)
+	}
+	c.held, c.heldBytes, c.holding = nil, 0, false
 }
 
 // hasForkedFrom: the line names a non-empty forked_from_id string.

@@ -23,7 +23,7 @@ var errCacheTooLarge = errors.New("usage cache is too large")
 
 // cachedFile is one scanned log as the cache keeps it. The layout is the one of Node usage and the Swift engine
 // (UsageScanCache.swift:3-16) plus rec.hookDays, so their caches still load; their version 2 entries are parsed
-// again because ScanVersion is 3.
+// again because their version is below ScanVersion.
 type cachedFile struct {
 	// V is ScanVersion when the log was parsed.
 	V int `json:"v"`

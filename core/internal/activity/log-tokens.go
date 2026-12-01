@@ -37,6 +37,10 @@ func LogTokens(ctx context.Context, path string, cli CLI) (tokens []ModelTokens,
 	if readErr != nil {
 		return nil, false, ctx.Err()
 	}
+	// The whole log has been read, so lines a fork's copy still holds are the log's own (logs.CodexForkCopy.Flush).
+	if cli == CLICodex {
+		st.forkCopy.Flush(func(l []byte, copied bool) { foldCodexLine(st, l) })
+	}
 	for _, m := range st.metrics.Entries() {
 		tokens = append(tokens, ModelTokens{Model: m.Key, Usage: m.Value})
 	}
