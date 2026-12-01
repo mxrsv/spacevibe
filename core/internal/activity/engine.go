@@ -41,7 +41,7 @@ func NewEngine() *Engine { return &Engine{cache: map[string]*cacheEntry{}} }
 
 // advance folds what was appended to a log since the last read. It returns nil for a log that is missing or that
 // cannot be read; an unreadable log stays out of the lists but keeps its cache entry, as in Swift.
-func (e *Engine) advance(f logFile, maxBytes int64) (entry *cacheEntry, unreadable bool) {
+func (e *Engine) advance(f logFile, maxBytes int64, nowMs float64) (entry *cacheEntry, unreadable bool) {
 	entry, ok := e.cache[f.path]
 	if !ok {
 		var reader logs.LogReader
@@ -65,6 +65,10 @@ func (e *Engine) advance(f logFile, maxBytes int64) (entry *cacheEntry, unreadab
 		return nil, false
 	}
 	entry.truncated = result.Truncated
+	if f.cli == CLICodex {
+		// Lines a fork's copy still holds are the log's own once the burst is over; a compressed log never grows.
+		codexReleaseHeld(entry.state, nowMs, logs.IsCompressed(f.path))
+	}
 	return entry, false
 }
 
@@ -153,7 +157,7 @@ func (e *Engine) Read(ctx context.Context, r roots.Roots, now time.Time, adapter
 		if live[f.path] {
 			maxBytes = opts.LiveTailBytes
 		}
-		entry, failed := e.advance(f, maxBytes)
+		entry, failed := e.advance(f, maxBytes, nowMs)
 		if entry != nil {
 			folded = append(folded, foldedLog{f, entry})
 			foldedByPath[f.path] = entry

@@ -605,9 +605,10 @@ func TestCodexTokenTotals(t *testing.T) { // Swift: "Codex tokens: interleaved s
 func TestCodexForkReplay(t *testing.T) {
 	at := func(ms float64) string { return activityIso(activityNowMs + ms) }
 	meta := func(ms float64, forkedFrom string, subagent bool) []byte {
-		p := obj{"id": "child", "cwd": "/tmp/p"}
+		// The fork's own session_meta names its parent; any other is the parent's own.
+		p := obj{"id": "parent", "cwd": "/tmp/p"}
 		if forkedFrom != "" {
-			p["forked_from_id"] = forkedFrom
+			p["id"], p["forked_from_id"] = "child", forkedFrom
 		}
 		if subagent {
 			p["source"] = obj{"subagent": obj{"thread_spawn": obj{}}}
@@ -724,5 +725,39 @@ func TestChildRolloutFirstLineOnly(t *testing.T) {
 	}
 	if !isChildRollout(child) {
 		t.Error("a subagent rollout was not taken for a child rollout")
+	}
+}
+
+// A fork sent with a prompt: the log stops at the fork's opening lines, held behind its own settings line, while the
+// first model call runs. Once the burst is over by the clock, a read takes them as the fork's own: the row is busy and
+// titled by its prompt, not idle. Inside the burst, they wait.
+func TestCodexForkHeldOpeningReleasedByClock(t *testing.T) {
+	at := func(ms float64) string { return activityIso(activityNowMs + ms) }
+	lines := []obj{
+		{"timestamp": at(0), "type": "session_meta", "payload": obj{"id": "child", "forked_from_id": "parent"}},
+		{"timestamp": at(2), "type": "session_meta", "payload": obj{"id": "parent"}},
+		{"timestamp": at(2), "type": "event_msg", "payload": obj{"type": "user_message", "message": "parent asks to refactor"}},
+		{"timestamp": at(3), "type": "event_msg", "payload": obj{"type": "task_complete"}},
+		{"timestamp": at(3), "type": "event_msg", "payload": obj{"type": "thread_settings_applied"}},
+		{"timestamp": at(4), "type": "event_msg", "payload": obj{"type": "task_started"}},
+		{"timestamp": at(4), "type": "event_msg", "payload": obj{"type": "user_message", "message": "child asks for tests"}},
+	}
+	var text strings.Builder
+	for _, l := range lines {
+		text.WriteString(activityJSON(l) + "\n")
+	}
+	path := filepath.Join(t.TempDir(), "rollout-child.jsonl")
+	if err := os.WriteFile(path, []byte(text.String()), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	e := NewEngine()
+	f := logFile{path: path, cli: CLICodex}
+	inside, _ := e.advance(f, 1<<20, activityNowMs+50)
+	if inside == nil || inside.state.status != "" || inside.state.firstPrompt != "" {
+		t.Fatalf("inside the burst: want the opening still held, got %+v", inside)
+	}
+	after, _ := e.advance(f, 1<<20, activityNowMs+2_000)
+	if after.state.status != "busy" || after.state.firstPrompt != "child asks for tests" {
+		t.Errorf("after the burst: want busy and the fork's prompt, got status %q, prompt %q", after.state.status, after.state.firstPrompt)
 	}
 }

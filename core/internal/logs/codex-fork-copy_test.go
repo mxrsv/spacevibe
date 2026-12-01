@@ -55,6 +55,7 @@ func TestCodexForkCopy(t *testing.T) {
 	}{
 		{"not a fork", []string{"meta|" + forkLine(0, "session_meta", parentMeta), "a|" + forkLine(1, "event_msg", "")}, false, "meta a"},
 		{"empty forked_from_id", []string{"meta|" + forkLine(0, "session_meta", `"forked_from_id":""`), "pmeta|" + forkLine(1, "session_meta", parentMeta)}, false, "meta pmeta"},
+		{"second session_meta is not the parent's", []string{meta, "other|" + forkLine(1, "session_meta", `"id":"other"`), "a|" + forkLine(2, "event_msg", "")}, false, "meta other a"},
 		{"no parent session_meta after the fork's own", []string{meta, "a|" + forkLine(1, "event_msg", ""), "b|" + forkLine(2, "event_msg", "")}, false, "meta a b"},
 		{"first line read is not a session_meta", []string{"a|" + forkLine(0, "event_msg", ""), "pmeta|" + forkLine(1, "session_meta", childMeta), "b|" + forkLine(2, "session_meta", parentMeta)}, false, "a pmeta b"},
 		{"copy ends at a gap", []string{meta, pmeta, "a|" + forkLine(3, "event_msg", ""), "b|" + forkLine(103, "event_msg", "")}, false, "meta c:pmeta c:a b"},
@@ -74,15 +75,48 @@ func TestCodexForkCopy(t *testing.T) {
 	}
 }
 
-// More held than codexForkHeldMax is not the opening of one turn: the held lines go as copied, and so does the rest of
-// the burst until the next settings line.
+// More held lines than codexForkHeldLines are not the opening of one turn: they go as copied, and so does the rest of
+// the burst until the next settings line. A few large lines are still a turn's opening.
 func TestCodexForkCopyHeldCap(t *testing.T) {
-	big := strings.Repeat("x", codexForkHeldMax/2)
-	lines := []string{"meta|" + forkLine(0, "session_meta", childMeta), "pmeta|" + forkLine(2, "session_meta", parentMeta),
-		"s|" + forkLine(3, "event_msg", settingsP),
-		"h1|" + forkLine(4, "event_msg", `"x":"`+big+`1"`), "h2|" + forkLine(5, "event_msg", `"x":"`+big+`2"`),
-		"h3|" + forkLine(6, "event_msg", `"x":"3"`)}
-	if got, want := sortFork(lines, true), "meta c:pmeta c:s c:h1 c:h2 c:h3"; got != want {
-		t.Errorf("got %q, want %q", got, want)
+	head := []string{"meta|" + forkLine(0, "session_meta", childMeta), "pmeta|" + forkLine(2, "session_meta", parentMeta),
+		"s|" + forkLine(3, "event_msg", settingsP)}
+	big := strings.Repeat("x", 3<<20)
+	opening := append(append([]string{}, head...), "img|"+forkLine(4, "event_msg", `"x":"`+big+`"`), "img2|"+forkLine(5, "event_msg", `"x":"`+big+`2"`))
+	if got, want := sortFork(opening, true), "meta c:pmeta c:s img img2"; got != want {
+		t.Errorf("large opening: got %q, want %q", got, want)
+	}
+	many := append([]string{}, head...)
+	var want []string
+	for i := 0; i <= codexForkHeldLines+1; i++ {
+		name := fmt.Sprintf("h%d", i)
+		many = append(many, name+"|"+forkLine(4, "event_msg", fmt.Sprintf(`"n":%d`, i)))
+		want = append(want, "c:"+name)
+	}
+	if got := sortFork(many, true); got != "meta c:pmeta c:s "+strings.Join(want, " ") {
+		t.Errorf("many held lines: got %q", got)
+	}
+}
+
+// FlushIfQuiet ends the burst by the clock: held lines go as the rollout's own once the last line is old enough.
+func TestCodexForkCopyFlushIfQuiet(t *testing.T) {
+	var c CodexForkCopy
+	var got []string
+	emit := func(line []byte, copied bool) { got = append(got, fmt.Sprint(copied)) }
+	for _, l := range []string{forkLine(0, "session_meta", childMeta), forkLine(2, "session_meta", parentMeta),
+		forkLine(3, "event_msg", settingsP), forkLine(4, "event_msg", `"type":"task_started"`)} {
+		c.Feed([]byte(l), emit)
+	}
+	at := func(ms int) float64 { v, _ := lineTimestamp([]byte(forkLine(ms, "event_msg", ""))); return v }
+	c.FlushIfQuiet(at(50), emit)
+	if strings.Join(got, " ") != "false true true" {
+		t.Fatalf("still inside the burst, nothing released: %v", got)
+	}
+	c.FlushIfQuiet(at(104), emit)
+	if strings.Join(got, " ") != "false true true false" {
+		t.Fatalf("burst over: want the held task_started as own, got %v", got)
+	}
+	c.Feed([]byte(forkLine(105, "event_msg", "")), emit)
+	if got[len(got)-1] != "false" {
+		t.Error("a line after the quiet flush was taken as copied")
 	}
 }

@@ -176,6 +176,17 @@ func foldCodex(st *logState, line []byte) {
 	})
 }
 
+// codexReleaseHeld folds the lines a fork's copy holds as the log's own: always when the log is read to its end for good
+// (all), otherwise once the burst is over by the clock (logs.CodexForkCopy.FlushIfQuiet).
+func codexReleaseHeld(st *logState, nowMs float64, all bool) {
+	own := func(l []byte, _ bool) { foldCodexLine(st, l) }
+	if all {
+		st.forkCopy.Flush(own)
+	} else {
+		st.forkCopy.FlushIfQuiet(nowMs, own)
+	}
+}
+
 func foldCodexLine(st *logState, line []byte) {
 	c := func(s string) bool { return textjs.Contains(line, s) }
 	wanted := c(`"type":"session_meta"`) || c(`"type":"turn_context"`) ||
