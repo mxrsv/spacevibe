@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -51,9 +52,10 @@ func decodeTree(t *testing.T, data []byte) any {
 	return v
 }
 
-// goCache is swiftCache as ScanVersion 3 writes it: the same entries and layout, "v":3, and rec.hookDays (RB-E5).
+// goCache is swiftCache as the current ScanVersion writes it: the same entries and layout, "v":ScanVersion, and
+// rec.hookDays (RB-E5, version 3 onward).
 func goCache() string {
-	text := strings.ReplaceAll(swiftCache, `"v":2`, `"v":3`)
+	text := strings.ReplaceAll(swiftCache, `"v":2`, `"v":`+strconv.Itoa(ScanVersion))
 	for _, add := range []struct{ old, new string }{
 		{`"rec":{"agent":{},"hook":{},"skill":{}}`, `"rec":{"agent":{},"hook":{},"hookDays":{},"skill":{}}`},
 		{`"rec":{"hook":{},"skill":{"cx-skill"`, `"rec":{"hook":{},"hookDays":{},"skill":{"cx-skill"`},
