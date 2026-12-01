@@ -1,12 +1,14 @@
 package inventory
 
 import (
-	"spacevibe.dev/core/internal/cliregistry"
 	"context"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
+	"spacevibe.dev/core/internal/agentstate"
+	"spacevibe.dev/core/internal/cliregistry"
 	"spacevibe.dev/core/internal/fsx"
 	"spacevibe.dev/core/internal/hashes"
 	"spacevibe.dev/core/internal/ojson"
@@ -87,58 +89,74 @@ func read(ctx context.Context, r roots.Roots) (Snapshot, []string, error) {
 	// The skills-only agents (pass one, docs/specs/2026-11-19-multi-cli.md MC-R17). Their skills and problem lines are
 	// extra, like the shared Codex skills: no field the v5 shell decodes carries them.
 	ownSkills := map[cliregistry.ID]string{cliregistry.Claude: r.Claude.Skills, cliregistry.Codex: r.Codex.Skills}
+	// An agent the person stopped tracking (<data>/agents.json) reads nothing here, like an agent that is not found.
+	untracked := agentstate.Untracked(r.Data)
+	// loads are the folders of other agents each agent reads, joined once every folder is listed: an agent processed
+	// before the one that lists ~/.agents/skills still becomes its reader.
+	type load struct{ path, id string }
+	var loads []load
+	loadsOf := func(agent roots.SkillsAgent) {
+		for _, other := range agent.ReadsSkillsOf {
+			loads = append(loads, load{ownSkills[other], string(agent.ID)})
+		}
+		if agent.ReadsAgentsSkills {
+			loads = append(loads, load{r.AgentsSkills, string(agent.ID)})
+		}
+	}
 	for _, agent := range r.SkillsAgents {
 		if err := ctx.Err(); err != nil {
 			return Snapshot{}, nil, err
 		}
 		cli, id := CLI(agent.ID), string(agent.ID)
+		if slices.Contains(untracked, agent.ID) {
+			continue
+		}
 		switch fsx.PathPresence(agent.Root) {
 		case fsx.Missing:
-			continue
+			registry, _ := cliregistry.Lookup(agent.ID)
+			if !roots.OnPath(r.Commands, registry.Binary) {
+				continue
+			}
+			// Found by its command alone (MC8): no folder of its own to read, but it loads the folders of others.
 		case fsx.Unknown:
 			sharedProblems = append(sharedProblems, agent.Root+" cannot be read, so its skills cannot be shown.")
 			unreadable = unreadable.mark(cli, KindSkill)
 			// Whether the agent is there is not known, so it still counts as a reader of the folders it would load: a
 			// removal from one of them has to name it rather than take its file unseen.
-			for _, other := range agent.ReadsSkillsOf {
-				folders = withReader(folders, ownSkills[other], id)
-			}
-			if agent.ReadsAgentsSkills {
-				folders = withReader(folders, r.AgentsSkills, id)
-			}
+			loadsOf(agent)
 			continue
-		}
-		found, foundUnreadable := readSkills(agent.Skills, cli, nil, nil, &sharedProblems)
-		// Something that is not a folder where the skills folder should be: nothing can be read or copied there.
-		notAFolder := fsx.PathPresence(agent.Skills) == fsx.Present && !isDirectory(agent.Skills)
-		if notAFolder {
-			sharedProblems = append(sharedProblems, agent.Skills+" is not a folder, so its skills cannot be shown.")
-		}
-		shared = append(shared, extraSkills(found, cli, "")...)
-		unreadable = unreadable.markIf(foundUnreadable || notAFolder, cli, KindSkill)
-		folders = append(folders, Folder{Path: trimSlash(agent.Skills), Kind: KindSkill, ReadBy: []string{id}, OwnedBy: id, CopyTarget: !notAFolder})
-		for _, extra := range agent.Extra {
-			if fsx.PathPresence(extra.Path) == fsx.Missing {
-				continue
+		default:
+			found, foundUnreadable := readSkills(agent.Skills, cli, nil, nil, &sharedProblems)
+			// Something that is not a folder where the skills folder should be: nothing can be read or copied there.
+			notAFolder := fsx.PathPresence(agent.Skills) == fsx.Present && !isDirectory(agent.Skills)
+			if notAFolder {
+				sharedProblems = append(sharedProblems, agent.Skills+" is not a folder, so its skills cannot be shown.")
 			}
-			found, foundUnreadable := readSkills(extra.Path, cli, nil, nil, &sharedProblems)
-			shared = append(shared, extraSkills(found, cli, extra.Tag)...)
-			unreadable = unreadable.markIf(foundUnreadable, cli, KindSkill)
-			folders = append(folders, Folder{Path: trimSlash(extra.Path), Kind: KindSkill, ReadBy: []string{id}, OwnedBy: id})
-		}
-		// The folders of other CLIs this agent also loads: it joins their readers, when that CLI's folder is listed.
-		for _, other := range agent.ReadsSkillsOf {
-			folders = withReader(folders, ownSkills[other], id)
+			shared = append(shared, extraSkills(found, cli, "")...)
+			unreadable = unreadable.markIf(foundUnreadable || notAFolder, cli, KindSkill)
+			folders = append(folders, Folder{Path: trimSlash(agent.Skills), Kind: KindSkill, ReadBy: []string{id}, OwnedBy: id, CopyTarget: !notAFolder})
+			for _, extra := range agent.Extra {
+				if fsx.PathPresence(extra.Path) == fsx.Missing {
+					continue
+				}
+				found, foundUnreadable := readSkills(extra.Path, cli, nil, nil, &sharedProblems)
+				shared = append(shared, extraSkills(found, cli, extra.Tag)...)
+				unreadable = unreadable.markIf(foundUnreadable, cli, KindSkill)
+				folders = append(folders, Folder{Path: trimSlash(extra.Path), Kind: KindSkill, ReadBy: []string{id}, OwnedBy: id})
+			}
 		}
 		if agent.ReadsAgentsSkills && !hasFolder(folders, r.AgentsSkills) && fsx.PathPresence(r.AgentsSkills) != fsx.Missing {
-			// No Codex here, so nobody listed ~/.agents/skills yet: the first agent that reads it lists its skills.
+			// No Codex here, so nobody listed ~/.agents/skills yet: the first found agent that reads it lists its skills.
 			found, foundUnreadable := readSkills(r.AgentsSkills, cli, nil, nil, &sharedProblems)
 			shared = append(shared, extraSkills(found, cli, agentsSkillsTag)...)
 			unreadable = unreadable.markIf(foundUnreadable, cli, KindSkill)
 			folders = append(folders, Folder{Path: trimSlash(r.AgentsSkills), Kind: KindSkill, ReadBy: []string{id}, OwnedBy: id})
-		} else if agent.ReadsAgentsSkills {
-			folders = withReader(folders, r.AgentsSkills, id)
 		}
+		// The folders of other CLIs this agent also loads: it joins their readers, when that CLI's folder is listed.
+		loadsOf(agent)
+	}
+	for _, l := range loads {
+		folders = withReader(folders, l.path, l.id)
 	}
 
 	claudeSettings, settingsStatus := readJSON(r.Claude.HookFile)

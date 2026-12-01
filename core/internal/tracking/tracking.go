@@ -7,63 +7,54 @@
 //     binaries it planted and never the machine's.
 //   - Tracked: found, and not turned off by the person. A found agent is tracked by itself (MC9).
 //   - Pinned: tracked, and in the pinned order, at most MaxPinned. An agent is never pinned by itself, with one
-//     exception: the first read that finds no agents.json and at least one tracked agent pins the tracked agents in
-//     registry order, up to MaxPinned, and stores that order at once, so the pages have agents on the first launch and
-//     an agent found later is not pinned by itself. Before any agent is found nothing is stored.
+//     exception: the first read that finds no agents.json and at least one tracked agent pins, in registry order and up
+//     to MaxPinned, the tracked agents with evidence of real use (ND39: a session log the usage scan would count), or
+//     every tracked agent when none has such evidence, so a fresh install still has agents on its pages. It stores that
+//     order at once, so an agent found later is not pinned by itself. Before any agent is found nothing is stored.
 //
-// The choices live in <data>/agents.json. Every change is one journaled file edit, so journal.undo restores the file
-// as it was. The first-launch order is stored by clis.state outside the journal, as loadout.rows stores first-seen.json
+// The choices live in <data>/agents.json (internal/agentstate reads and writes its text; the inventory reads the same
+// file, so an agent that is not tracked reads no folder there). Every change is one journaled file edit, so
+// journal.undo restores the file as it was. The first-launch order is stored by clis.state outside the journal, as loadout.rows stores first-seen.json
 // (best effort: a data folder that cannot be written leaves the order worked out again on each read). A write stores
 // the pinned order as it stands at that moment, so an agent that is pinned but no longer found loses its place at the
 // next change and can never make a sixth pin.
 package tracking
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"io/fs"
 	"os"
-	"path/filepath"
 	"slices"
 	"strconv"
-	"strings"
-	"syscall"
 
+	"spacevibe.dev/core/internal/agentstate"
 	"spacevibe.dev/core/internal/cliregistry"
 	"spacevibe.dev/core/internal/config"
 	"spacevibe.dev/core/internal/coreerr"
 	"spacevibe.dev/core/internal/fsx"
+	"spacevibe.dev/core/internal/logs"
 	"spacevibe.dev/core/internal/mutate"
 	"spacevibe.dev/core/internal/roots"
 )
 
 const (
 	// File is the choices file inside the data folder.
-	File = "agents.json"
+	File = agentstate.File
 	// MaxPinned is how many agents can be pinned (ND20).
 	MaxPinned = 5
-	version   = 1
-	// maxFileBytes caps the read: a handful of short ids.
-	maxFileBytes = 1 << 20
+	version   = agentstate.Version
 )
 
 // Refusals. None quotes the file.
 const (
 	unreadableSuffix = " could not be read as SpaceVibe's list of tracked and pinned agents, so nothing was changed."
-	unreadableOnRead = " could not be read as SpaceVibe's list of tracked and pinned agents."
-	linkSuffix       = " is a link, so SpaceVibe left it alone."
 	unknownAgent     = "SpaceVibe does not know that agent."
 	reorderMismatch  = "The new order must name each pinned agent once, so nothing was reordered."
 )
 
-// store is the file: {"version":1,"pinned":[ids in order],"untracked":[ids]}. Pinned is null until the first change.
-type store struct {
-	Version   int              `json:"version"`
-	Pinned    []cliregistry.ID `json:"pinned"`
-	Untracked []cliregistry.ID `json:"untracked"`
-}
+// store is the file (agentstate.Store).
+type store = agentstate.Store
 
 // Agent is one agent's state in clis.state.
 type Agent struct {
@@ -114,44 +105,13 @@ type Service struct {
 	max int
 }
 
-// NewService returns a service over the roots and PATH of cfg.
+// NewService returns a service over the roots and PATH of cfg (roots.SearchPath, the folders the inventory also looks
+// in through roots.Commands).
 func NewService(cfg config.Config, r roots.Roots) *Service {
-	return &Service{roots: r, path: searchPath(cfg), max: MaxPinned}
+	return &Service{roots: r, path: roots.SearchPath(cfg), max: MaxPinned}
 }
 
-// searchPath is the absolute folders of cfg.Path, in order and once each. Under SPACEVIBE_TEST=1 only those inside
-// HOME are kept, and none when HOME is unset.
-func searchPath(cfg config.Config) []string {
-	var out []string
-	for _, dir := range strings.Split(cfg.Path, string(os.PathListSeparator)) {
-		if dir == "" || !filepath.IsAbs(dir) {
-			continue
-		}
-		dir = filepath.Clean(dir)
-		// Compared through real paths: /var and /private/var name one folder on macOS.
-		if cfg.Test && (cfg.UserHome == "" || !inside(realPath(cfg.UserHome), realPath(dir))) {
-			continue
-		}
-		if !slices.Contains(out, dir) {
-			out = append(out, dir)
-		}
-	}
-	return out
-}
-
-// realPath is path with its links resolved, or path cleaned when it cannot be resolved (a folder that does not exist).
-func realPath(path string) string {
-	if real, err := filepath.EvalSymlinks(path); err == nil {
-		return real
-	}
-	return filepath.Clean(path)
-}
-
-func inside(parent, path string) bool {
-	return path == parent || strings.HasPrefix(path, parent+string(filepath.Separator))
-}
-
-func (s *Service) file() string { return filepath.Join(s.roots.Data, File) }
+func (s *Service) file() string { return agentstate.Path(s.roots.Data) }
 
 // folders are an agent's configuration folder and its own skills folder; false for an id the roots do not know.
 func (s *Service) folders(id cliregistry.ID) (root, skills string, ok bool) {
@@ -175,14 +135,21 @@ func (s *Service) found(cli cliregistry.CLI) bool {
 			return true
 		}
 	}
-	if cli.Binary == "" {
+	return roots.OnPath(s.path, cli.Binary)
+}
+
+// usedForReal is the evidence ND39 asks of a first-launch pin: the agent keeps session logs (cliregistry Supports.Logs)
+// and at least one non-empty log is where the usage scan looks for it. A stat-level check, no log is read. The
+// skills-only agents keep no countable log yet, so they never have it.
+func (s *Service) usedForReal(cli cliregistry.CLI) bool {
+	if !cli.Supports.Logs {
 		return false
 	}
-	for _, dir := range s.path {
-		info, err := os.Stat(filepath.Join(dir, cli.Binary))
-		if err == nil && info.Mode().IsRegular() && info.Mode().Perm()&0o111 != 0 {
-			return true
-		}
+	switch cli.ID {
+	case cliregistry.Claude:
+		return logs.HasLog(s.roots.Claude.Logs)
+	case cliregistry.Codex:
+		return logs.HasLog(s.roots.Codex.Logs)
 	}
 	return false
 }
@@ -193,7 +160,7 @@ func (s *Service) State(ctx context.Context) (State, error) {
 	if err := ctx.Err(); err != nil {
 		return State{}, err
 	}
-	stored, missing, err := read(s.file())
+	stored, missing, err := agentstate.Read(s.file())
 	if err != nil {
 		return State{}, err
 	}
@@ -209,7 +176,7 @@ func (s *Service) State(ctx context.Context) (State, error) {
 // write made it). Best effort and outside the journal: a failure leaves the file missing and the next read tries again.
 func (s *Service) seed(ctx context.Context, state State) {
 	path := s.file()
-	text, err := encode(store{Version: version, Pinned: state.Pinned, Untracked: []cliregistry.ID{}})
+	text, err := agentstate.Encode(store{Version: version, Pinned: state.Pinned, Untracked: []cliregistry.ID{}})
 	if err != nil {
 		return
 	}
@@ -241,9 +208,17 @@ func (s *Service) resolve(stored store) State {
 	}
 	pinned := []cliregistry.ID{}
 	if stored.Pinned == nil {
+		// The first launch (ND39): the tracked agents with evidence of real use, or every tracked agent when none has it.
 		for _, cli := range registry {
-			if tracked[cli.ID] && len(pinned) < s.max {
+			if tracked[cli.ID] && len(pinned) < s.max && s.usedForReal(cli) {
 				pinned = append(pinned, cli.ID)
+			}
+		}
+		if len(pinned) == 0 {
+			for _, cli := range registry {
+				if tracked[cli.ID] && len(pinned) < s.max {
+					pinned = append(pinned, cli.ID)
+				}
 			}
 		}
 	} else {
@@ -379,13 +354,13 @@ func (s *Service) edit(ctx context.Context, label string, change func(State, *st
 			return err
 		}
 		if info, err := os.Lstat(path); err == nil && info.Mode()&fs.ModeSymlink != 0 {
-			return conflict(path + linkSuffix)
+			return conflict(path + agentstate.LinkSuffix)
 		}
 		var err error
 		entry, err = tx.Edit(path, label, validText(path), func(current *string) (*string, error) {
-			stored := store{Version: version, Untracked: []cliregistry.ID{}}
+			stored := agentstate.Empty()
 			if current != nil {
-				parsed, err := parse([]byte(*current))
+				parsed, err := agentstate.Parse([]byte(*current))
 				if err != nil {
 					return nil, conflict(path + unreadableSuffix)
 				}
@@ -396,7 +371,7 @@ func (s *Service) edit(ctx context.Context, label string, change func(State, *st
 			if err := change(state, &next); err != nil {
 				return nil, err
 			}
-			text, err := encode(next)
+			text, err := agentstate.Encode(next)
 			if err != nil {
 				return nil, err
 			}
@@ -445,95 +420,10 @@ func without(ids []cliregistry.ID, id cliregistry.ID) []cliregistry.ID {
 	return slices.DeleteFunc(slices.Clone(ids), func(x cliregistry.ID) bool { return x == id })
 }
 
-// read is the stored choices at path; missing is true for the first launch (no file). Anything else that is not the
-// list is a 409.
-func read(path string) (st store, missing bool, err error) {
-	if info, err := os.Lstat(path); err == nil && info.Mode()&fs.ModeSymlink != 0 {
-		return store{}, false, conflict(path + linkSuffix)
-	}
-	data, err := fsx.ReadRegular(path, maxFileBytes)
-	if err != nil {
-		if errors.Is(err, fs.ErrNotExist) {
-			return store{Version: version, Untracked: []cliregistry.ID{}}, true, nil
-		}
-		if errors.Is(err, syscall.ENOTDIR) {
-			return store{Version: version, Untracked: []cliregistry.ID{}}, false, nil
-		}
-		return store{}, false, conflict(path + unreadableOnRead)
-	}
-	parsed, err := parse(data)
-	if err != nil {
-		return store{}, false, conflict(path + unreadableOnRead)
-	}
-	return parsed, false, nil
-}
-
-var errNotTheList = errors.New("not the list of tracked and pinned agents")
-
-// parse is the choices of a file: version 1, a pinned array or null, an untracked array of ids. A repeated id is kept
-// once, at its first place. An id the registry no longer holds is kept and ignored (resolve never finds it tracked).
-// Any other shape, a newer version or an id that is not lowercase letters, digits and dashes included, is an error, so
-// the file is never overwritten or read as empty.
-func parse(data []byte) (store, error) {
-	var st store
-	dec := json.NewDecoder(bytes.NewReader(data))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&st); err != nil || dec.More() || st.Version != version || st.Untracked == nil {
-		return store{}, errNotTheList
-	}
-	clean := func(ids []cliregistry.ID) ([]cliregistry.ID, error) {
-		if ids == nil {
-			return nil, nil
-		}
-		out := []cliregistry.ID{}
-		for _, id := range ids {
-			if !validID(id) {
-				return nil, errNotTheList
-			}
-			if !slices.Contains(out, id) {
-				out = append(out, id)
-			}
-		}
-		return out, nil
-	}
-	var err error
-	if st.Pinned, err = clean(st.Pinned); err != nil {
-		return store{}, err
-	}
-	if st.Untracked, err = clean(st.Untracked); err != nil {
-		return store{}, err
-	}
-	return st, nil
-}
-
-// validID is the shape of a registry id: 1 to 64 bytes of lowercase ASCII letters, digits and dashes.
-func validID(id cliregistry.ID) bool {
-	if id == "" || len(id) > 64 {
-		return false
-	}
-	for _, r := range id {
-		if (r < 'a' || r > 'z') && (r < '0' || r > '9') && r != '-' {
-			return false
-		}
-	}
-	return true
-}
-
-// encode is the file text: compact JSON and a final newline.
-func encode(st store) (string, error) {
-	var buf bytes.Buffer
-	enc := json.NewEncoder(&buf)
-	enc.SetEscapeHTML(false)
-	if err := enc.Encode(st); err != nil {
-		return "", err
-	}
-	return buf.String(), nil
-}
-
 // validText is the check of the bytes read back from the temp file before the rename.
 func validText(path string) func(string) error {
 	return func(text string) error {
-		if _, err := parse([]byte(text)); err != nil {
+		if _, err := agentstate.Parse([]byte(text)); err != nil {
 			return coreerr.NewStatus(path+unreadableSuffix, coreerr.StatusInternalFailure)
 		}
 		return nil

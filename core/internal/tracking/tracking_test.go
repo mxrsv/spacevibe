@@ -96,7 +96,8 @@ func ids(xs ...cliregistry.ID) []cliregistry.ID { return xs }
 
 func agent(st State, id cliregistry.ID) Agent { return st.agent(id) }
 
-// The first launch: found by folder, tracked by itself, and the tracked agents pinned in registry order.
+// The first launch with no session log anywhere: found by folder, tracked by itself, and every tracked agent pinned in
+// registry order (ND39's fallback, so a fresh install is not empty).
 func TestFirstLaunchPinsTheFoundAgentsInRegistryOrder(t *testing.T) {
 	h := newHome(t, cliregistry.Cursor, cliregistry.Claude, cliregistry.OpenCode)
 	st := state(t, h.service())
@@ -138,6 +139,74 @@ func TestFirstLaunchPinsTheFoundAgentsInRegistryOrder(t *testing.T) {
 	}
 }
 
+// writeLog puts a session log with one line where the usage scan looks for the agent's logs.
+func (h *home) writeLog(t *testing.T, rel string, text string) {
+	t.Helper()
+	path := filepath.Join(h.root, rel)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// ND39: the first launch pins only the agents with evidence of real use, a session log the usage scan would count. A
+// folder or a command alone is no such evidence, nor is an empty log; the skills-only agents keep no countable log, so
+// they are tracked and not pinned.
+func TestFirstLaunchPinsOnlyTheAgentsWithSessionLogs(t *testing.T) {
+	h := newHome(t, cliregistry.Claude, cliregistry.Codex, cliregistry.OpenCode, cliregistry.Cursor)
+	h.writeLog(t, ".claude/projects/-p/s1.jsonl", "{}\n")
+	h.writeLog(t, ".codex/sessions/2026/11/30/rollout-1.jsonl", "")
+	st := state(t, h.service())
+	if want := ids(cliregistry.Claude); !slices.Equal(st.Pinned, want) {
+		t.Fatalf("pinned = %v, want %v", st.Pinned, want)
+	}
+	for _, id := range ids(cliregistry.Codex, cliregistry.OpenCode, cliregistry.Cursor) {
+		if a := agent(st, id); !a.Found || !a.Tracked || a.Pinned {
+			t.Errorf("%s = %+v, want found and tracked, not pinned", id, a)
+		}
+	}
+	data, err := os.ReadFile(filepath.Join(h.r.Data, File))
+	if err != nil || string(data) != `{"version":1,"pinned":["claude"],"untracked":[]}`+"\n" {
+		t.Fatalf("stored %q, %v", data, err)
+	}
+	// Stored once: Codex's first session afterwards does not pin it by itself.
+	h.writeLog(t, ".codex/sessions/2026/11/30/rollout-2.jsonl.zst", "x")
+	if st := state(t, h.service()); !slices.Equal(st.Pinned, ids(cliregistry.Claude)) {
+		t.Fatalf("after a Codex session: pinned %v", st.Pinned)
+	}
+}
+
+// A compressed Codex rollout counts as evidence like a plain one, and Claude Code with no log stays unpinned.
+func TestFirstLaunchCountsACompressedCodexLog(t *testing.T) {
+	h := newHome(t, cliregistry.Claude, cliregistry.Codex)
+	h.writeLog(t, ".codex/sessions/2026/11/03/rollout-1.jsonl.zst", "x")
+	if st := state(t, h.service()); !slices.Equal(st.Pinned, ids(cliregistry.Codex)) {
+		t.Fatalf("pinned = %v, want codex", st.Pinned)
+	}
+}
+
+// An agents.json that exists is never rewritten by a read, whatever the logs say now.
+func TestAnExistingListIsNotReseeded(t *testing.T) {
+	h := newHome(t, cliregistry.Claude, cliregistry.Codex, cliregistry.Cursor)
+	h.writeLog(t, ".claude/projects/-p/s1.jsonl", "{}\n")
+	path := filepath.Join(h.r.Data, File)
+	if err := os.MkdirAll(h.r.Data, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	text := `{"version":1,"pinned":["cursor","codex"],"untracked":[]}`
+	if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if st := state(t, h.service()); !slices.Equal(st.Pinned, ids(cliregistry.Cursor, cliregistry.Codex)) {
+		t.Fatalf("pinned = %v", st.Pinned)
+	}
+	if got, _ := os.ReadFile(path); string(got) != text {
+		t.Fatalf("file rewritten: %q", got)
+	}
+}
+
 // Nothing found is not a first launch to store: an agent installed afterwards is still pinned by the default.
 func TestFirstLaunchWithNoAgentStoresNothing(t *testing.T) {
 	h := newHome(t)
@@ -169,11 +238,11 @@ func TestSearchPathUnderTestComparesRealPaths(t *testing.T) {
 		t.Fatal(err)
 	}
 	cfg := config.Config{Test: true, UserHome: link, Path: bin}
-	if got := searchPath(cfg); !slices.Equal(got, []string{bin}) {
+	if got := roots.SearchPath(cfg); !slices.Equal(got, []string{bin}) {
 		t.Fatalf("HOME through a link: %v", got)
 	}
 	cfg.UserHome, cfg.Path = real, filepath.Join(link, "bin")
-	if got := searchPath(cfg); !slices.Equal(got, []string{filepath.Join(link, "bin")}) {
+	if got := roots.SearchPath(cfg); !slices.Equal(got, []string{filepath.Join(link, "bin")}) {
 		t.Fatalf("PATH through a link: %v", got)
 	}
 }
@@ -244,15 +313,15 @@ func TestFoundByBinaryOnPath(t *testing.T) {
 
 func TestSearchPathKeepsAbsoluteFoldersOnceAndHomeOnlyUnderTest(t *testing.T) {
 	cfg := config.Config{Test: true, UserHome: "/h", Path: "/h/bin::/h/bin/:rel:/usr/bin:/h2/bin:/h"}
-	if got, want := searchPath(cfg), []string{"/h/bin", "/h"}; !slices.Equal(got, want) {
+	if got, want := roots.SearchPath(cfg), []string{"/h/bin", "/h"}; !slices.Equal(got, want) {
 		t.Fatalf("test path = %v, want %v", got, want)
 	}
 	cfg.UserHome = ""
-	if got := searchPath(cfg); len(got) != 0 {
+	if got := roots.SearchPath(cfg); len(got) != 0 {
 		t.Fatalf("no HOME under test: %v", got)
 	}
 	cfg.Test = false
-	if got, want := searchPath(cfg), []string{"/h/bin", "/usr/bin", "/h2/bin", "/h"}; !slices.Equal(got, want) {
+	if got, want := roots.SearchPath(cfg), []string{"/h/bin", "/usr/bin", "/h2/bin", "/h"}; !slices.Equal(got, want) {
 		t.Fatalf("path = %v, want %v", got, want)
 	}
 }

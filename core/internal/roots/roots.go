@@ -76,6 +76,9 @@ type Roots struct {
 	Trash string
 	// SkillsAgents are the agents read for skills only, in registry order (OpenCode, Cursor CLI, Antigravity CLI).
 	SkillsAgents []SkillsAgent
+	// Commands are the PATH folders an agent's command is looked for in (SearchPath): an agent is found by its folder
+	// or by its command there (MC8). Nothing is run from them.
+	Commands []string
 }
 
 // TestTrashName is the folder inside the data folder that stands in for the macOS Trash under SPACEVIBE_TEST=1.
@@ -148,6 +151,7 @@ func Resolve(cfg config.Config, realHome string) (Roots, error) {
 		AgentsSkills: agentsSkills,
 		Trash:        trash,
 		SkillsAgents: skillsAgents,
+		Commands:     SearchPath(cfg),
 	}, nil
 }
 

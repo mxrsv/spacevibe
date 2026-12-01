@@ -5,6 +5,7 @@ import (
 	"slices"
 	"testing"
 
+	"spacevibe.dev/core/internal/roots"
 	"spacevibe.dev/core/internal/usage"
 )
 
@@ -192,3 +193,101 @@ func TestASkillsFolderThatIsAFile(t *testing.T) {
 	}
 }
 
+// rowsOn is readyRows over roots the test has adjusted (PATH folders).
+func rowsOn(t *testing.T, r roots.Roots) LoadoutRows {
+	t.Helper()
+	return BuildLoadoutRows(Read(r), usage.Ready(scanOf(t, r)), mustTime(t, "2026-12-01T00:00:00Z"))
+}
+
+// An agent the person stopped tracking reads nothing, like one that is not found: it joins no folder's readers, its own
+// folder is not read and its cell is missing. So a skill only Cursor CLI made "not known" counts again on what Claude
+// Code's logs say (ND38 no longer applies to it). Tracked and not pinned is still a reader: pinning is what pages show.
+func TestAnUntrackedAgentReadsNothing(t *testing.T) {
+	h := newTempHome(t)
+	h.write(".claude/skills/foo/SKILL.md", skillFile("foo"))
+	h.write(".cursor/skills/mine/SKILL.md", skillFile("mine"))
+	// One Claude Code session that used no skill: foo's Claude Code cell is a counted zero.
+	h.write(".claude/projects/-p/s1.jsonl", `{"type":"user","timestamp":"2026-11-30T10:00:00.000Z","sessionId":"s1","message":{"role":"user","content":"hi"}}`+"\n")
+	mkdirs(t, h, ".codex")
+
+	// Tracked and not pinned: Cursor CLI still loads ~/.claude/skills.
+	h.write(".spacevibe/agents.json", `{"version":1,"pinned":["claude","codex"],"untracked":[]}`)
+	rows := readyRows(t, h)
+	if f := folderOf(rows, h.path(".claude/skills")); f == nil || !slices.Equal(f.ReadBy, []string{"claude", "cursor"}) {
+		t.Fatalf("tracked, not pinned: ~/.claude/skills %+v", f)
+	}
+	if foo := memberAt(rows, h.path(".claude/skills/foo")); foo == nil || foo.CLICells["cursor"].State != CLICellUnmeasurable {
+		t.Fatalf("tracked, not pinned: foo %+v", foo)
+	}
+
+	h.write(".spacevibe/agents.json", `{"version":1,"pinned":["claude","codex"],"untracked":["cursor"]}`)
+	rows = readyRows(t, h)
+	if f := folderOf(rows, h.path(".claude/skills")); f == nil || !slices.Equal(f.ReadBy, []string{"claude"}) {
+		t.Fatalf("untracked: ~/.claude/skills %+v", f)
+	}
+	if f := folderOf(rows, h.path(".codex/skills")); f == nil || !slices.Equal(f.ReadBy, []string{"codex"}) {
+		t.Fatalf("untracked: ~/.codex/skills %+v", f)
+	}
+	if folderOf(rows, h.path(".cursor/skills")) != nil || memberAt(rows, h.path(".cursor/skills/mine")) != nil {
+		t.Fatal("untracked: Cursor CLI's own folder was read")
+	}
+	foo := memberAt(rows, h.path(".claude/skills/foo"))
+	if foo == nil {
+		t.Fatal("no skill foo")
+	}
+	for id, cell := range foo.CLICells {
+		if cell.State == CLICellUnmeasurable || cell.State == CLICellUnknown {
+			t.Errorf("untracked: %s cell is %s, so the row could not read Never used", id, cell.State)
+		}
+	}
+	if got := foo.CLICells["cursor"].State; got != CLICellMissing {
+		t.Errorf("untracked: cursor cell = %s, want missing", got)
+	}
+	if c := foo.CLICells["claude"]; c.State != CLICellCounted || c.Sessions == nil || *c.Sessions != 0 {
+		t.Errorf("untracked: claude cell = %+v, want counted 0", c)
+	}
+
+	// A file that is not the list leaves every found agent a reader: a removal still has to name it.
+	h.write(".spacevibe/agents.json", "{")
+	if f := folderOf(readyRows(t, h), h.path(".claude/skills")); f == nil || !slices.Equal(f.ReadBy, []string{"claude", "cursor"}) {
+		t.Fatalf("unreadable list: ~/.claude/skills %+v", f)
+	}
+}
+
+// An agent found by its command on PATH alone (MC8) has no folder of its own, but it loads the folders of others, so it
+// is their reader as long as it is tracked; untracked, it is not.
+func TestAnAgentFoundByItsCommandIsAReader(t *testing.T) {
+	h := newTempHome(t)
+	h.write(".claude/skills/foo/SKILL.md", skillFile("foo"))
+	h.write(".agents/skills/s/SKILL.md", skillFile("s"))
+	bin := h.write("bin/opencode", "#!/bin/sh\nexit 1\n")
+	if err := os.Chmod(bin, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	r := h.roots()
+	if len(r.Commands) != 0 {
+		t.Fatalf("no PATH given, yet commands %v", r.Commands)
+	}
+	if f := folderOf(rowsOn(t, r), h.path(".claude/skills")); f == nil || !slices.Equal(f.ReadBy, []string{"claude"}) {
+		t.Fatalf("command not on PATH: %+v", f)
+	}
+	r.Commands = []string{h.path("bin")}
+	rows := rowsOn(t, r)
+	if f := folderOf(rows, h.path(".claude/skills")); f == nil || !slices.Equal(f.ReadBy, []string{"claude", "opencode"}) {
+		t.Fatalf("~/.claude/skills: %+v", f)
+	}
+	// No Codex: OpenCode is the first found agent that reads ~/.agents/skills, so it lists it.
+	if f := folderOf(rows, h.path(".agents/skills")); f == nil || !slices.Equal(f.ReadBy, []string{"opencode"}) || f.OwnedBy != "opencode" {
+		t.Fatalf("~/.agents/skills: %+v", f)
+	}
+	if folderOf(rows, h.path(".config/opencode/skills")) != nil {
+		t.Fatal("a folder that does not exist was listed as OpenCode's own")
+	}
+	if foo := memberAt(rows, h.path(".claude/skills/foo")); foo == nil || foo.CLICells["opencode"].State != CLICellUnmeasurable {
+		t.Fatalf("foo: %+v", foo)
+	}
+	h.write(".spacevibe/agents.json", `{"version":1,"pinned":["claude"],"untracked":["opencode"]}`)
+	if f := folderOf(rowsOn(t, r), h.path(".claude/skills")); f == nil || !slices.Equal(f.ReadBy, []string{"claude"}) {
+		t.Fatalf("untracked: %+v", f)
+	}
+}

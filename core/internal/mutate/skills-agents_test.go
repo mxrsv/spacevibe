@@ -115,6 +115,36 @@ func TestRemoveFromAFolderOtherAgentsReadNeedsThemAll(t *testing.T) {
 	wantSameTree(t, before, tree(t, h.root))
 }
 
+// An agent the person stopped tracking is no reader (<data>/agents.json): a removal no longer has to name it, and naming
+// it is refused because it does not have the skill. One that is tracked and not pinned still has to be named.
+func TestRemoveFromLeavesOutAnUntrackedAgent(t *testing.T) {
+	h := fiveAgentHome(t)
+	h.write(".spacevibe/agents.json", `{"version":1,"pinned":["claude","codex"],"untracked":["cursor"]}`)
+	r := h.roots()
+	before := tree(t, h.root)
+	id := memberID(t, r, h.path(".claude/skills/foo"))
+
+	_, err := RemoveFrom(r, id, []string{"claude"})
+	want := "foo is one file that Claude Code and OpenCode read, so it can only be removed from all of them at once. Nothing was changed."
+	if msg := wantErr(t, err, coreerr.StatusConflict); msg != want {
+		t.Fatal(msg)
+	}
+	_, err = RemoveFrom(r, id, []string{"claude", "opencode", "cursor"})
+	if msg := wantErr(t, err, coreerr.StatusConflict); msg != "Cursor CLI does not have foo, so nothing was removed." {
+		t.Fatal(msg)
+	}
+	wantSameTree(t, before, tree(t, h.root))
+
+	h.write(".spacevibe/agents.json", `{"version":1,"pinned":["claude","codex"],"untracked":["cursor","opencode"]}`)
+	before = tree(t, h.root)
+	res := must(RemoveFrom(r, id, []string{"claude"}))
+	if !slices.Equal(res.Lost, []string{"claude"}) || len(res.StillHave) != 0 {
+		t.Fatalf("result %+v", res)
+	}
+	must(Undo(r, res.Entry.ID))
+	wantSameTree(t, before, tree(t, h.root))
+}
+
 // A skill in a skills-only agent's own folder, and in Antigravity CLI's ~/.gemini/skills, is removed and restored.
 func TestRemoveFromASkillsOnlyAgentsOwnFolders(t *testing.T) {
 	h := fiveAgentHome(t)

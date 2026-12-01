@@ -358,11 +358,12 @@ extension FrameWrite {
     static let agentsControl = "agents"
 
     /// Tracking on or off (`clis.track`); off unpins a pinned agent in the same write. Every page reads the pinned agents, so the
-    /// whole store follows the re-read of `clis.state`.
+    /// whole store follows the re-read of `clis.state`. `loadout.rows` is read again too: an agent that is not tracked reads no
+    /// folder there, so its cells and the folders' readers change with it (inventory.md "Skills-only agents").
     static func track(_ cli: CoreRegistryCLI, tracked: Bool, wasPinned: Bool) -> FrameWrite {
         FrameWrite(control: agentsControl,
                    label: tracked ? AgentsPageWording.tracked(cli.name) : AgentsPageWording.untracked(cli.name, wasPinned: wasPinned),
-                   touches: [.agents, .journal]) { .entry(try await $0.clisTrack(cli: cli.id, tracked: tracked).entry) }
+                   touches: [.agents, .loadout, .journal]) { .entry(try await $0.clisTrack(cli: cli.id, tracked: tracked).entry) }
     }
 
     /// A pin (last in the order, or in the place of `replacing`) or an unpin (`clis.pin`).

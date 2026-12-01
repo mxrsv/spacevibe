@@ -28,7 +28,7 @@ _Avoid_: Loadout (old page name; it survives only in the core's wire methods `lo
 SpaceVibe detected this agent on this Mac.
 
 **Tracked**:
-SpaceVibe reads this agent's folders. Only a found agent can be tracked.
+SpaceVibe reads this agent's folders. Only a found agent can be tracked; one that is not tracked counts as not there, so it has no skill and a removal never asks for it. Claude Code and Codex are still read when not tracked, and only hidden from the pages.
 
 **Pinned**:
 One of at most five tracked agents, in an order the person sets, that the main pages show and count. A tracked agent that is not pinned appears only in the "All agents" menu and on the Agents screen (ND20).

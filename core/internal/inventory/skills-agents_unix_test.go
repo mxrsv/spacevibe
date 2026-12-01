@@ -29,3 +29,19 @@ func TestAnAgentWhoseRootCannotBeReadStillCountsAsAReader(t *testing.T) {
 		t.Fatalf("%d extra items from a folder that cannot be read", len(rows.ExtraItems))
 	}
 }
+
+// An agent whose root cannot be read joins the readers of ~/.agents/skills even when another agent, later in the
+// registry, is the one that lists that folder (no Codex here).
+func TestAnUnreadableAgentJoinsAFolderListedAfterIt(t *testing.T) {
+	requireNotRoot(t)
+	h := newTempHome(t)
+	h.write(".agents/skills/s/SKILL.md", skillFile("s"))
+	mkdirs(t, h, ".cursor")
+	h.write(".config/opencode/skills/mine/SKILL.md", skillFile("mine"))
+	denyFolder(t, h.path(".config"))
+	rows := readyRows(t, h)
+	f := folderOf(rows, h.path(".agents/skills"))
+	if f == nil || !slices.Equal(f.ReadBy, []string{"opencode", "cursor"}) || f.OwnedBy != "cursor" {
+		t.Fatalf("~/.agents/skills: %+v, want OpenCode among the readers and Cursor CLI the owner", f)
+	}
+}

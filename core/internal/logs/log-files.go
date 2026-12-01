@@ -60,6 +60,29 @@ func Walk(directory string) []string {
 	return out
 }
 
+// HasLog reports whether Walk would list at least one log under directory that is not empty. It stops at the first one
+// and reads no log: a stat of each entry is all it does. Used as evidence that a CLI was really used (clis.state's
+// first launch); a session with no line in it is no such evidence.
+func HasLog(directory string) bool {
+	entries, err := os.ReadDir(directory)
+	if err != nil {
+		return false
+	}
+	for _, entry := range entries {
+		switch {
+		case entry.IsDir():
+			if HasLog(filepath.Join(directory, entry.Name())) {
+				return true
+			}
+		case entry.Type().IsRegular() && IsLog(entry.Name()):
+			if info, err := entry.Info(); err == nil && info.Size() > 0 {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func collect(directory string, out *[]string) {
 	entries, err := os.ReadDir(directory)
 	if err != nil {

@@ -248,8 +248,12 @@ func writeCases(t *testing.T) {
 			MaxPinned int
 		}
 		decodeInto(t, c.ok(c.call("1", "clis.state", `{}`)), &st)
-		if strings.Join(st.Pinned, ",") != "claude,codex,opencode" || st.MaxPinned != 5 || len(st.Agents) != 5 {
+		// The first launch pins the agents with session logs only (ND39): OpenCode is found and tracked, not pinned.
+		if strings.Join(st.Pinned, ",") != "claude,codex" || st.MaxPinned != 5 || len(st.Agents) != 5 {
 			t.Fatalf("first state: %+v", st)
+		}
+		if a := st.Agents[2]; a.ID != "opencode" || !a.Found || !a.Tracked || a.Pinned {
+			t.Fatalf("opencode: %+v", a)
 		}
 		if a := st.Agents[3]; a.ID != "cursor" || a.Found || a.Tracked || a.Pinned {
 			t.Fatalf("cursor: %+v", a)
@@ -265,7 +269,7 @@ func writeCases(t *testing.T) {
 		if got := c.status(c.call("4", "clis.track", `{"cli":"gemini","tracked":false}`)); got != 400 {
 			t.Errorf("an unknown agent: status %d", got)
 		}
-		if got := c.status(c.call("5", "clis.reorder", `{"pinned":["claude","codex"]}`)); got != 409 {
+		if got := c.status(c.call("5", "clis.reorder", `{"pinned":["claude"]}`)); got != 409 {
 			t.Errorf("a reorder that leaves one out: status %d", got)
 		}
 		c.wantError(c.call("6", "clis.pin", `{"cli":"codex","pinned":false,"at":1}`), -32602)
@@ -281,7 +285,7 @@ func writeCases(t *testing.T) {
 				Count     int
 			}
 		}
-		decodeInto(t, c.ok(c.call("8", "clis.reorder", `{"pinned":["opencode","claude","codex"]}`)), &reordered)
+		decodeInto(t, c.ok(c.call("8", "clis.reorder", `{"pinned":["codex","claude"]}`)), &reordered)
 		c.norm.mask(reordered.Entry.ID, "$ENTRY_ID")
 		if reordered.Entry.Label != "Reordered the pinned agents" || reordered.Entry.Count != 1 {
 			t.Fatalf("entry %+v", reordered.Entry)
@@ -292,18 +296,18 @@ func writeCases(t *testing.T) {
 			t.Fatalf("entry %+v", untracked.Entry)
 		}
 		decodeInto(t, c.ok(c.call("10", "clis.state", `{}`)), &st)
-		if strings.Join(st.Pinned, ",") != "opencode,codex" || st.Agents[0].Tracked {
+		if strings.Join(st.Pinned, ",") != "codex" || st.Agents[0].Tracked {
 			t.Fatalf("after untracking a pinned agent: %+v", st)
 		}
 		decodeInto(t, c.ok(c.call("11", "journal.undo", `{"id":"`+untracked.Entry.ID+`"}`)), &struct{ Label string }{})
 		decodeInto(t, c.ok(c.call("12", "clis.state", `{}`)), &st)
-		if strings.Join(st.Pinned, ",") != "opencode,claude,codex" {
+		if strings.Join(st.Pinned, ",") != "codex,claude" {
 			t.Fatalf("after Undo: pinned %v", st.Pinned)
 		}
 		decodeInto(t, c.ok(c.call("13", "journal.undo", `{"id":"`+reordered.Entry.ID+`"}`)), &struct{ Label string }{})
 		// The first clis.state stored the first-launch order outside the journal: Undo of the first write goes back to it.
 		data, err := os.ReadFile(filepath.Join(home, ".spacevibe", "agents.json"))
-		if err != nil || string(data) != `{"version":1,"pinned":["claude","codex","opencode"],"untracked":[]}`+"\n" {
+		if err != nil || string(data) != `{"version":1,"pinned":["claude","codex"],"untracked":[]}`+"\n" {
 			t.Errorf("after Undo of the first write: %q, %v", data, err)
 		}
 		c.finish("clis_track_pin_then_undo")
