@@ -1,6 +1,7 @@
 package limits
 
 import (
+	"fmt"
 	"go/parser"
 	"go/token"
 	"path/filepath"
@@ -340,3 +341,61 @@ func TestNoNetworkOrProcess(t *testing.T) {
 
 // after5s is a timeout channel for the tests that must not block on a FIFO.
 func after5s() <-chan time.Time { return time.After(5 * time.Second) }
+
+// forkRollout is a Codex fork of the rollout "parent": its session_meta, then the copy of the parent (the parent's
+// session_meta, filler lines and rows, all re-stamped in one burst at at+ms) ending with the fork's own
+// thread_settings_applied, then own (the fork's lines after the copy).
+func forkRollout(at string, filler int, rows []string, own ...string) []string {
+	stamp := func(ms int) string { return fmt.Sprintf("%s.%03dZ", at, ms) }
+	lines := []string{
+		`{"timestamp":"` + stamp(0) + `","type":"session_meta","payload":{"id":"child","forked_from_id":"parent"}}`,
+		`{"timestamp":"` + stamp(2) + `","type":"session_meta","payload":{"id":"parent"}}`,
+	}
+	pad := strings.Repeat("x", 1024)
+	for range filler {
+		lines = append(lines, `{"timestamp":"`+stamp(3)+`","type":"response_item","payload":{"type":"message","text":"`+pad+`"}}`)
+	}
+	for _, row := range rows {
+		lines = append(lines, tokenCount(stamp(4), row))
+	}
+	lines = append(lines, `{"timestamp":"`+stamp(5)+`","type":"event_msg","payload":{"type":"thread_settings_applied"}}`)
+	return append(lines, own...)
+}
+
+// A fresh fork holds only its parent's token_count rows, re-stamped when Codex copied them. They are not a reading:
+// the parent's own row is, with its own time, so the older relative reset is not moved forward either.
+func TestCodexUnpromptedForkIsNotAReading(t *testing.T) {
+	parentRow := `{"primary":{"used_percent":30,"window_minutes":300,"resets_in_seconds":600}}`
+	for name, filler := range map[string]int{"small": 0, "copy larger than the tail read": codexTailBytes/1024 + 64} {
+		t.Run(name, func(t *testing.T) {
+			h := newTempHome(t)
+			h.rollout("rollout-parent", []string{
+				`{"timestamp":"2026-11-03T09:00:00.000Z","type":"session_meta","payload":{"id":"parent"}}`,
+				tokenCount("2026-11-03T09:00:00.000Z", parentRow),
+			}, testNow-3600)
+			h.rollout("rollout-fork", forkRollout("2026-11-03T10:00:00", filler, []string{parentRow}), testNow)
+			e := entryFor(t, h, Codex)
+			windows := wantMeasured(t, e)
+			if *e.At != 1_793_696_400 || len(windows) != 1 || windows[0].UsedPercent != 30 || windows[0].ResetsAt != 1_793_697_000 {
+				t.Errorf("at %v, windows %+v", *e.At, windows)
+			}
+		})
+	}
+}
+
+// Once the fork has a token_count of its own, that row is the reading; a fork that is the only log reads notRecorded.
+func TestCodexForkOwnRow(t *testing.T) {
+	parentRow := `{"primary":{"used_percent":30,"window_minutes":300,"resets_at":1794200000}}`
+	ownRow := `{"primary":{"used_percent":45,"window_minutes":300,"resets_at":1794200000}}`
+	h := newTempHome(t)
+	h.rollout("rollout-fork", forkRollout("2026-11-03T10:00:00", 0, []string{parentRow}), testNow)
+	if s := entryFor(t, h, Codex).State; s != NotRecorded {
+		t.Fatalf("unprompted fork alone: %s", s)
+	}
+	h.rollout("rollout-fork", forkRollout("2026-11-03T10:00:00", 0, []string{parentRow}, tokenCount("2026-11-03T10:05:00.000Z", ownRow)), testNow)
+	e := entryFor(t, h, Codex)
+	windows := wantMeasured(t, e)
+	if *e.At != 1_793_700_300 || windows[0].UsedPercent != 45 {
+		t.Errorf("at %v, windows %+v", *e.At, windows)
+	}
+}
