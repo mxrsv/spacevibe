@@ -94,7 +94,7 @@ extension FrameWrites {
 }
 
 /// The Journal window (Settings › Data › Show Journal): its own `Window` scene beside Settings, declared by
-/// `SpaceVibeFrameApp` only. It reads the app's frame model (the one the main window shows) and undoes through the write
+/// `SpaceVibeApp` only. It reads the app's frame model (the one the main window shows) and undoes through the write
 /// path (AR4) with its own toast host, so a refusal shows here and nowhere else.
 struct JournalWindow: View {
     static let windowID = "journal"

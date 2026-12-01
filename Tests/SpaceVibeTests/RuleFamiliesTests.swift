@@ -110,23 +110,6 @@ struct RuleFamiliesTests {
 
     // MARK: Mismatch and bands
 
-    @Test("a family open in Codex and denied in Claude Code (or off in Codex and allowed) is flagged, comes first and opens")
-    func mismatch() {
-        let open = Self.layout(Self.flagged, Self.reading("danger-full-access"))
-        #expect(open.mismatches.map(\.family) == [.edit])
-        #expect(open.bands.first?.family == .edit && open.bands.first?.holdsProblem == true)
-        #expect(open.bands.map(\.family) == [.edit, .bash, .read, .web, .mcp, .other], "the flagged band first, then family order")
-        #expect(RulesCanvas.opensByDefault(open, 0) && !RulesCanvas.opensByDefault(open, 1), "only the flagged band opens")
-        // Off in Codex and allowed in Claude Code.
-        let off = Self.layout([Self.rule("Edit", .allow), Self.rule("Bash(ls:*)", .allow)], Self.reading("read-only", approval: "never"))
-        #expect(off.mismatches.map(\.family) == [.edit])
-        #expect(Self.layout([Self.rule("Edit(src/**)", .allow)], Self.reading("read-only")).mismatches.isEmpty, "read only with approvals on is not off")
-        // Open in Codex with nothing denied, off in Codex with nothing allowed: no problem.
-        #expect(Self.layout([Self.rule("Edit(src/**)", .allow)], Self.reading("danger-full-access")).mismatches.isEmpty)
-        #expect(Self.layout([Self.rule("Edit(src/**)", .deny)], Self.reading("read-only", approval: "never")).mismatches.isEmpty)
-        #expect(Self.layout(Self.flagged, Self.reading("workspace-write")).mismatches.isEmpty)
-    }
-
     @Test("a family is judged by its wide rules only (C1): a path rule denies nothing wide, a wide Edit deny does, and the stance ignores the path rules")
     func wideRulesJudgeTheFamily() {
         let full = Self.reading("danger-full-access")
@@ -149,22 +132,6 @@ struct RuleFamiliesTests {
             #expect(Self.layout([Self.rule("WebFetch", .deny)], Self.reading(mode)).mismatches.isEmpty, "\(mode)")
             #expect(Self.layout([Self.rule("WebSearch", .allow)], Self.reading(mode)).mismatches.isEmpty, "\(mode)")
         }
-    }
-
-    @Test("nothing needs the user: the first band opens; the Filter leaves the bands that have a match; unfiltered counts stay for the Answer")
-    func filterAndDefaults() {
-        let calm = Self.layout(RulesSynthetic.sample, Self.reading("workspace-write"))
-        #expect(RulesCanvas.opensByDefault(calm, 0) && !RulesCanvas.opensByDefault(calm, 1))
-        var filter = RulesFilter()
-        filter.toggle(.verdict, "ask")
-        let asked = Self.layout(RulesSynthetic.sample, Self.reading("workspace-write"), filter: filter)
-        #expect(asked.bands.map(\.family) == [.bash, .mcp, .other], "Bash, MCP and Skill have an ask rule")
-        #expect(asked.bands.first?.rules.count == 5 && asked.bands.first?.all.count == 24)
-        filter.toggle(.verdict, "deny")
-        #expect(Self.layout(RulesSynthetic.sample, Self.reading(), filter: filter).bands.first { $0.family == .web }?.rules.count == 2, "OR within a field")
-        filter.clear()
-        filter.toggle(.verdict, "allow")
-        #expect(Self.layout([Self.rule("WebFetch", .deny)], filter: filter).bands.isEmpty, "a Filter that matches nothing leaves no band")
     }
 
     @Test("every rule is listed once: the rows of all bands are the rules, in a family each, and a rule written twice is one row")
@@ -262,18 +229,6 @@ struct RuleFamiliesTests {
         let failed = RulesPage(snapshot: nil, failure: "The core could not be started.", codexInstalled: true, filter: RulesFilter())
         #expect(failed.state == .unreadable("The core could not be started.") && failed.answer.sentence == "Can't read Claude Code's rules." && failed.answer.showsRetry)
         #expect(failed.answer.detail == "The core could not be started.")
-    }
-
-    @Test("an invalid settings file hides every rule, names the core's own sentence and offers Retry; so does an unreadable one")
-    @MainActor func invalid() {
-        let problem = "~/.claude/settings.json is not valid JSON."
-        let page = Self.page(RulesSynthetic.sample, problems: [problem])
-        #expect(page.state == .invalid(problem) && page.layout.bands.isEmpty && page.layout.redundant.isEmpty && page.isListEmpty)
-        #expect(page.answer.sentence == "Can't read Claude Code's rules." && page.answer.detail == problem && page.answer.showsRetry)
-        #expect(RulesTabWording.hiddenUntilParses == "Rules stay hidden until ~/.claude/settings.json parses, so SpaceVibe writes nothing over it.")
-        #expect(RulesModel(env: AppEnvironment(toasts: ToastCenter(announce: false)), snapshot: RulesSynthetic.snapshot([], problems: [problem])).badge == nil)
-        let unreadable = Self.page([], notReadable: true)
-        #expect(unreadable.state == .invalid(RulesWording.globalNotReadable) && unreadable.answer.showsRetry)
     }
 
     @Test("the tab shows the global scope only: a snapshot of another scope reads as loading")

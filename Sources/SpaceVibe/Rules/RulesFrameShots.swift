@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The redesign's Rules shots (`SPACEVIBE_REDESIGN=1 SPACEVIBE_SHOT_SCREEN=rules`): every page state of RD-R13 from the
+/// The redesign's Rules shots (`SPACEVIBE_SHOT_SCREEN=rules`): every page state of RD-R13 from the
 /// in-memory engine `RulesShotCore`, in both looks and appearances, beside the mock's same state
 /// (`mock.html?page=rules&state=<state>`). Files are `frame-rules-<name>-<look>-<appearance>.png`:
 ///
@@ -112,7 +112,7 @@ enum RulesFrameShots {
         }
         try ShotHarness.wait("the Rules shot \(shot.name)") { ready }
         let view = AppFrame(model: model, look: look, sidebarValues: .from(model.store))
-            .spaceVibeRoot(shell: ShellModel(tabs: DemoTabs.make(), appearance: AppearanceStore(forced: choice)), toasts: toasts, env: env)
+            .spaceVibeRoot(appearance: AppearanceStore(forced: choice), toasts: toasts, env: env)
             .frame(width: shot.width, height: ShotRenderer.size.height)
         try ShotRenderer.write(view, name: "frame-rules-\(shot.name)-\(look)", choice: choice, to: directory)
     }

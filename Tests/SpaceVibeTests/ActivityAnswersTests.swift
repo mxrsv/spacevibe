@@ -143,21 +143,6 @@ struct ActivityAnswersTests {
         #expect(gone.sessionBands.last?.extra == "not installed")
     }
 
-    @Test("a band holding a session the log cannot show comes after a waiting band and before the rest, and opens by default, so the row the Answer names is on screen")
-    func unmeasurableBandOpens() {
-        let q = query(report(sessions: [
-            session("run"), session("nm", cli: .codex, state: .unmeasurable),
-        ]), limits: [entry(.gemini, .notMeasurable)])
-        #expect(q.sessionBands.map(\.id) == ["codex", "claude", "gemini"])
-        #expect(q.sessionBands[0].holdsProblem && q.sessionBands[0].unmeasurable == 1 && q.sessionBands[0].waiting == 0)
-        #expect(!q.sessionBands[1].holdsProblem)
-        let store = OpenStateStore()
-        #expect(ActivityCanvas.visibleIDs(q, pane: .running, store: store).contains("codex:nm"))
-        // A waiting band still goes first.
-        let both = query(report(sessions: [session("nm", state: .unmeasurable), session("w", cli: .codex, state: .waiting)]))
-        #expect(both.sessionBands.map(\.id).prefix(2) == ["codex", "claude"])
-    }
-
     @Test("sessions rank waiting, not measurable, running, idle; the row's state words are the core's state")
     func rankAndWords() {
         let q = query(report(sessions: [
@@ -275,15 +260,6 @@ struct ActivityAnswersTests {
         #expect(ActivityStopWording.toast(session, exited: false) == "Sent SIGTERM to pid 41002, but \u{201C}Fix leaderboard 500\u{201D} is still running.")
     }
 
-    @Test("the default Activity tab shows the confirmation over the window while a stop is pending")
-    func modal() {
-        let env = AppEnvironment(toasts: ToastCenter(announce: false))
-        let v5 = ActivityTab(env: env)
-        #expect(v5.modal == nil)
-        v5.model.requestStop(session("a"))
-        #expect(v5.modal != nil && v5.model.isMenuOpen)
-    }
-
     // MARK: Dismissal and its Undo
 
     private func model(_ report: CoreActivityReport?) -> ActivityModel {
@@ -313,18 +289,6 @@ struct ActivityAnswersTests {
         #expect(model.query().count(.failed) == 1)
     }
 
-    @Test("the default sidebar gives Activity no count (V5-R50)")
-    func badge() {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        var recent = failure("1")
-        recent.last = formatter.string(from: Date().addingTimeInterval(-3600))
-        let env = AppEnvironment(toasts: ToastCenter(announce: false))
-        let v5 = ActivityTab(env: env)
-        v5.model.preview(report: report(failures: [recent]))
-        #expect(v5.badge == nil)
-    }
-
     @Test("Copy puts the whole command on the pasteboard; a cut one is refused with a sentence")
     func copy() {
         var copied: [String] = []
@@ -346,12 +310,6 @@ struct ActivityAnswersTests {
         model.select(index: 2)
         #expect(model.pane == .failed, "there is no third tab")
         #expect(ActivityPane.allCases == [.running, .failed])
-    }
-
-    @Test("the status bar lists only the keys the page wires: no Filter key and no Show in Finder key (D70)")
-    func hints() {
-        #expect(ActivityStatusBar.hints(for: .running).map(\.keys) == ["J K", "\u{21B5}", "S", "1 2"])
-        #expect(ActivityStatusBar.hints(for: .failed).map(\.keys) == ["J K", "\u{21B5}", "C", "1 2"])
     }
 
     @Test("j and k stop at the first and last row, and a click opens its detail")

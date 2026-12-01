@@ -25,15 +25,6 @@ struct DayWordingTests {
         #expect(DayWording.lastRan(daysAgo: Int.max) == "9,223,372,036,854,775,807 days ago")
     }
 
-    @Test("last ran: the day count is the one the v5 Skills page computes from the engine's YYYY-MM-DD")
-    func lastRanFromEngineDay() {
-        let now = Date(timeIntervalSince1970: 1_794_268_800 + 5 * Self.hour) // 2026-11-10T05:00:00Z
-        #expect(DayWording.lastRan(daysAgo: SkillDays.daysAgo("2026-11-10", now: now)) == "today")
-        #expect(DayWording.lastRan(daysAgo: SkillDays.daysAgo("2026-11-09", now: now)) == "yesterday")
-        #expect(DayWording.lastRan(daysAgo: SkillDays.daysAgo("2026-10-22", now: now)) == "19 days ago")
-        #expect(DayWording.lastRan(daysAgo: SkillDays.daysAgo("not a day", now: now)) == NumberWording.missing)
-    }
-
     @Test("added: just now, minutes, hours, then days, singular for one")
     func added() {
         #expect(DayWording.added(secondsAgo: 0) == "added just now")

@@ -267,7 +267,7 @@ struct LimitsCards: Equatable {
     static let copiedMessage = "Copied to the clipboard"
 
     /// The command Copy Install Command puts on the clipboard: the status-line capture's install line for the core inside the
-    /// app bundle (`LimitsTab.captureCommand`). Copy only, never run (RD24, S-R4).
+    /// app bundle (`StatuslineCommand.capture`). Copy only, never run (RD24, S-R4).
     @MainActor
-    static func installCommand(helper: URL) -> String { LimitsTab.captureCommand(helper: helper, subcommand: "install") }
+    static func installCommand(helper: URL) -> String { StatuslineCommand.capture(helper: helper, subcommand: "install") }
 }

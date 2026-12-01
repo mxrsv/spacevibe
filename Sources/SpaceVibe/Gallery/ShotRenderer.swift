@@ -4,9 +4,9 @@ import SwiftUI
 /// Headless screenshots (`SPACEVIBE_SHOT_DIR=<dir>`). Renders views with `ImageRenderer`: no window is created, no
 /// focus is taken and no Screen Recording permission is needed. Then the process exits.
 ///
-/// `SPACEVIBE_SHOT_SCREEN` selects shell, skills, subagents, hooks, rules, activity, limits, settings or glance.
-/// With `SPACEVIBE_REDESIGN=1` the keys that draw the window draw the redesign's frame instead (`framePages`), `shell` adds
-/// the redesign's specimens, and `gallery` draws only those (`frameGalleryParts`). `activity` with `SPACEVIBE_SHOT_STATE`
+/// `SPACEVIBE_SHOT_SCREEN` selects shell, a page key (inbox, clean, skills, subagents, hooks, rules, limits, activity),
+/// settings, gallery or glance. The keys that draw the window draw the frame (`framePages`), `shell` adds the specimens, and
+/// `gallery` draws only those (`frameGalleryParts`). `activity` with `SPACEVIBE_SHOT_STATE`
 /// draws that page's states from synthetic data (`ActivityShotState`); `settings` with `SPACEVIBE_SHOT_STATE` the Settings
 /// window's (`SettingsWindowShots`).
 /// Real-screen runs require SPACEVIBE_TEST=1 and a synthetic home. Settings uses demo data. Glance draws in-memory reports
@@ -22,80 +22,64 @@ enum ShotRenderer {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             let environment = ProcessInfo.processInfo.environment
             let screen = environment[CoreEnvironment.variable("SHOT_SCREEN")] ?? "shell"
-            if LaunchMode.surface(environment: environment) == .redesign {
-                if screen == frameSettingsScreen {
-                    // RB-R8: every pane and state of the Settings window, and the Journal window (`SettingsWindowShots`).
-                    try SettingsWindowShots.run(into: directory, state: environment[CoreEnvironment.variable("SHOT_STATE")])
-                    exit(0)
-                }
-                if screen == frameGalleryScreen {
-                    try writeFrameGalleries(into: directory)
-                    exit(0)
-                }
-                // Hooks draws each of its page states from in-memory data (RB-R3, `HooksFrameShots`).
-                if screen == FramePage.hooks.rawValue {
-                    try requireSyntheticHome(environment)
-                    try HooksFrameShots.run(into: directory)
-                    exit(0)
-                }
-                // Rules draws each of its page states from in-memory data (RB-R4, `RulesFrameShots`).
-                if screen == FramePage.rules.rawValue {
-                    try requireSyntheticHome(environment)
-                    try RulesFrameShots.run(into: directory)
-                    exit(0)
-                }
-                // Skills and Subagents draw each of their page states from in-memory data (RB-R2, `EquipFrameShots`).
-                if let kind = [EquipKind.skills, .subagents].first(where: { $0.page.rawValue == screen }) {
-                    try requireSyntheticHome(environment)
-                    try EquipFrameShots.run(kind, into: directory)
-                    exit(0)
-                }
-                if let state = environment[CoreEnvironment.variable("SHOT_STATE")], screen == FramePage.activity.rawValue {
-                    try requireSyntheticHome(environment)
-                    try writeActivityStates(state, into: directory)
-                    exit(0)
-                }
-                // Clean draws each of its page states from in-memory data (RB-R5, `CleanShots`).
-                if screen == FramePage.clean.rawValue {
-                    try requireSyntheticHome(environment)
-                    try CleanShots.run(into: directory)
-                    exit(0)
-                }
-                // Inbox draws each of its page states from in-memory data (RB-R1, `InboxShots`).
-                if screen == FramePage.inbox.rawValue {
-                    try requireSyntheticHome(environment)
-                    try InboxShots.run(into: directory)
-                    exit(0)
-                }
-                if let pages = framePages(forScreen: screen) {
-                    try requireSyntheticHome(environment)
-                    try writeFrame(on: pages, into: directory)
-                    // Limits adds its page in every state from synthetic readings (RB-R6).
-                    if screen == FramePage.limits.rawValue { try LimitsFrameShots.run(into: directory) }
-                    // As the v5 `shell` run adds its gallery, the frame's adds the design system and the blocks.
-                    if screen == "shell" { try writeFrameGalleries(into: directory) }
-                    exit(0)
-                }
+            if screen == frameSettingsScreen {
+                // RB-R8: every pane and state of the Settings window, and the Journal window (`SettingsWindowShots`).
+                try SettingsWindowShots.run(into: directory, state: environment[CoreEnvironment.variable("SHOT_STATE")])
+                exit(0)
             }
-            switch screen {
-            case "shell":
-                try requireSyntheticHome(environment)
-                try ShellShots.run(into: directory, tab: nil)
-                try writeGalleries(into: directory)
-            case "skills": try requireSyntheticHome(environment); try SkillsShots.run(into: directory)
-            case "subagents": try requireSyntheticHome(environment); try SubagentsShots.run(into: directory)
-            case "hooks": try requireSyntheticHome(environment); try HooksShots.run(into: directory)
-            case "rules": try requireSyntheticHome(environment); try RulesTabShots.run(into: directory)
-            case "activity": try requireSyntheticHome(environment); try ActivityTabShots.run(into: directory)
-            case "limits": try requireSyntheticHome(environment); try LimitsShots.run(into: directory)
-            case "settings": try SettingsShots.run(into: directory)
-            case "glance":
-                try requireSyntheticHome(environment)
-                // With the switch on the widget draws the redesign's surface and text tokens (RD34).
-                try GlanceShots.run(into: directory, tokens: .forSurface(LaunchMode.surface(environment: environment)))
-            default: throw ShotHarness.Failure("unknown SPACEVIBE_SHOT_SCREEN \(screen) (shell, skills, subagents, hooks, rules, activity, limits, settings or glance)")
+            if screen == frameGalleryScreen {
+                try writeFrameGalleries(into: directory)
+                exit(0)
             }
-
+            // Hooks draws each of its page states from in-memory data (RB-R3, `HooksFrameShots`).
+            if screen == FramePage.hooks.rawValue {
+                try requireSyntheticHome(environment)
+                try HooksFrameShots.run(into: directory)
+                exit(0)
+            }
+            // Rules draws each of its page states from in-memory data (RB-R4, `RulesFrameShots`).
+            if screen == FramePage.rules.rawValue {
+                try requireSyntheticHome(environment)
+                try RulesFrameShots.run(into: directory)
+                exit(0)
+            }
+            // Skills and Subagents draw each of their page states from in-memory data (RB-R2, `EquipFrameShots`).
+            if let kind = [EquipKind.skills, .subagents].first(where: { $0.page.rawValue == screen }) {
+                try requireSyntheticHome(environment)
+                try EquipFrameShots.run(kind, into: directory)
+                exit(0)
+            }
+            if let state = environment[CoreEnvironment.variable("SHOT_STATE")], screen == FramePage.activity.rawValue {
+                try requireSyntheticHome(environment)
+                try writeActivityStates(state, into: directory)
+                exit(0)
+            }
+            // Clean draws each of its page states from in-memory data (RB-R5, `CleanShots`).
+            if screen == FramePage.clean.rawValue {
+                try requireSyntheticHome(environment)
+                try CleanShots.run(into: directory)
+                exit(0)
+            }
+            // Inbox draws each of its page states from in-memory data (RB-R1, `InboxShots`).
+            if screen == FramePage.inbox.rawValue {
+                try requireSyntheticHome(environment)
+                try InboxShots.run(into: directory)
+                exit(0)
+            }
+            if let pages = framePages(forScreen: screen) {
+                try requireSyntheticHome(environment)
+                try writeFrame(on: pages, into: directory)
+                // Limits adds its page in every state from synthetic readings (RB-R6).
+                if screen == FramePage.limits.rawValue { try LimitsFrameShots.run(into: directory) }
+                // The `shell` run adds the design system and the blocks.
+                if screen == "shell" { try writeFrameGalleries(into: directory) }
+                exit(0)
+            }
+            guard screen == "glance" else {
+                throw ShotHarness.Failure("unknown SPACEVIBE_SHOT_SCREEN \(screen) (shell, a page key, settings, gallery or glance)")
+            }
+            try requireSyntheticHome(environment)
+            try GlanceShots.run(into: directory, tokens: .redesign)
         } catch {
             FileHandle.standardError.write(Data("shot mode failed: \(error.localizedDescription)\n".utf8))
             exit(1)
@@ -103,12 +87,12 @@ enum ShotRenderer {
         exit(0)
     }
 
-    /// With the switch on, `settings` draws the redesign's Settings window (AR8), not the v5 overlay.
+    /// `settings` draws the Settings window (AR8).
     nonisolated static let frameSettingsScreen = "settings"
 
-    /// The pages a shot key draws in the redesign's frame: `shell` every page, a page's own key (`FramePage.rawValue`, so
+    /// The pages a shot key draws in the frame: `shell` every page, a page's own key (`FramePage.rawValue`, so
     /// `inbox` and `clean` too) that page. Nil for `settings` (its own window, `frameSettingsScreen`), a key that does not
-    /// draw the window (`glance`: the widget keeps its run) or an unknown key, which the v5 run then answers.
+    /// draw the window (`glance`: the widget keeps its run) or an unknown key, which `run` refuses.
     nonisolated static func framePages(forScreen screen: String) -> [FramePage]? {
         if screen == "shell" { return FramePage.allCases }
         return FramePage(rawValue: screen).map { [$0] }
@@ -166,7 +150,7 @@ enum ShotRenderer {
     /// The window widths a page's normal state is also drawn at: the overlay inspector, the docked one, a wide window.
     nonisolated static let frameWidths: [CGFloat] = [1000, 1280, 1600]
 
-    /// With the switch on, `gallery` draws only the redesign's specimens (`frameGalleryParts`); `shell` draws them after the
+    /// `gallery` draws only the specimens (`frameGalleryParts`); `shell` draws them after the
     /// pages.
     nonisolated static let frameGalleryScreen = "gallery"
 
@@ -201,35 +185,12 @@ enum ShotRenderer {
         }
     }
 
-    /// The gallery without the demo shell states: what the v5 `shell` run adds to the v5 window's own shots.
-    private static func writeGalleries(into directory: URL) throws {
-        for choice in [AppearanceChoice.dark, .light] {
-            try write(gallery(choice, part: .first), name: "gallery", choice: choice, to: directory, fullHeight: true)
-            try write(gallery(choice, part: .second), name: "gallery-more", choice: choice, to: directory, fullHeight: true)
-            try writeV5Galleries(choice, into: directory)
-        }
-    }
-
-    private static func writeV5Galleries(_ choice: AppearanceChoice, into directory: URL) throws {
-        try write(gallery(choice, part: .third), name: "gallery-v5", choice: choice, to: directory, fullHeight: true)
-        try write(gallery(choice, part: .fourth), name: "gallery-controls", choice: choice, to: directory, fullHeight: true)
-        try write(gallery(choice, part: .fifth), name: "gallery-pane", choice: choice, to: directory, fullHeight: true)
-    }
-
     private static func gallery(_ choice: AppearanceChoice, part: ComponentGalleryContent.Part) -> some View {
-        let shell = ShellModel(tabs: DemoTabs.make(), appearance: AppearanceStore(forced: choice))
-        return VStack(alignment: .leading, spacing: 0) {
-            Text("Component gallery")
-                .spaceVibeText(.cardTitle)
-                .padding(.horizontal, Space.s24)
-                .padding(.top, 20)
-                .padding(.bottom, 4)
-            ComponentGalleryContent(part: part)
-        }
-        .frame(width: size.width, alignment: .topLeading)
-        .overlayHost()
-        .background(Palette.bgApp)
-        .spaceVibeRoot(shell: shell, toasts: ToastCenter(announce: false))
+        ComponentGalleryContent(part: part)
+            .padding(.bottom, SpaceRole.step24)
+            .frame(width: size.width, alignment: .topLeading)
+            .background(ColorRole.canvasSurface)
+            .spaceVibeRoot(appearance: AppearanceStore(forced: choice), toasts: ToastCenter(announce: false))
     }
 
     static func write<V: View>(_ view: V, name: String, choice: AppearanceChoice, to directory: URL, fullHeight: Bool = false) throws {
@@ -251,7 +212,7 @@ enum ShotRenderer {
     /// A view that floats over other apps (the glance widget) at its own size, on the app's ground with room around it, so its
     /// edge reads in both appearances.
     static func writeFloating<V: View>(_ view: V, name: String, choice: AppearanceChoice, to directory: URL) throws {
-        try write(view.padding(Space.s24).background(Palette.bgApp), name: name, choice: choice, to: directory)
+        try write(view.padding(SpaceRole.step24).background(ColorRole.canvasSurface), name: name, choice: choice, to: directory)
     }
 
     private static let maxImageHeight = 16384

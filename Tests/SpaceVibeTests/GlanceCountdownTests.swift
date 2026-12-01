@@ -184,36 +184,6 @@ struct GlanceCountdownTests {
         try await Task.sleep(for: .milliseconds(300))
         #expect(core.reads == stopped, "no read after stop")
     }
-
-    // MARK: Click
-
-    @Test("a click opens Limits with that window current, over Settings")
-    func clickRoute() {
-        let shell = ShellModel.forAppTests()
-        let limits = LimitsModel(env: AppEnvironment(makeCoreClient: { UnservedCore() }))
-        shell.openSettings()
-        shell.openLimits(windowID: "codex:secondary", in: limits, openState: OpenStateStore())
-        #expect(shell.activeID == TabRegistry.limitsID)
-        #expect(!shell.isSettingsOpen)
-        #expect(limits.selectedID == "codex:secondary")
-    }
-
-    @Test("a click opens the Usage windows card and that CLI's band when the user had closed them")
-    func clickOpensClosedBand() {
-        let shell = ShellModel.forAppTests()
-        let limits = LimitsModel(env: AppEnvironment(makeCoreClient: { UnservedCore() }))
-        let store = OpenStateStore()
-        let page = LimitsCanvas.page
-        store.setOpen(false, page: page, id: LimitsCanvas.windowsCardID)
-        store.setOpen(false, page: page, id: LimitsCanvas.bandOpenID(CoreLimitsCLI.codex.rawValue))
-        store.setOpen(false, page: page, id: LimitsCanvas.bandOpenID(CoreLimitsCLI.claude.rawValue))
-        shell.openLimits(windowID: "codex:secondary", in: limits, openState: store)
-        #expect(store.isOpen(page: page, id: LimitsCanvas.windowsCardID, byDefault: false))
-        #expect(store.isOpen(page: page, id: LimitsCanvas.bandOpenID(CoreLimitsCLI.codex.rawValue), byDefault: false))
-        // Another CLI's band keeps the user's choice.
-        #expect(!store.isOpen(page: page, id: LimitsCanvas.bandOpenID(CoreLimitsCLI.claude.rawValue), byDefault: true))
-        #expect(limits.selectedID == "codex:secondary")
-    }
 }
 
 /// Serves `limits.read` only, with one Claude Code reading, and counts the reads.

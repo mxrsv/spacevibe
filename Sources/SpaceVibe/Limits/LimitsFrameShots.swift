@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 
-/// `SPACEVIBE_REDESIGN=1 SPACEVIBE_SHOT_SCREEN=limits`: after the live frame on Limits, the redesign's Limits page in every
+/// `SPACEVIBE_SHOT_SCREEN=limits`: after the live frame on Limits, the redesign's Limits page in every
 /// state of RD-R13 from synthetic readings (the reference mock's `LIM` and its states), at a fixed clock, in the frame, in
 /// both looks and appearances: `frame-limits-<state>-<look>-<appearance>.png`. Nothing is read: no core, no home, no
 /// defaults. Limits writes nothing, so its write, refused-write and dialog cells are the normal page (the mock's `MOCK.na`).
@@ -44,7 +44,7 @@ enum LimitsFrameShots {
                              body: AnyView(LimitsCardList(cards: cards, selection: selected, keyboardRow: selected,
                                                           pinnedNow: LimitsFrameShotData.now)))
         }
-        .spaceVibeRoot(shell: ShellModel(tabs: DemoTabs.make(), appearance: AppearanceStore(forced: choice)),
+        .spaceVibeRoot(appearance: AppearanceStore(forced: choice),
                        toasts: ToastCenter(announce: false), env: AppEnvironment.shared)
         .frame(width: width, height: ShotRenderer.size.height)
     }

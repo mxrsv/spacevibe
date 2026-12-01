@@ -12,7 +12,7 @@ One current document per topic. When two documents disagree, the one named here 
 | What the repository is and how to build it | [README.md](../README.md) |
 | Licence (SV18), brand, how to contribute, how to report a vulnerability | [LICENSE](../LICENSE), [TRADEMARK.md](../TRADEMARK.md), [CONTRIBUTING.md](../CONTRIBUTING.md), [SECURITY.md](../SECURITY.md) |
 | The interface as shipped: tokens, components, page conventions | [DESIGN-LANGUAGE.md](DESIGN-LANGUAGE.md) |
-| Interface requirements and acceptance | [design language v5 spec](specs/2026-11-06-spacevibe-design-language-v5.md) |
+| Interface requirements and acceptance | [redesign spec](specs/2026-11-20-spacevibe-redesign.md) (the v5 spec is historical) |
 | Interface and vocabulary decisions (`D<n>`) | [Linear identity ledger](specs/2026-11-06-spacevibe-linear-identity-decisions.md) |
 | Core, rename, distribution and licence decisions (`SV<n>`) | [SV ledger](specs/2026-11-07-core-port-and-spacevibe-identity-decisions.md) |
 | Product requirements, acceptance criteria AC1 to AC10, SV traceability | [product spec](specs/2026-11-02-spacevibe.md) |
@@ -30,14 +30,14 @@ A spec owns requirements and acceptance; a plan owns tasks, progress, verificati
 | Feature or track | Spec | Plan | State on 2026-11-20 |
 | --- | --- | --- | --- |
 | Go core, protocol, rename, release gates | [product spec](specs/2026-11-02-spacevibe.md), [SV ledger](specs/2026-11-07-core-port-and-spacevibe-identity-decisions.md) | [go-core](plans/2026-11-07-go-core-and-spacevibe-identity.md) | active: built, the owner's checks and gates open |
-| Interface v5 | [v5 spec](specs/2026-11-06-spacevibe-design-language-v5.md) | [UI v5 build](plans/2026-11-07-spacevibe-ui-v5-build.md) | active: built and cut over, eye approval open |
+| Interface v5 | [v5 spec](specs/2026-11-06-spacevibe-design-language-v5.md) | [UI v5 build](plans/2026-11-07-spacevibe-ui-v5-build.md) | historical: the v5 shell was deleted on 2026-11-30 (RB-X1); the frame replaced it |
 | Settings | [spec](specs/2026-11-04-spacevibe-settings.md) | [plan](plans/2026-11-04-spacevibe-settings.md) | active: built, eye approval open |
 | Session glance widget | [spec](specs/2026-11-19-session-glance-widget.md) | [plan](plans/2026-11-19-session-glance-widget.md) | active |
 | Limit reset countdown | [spec](specs/2026-11-19-limit-reset-countdown.md) | the widget plan (its task GL-T13) | active |
-| App-wide redesign (macOS frame, v2) | [spec](specs/2026-11-20-spacevibe-redesign.md) | [build plan](plans/2026-11-21-spacevibe-redesign-build.md) | spec decided and plan approved 2026-11-21; nothing built, next RB-T0 |
+| App-wide redesign (macOS frame, v2) | [spec](specs/2026-11-20-spacevibe-redesign.md) | [build plan](plans/2026-11-21-spacevibe-redesign-build.md) | built and cut over: the frame is the only window since 2026-11-30 (RB-X1); wire cleanup open as BL-CUT-5 and BL-CUT-6 |
 | Support for ten CLIs | [spec](specs/2026-11-19-multi-cli.md) | [plan](plans/2026-11-19-multi-cli.md) | decided 2026-11-19; the first build (PR #5) was closed unmerged, being ported onto `cliregistry`, next MC-P0 |
 | Skills and Subagents rework, and the base rules it brings (Tag, chip, blocks, no SF Mono) | [spec](specs/2026-11-24-skills-subagents-rework.md) | none yet; the mock's history is in the redesign build plan | decided 2026-11-24 on the mock; nothing built |
-| Design system of the redesign | [spec](specs/2026-11-21-spacevibe-design-system.md) | the redesign build plan (RB-S1, RB-S4) | decided 2026-11-21; nothing built |
+| Design system of the redesign | [spec](specs/2026-11-21-spacevibe-design-system.md) | the redesign build plan (RB-S1, RB-S4) | built, in use by the frame |
 | Clean | [spec](specs/2026-11-18-clean.md), absorbed by the redesign spec | none | draft |
 | Tokens page | [product spec, "Tab: Tokens"](specs/2026-11-02-spacevibe.md#tab-tokens) | [plan](plans/2026-11-03-spacevibe-tokens.md) | active: not built |
 | Landing page | [spec](specs/2026-11-05-spacevibe-landing.md) | none | built 2026-11-22, backlog round built 2026-11-23 and approved by eye on its review 2026-11-24; LP-A6 beside the app and the deploy gates open |

@@ -138,20 +138,6 @@ struct GlanceWidgetTests {
         #expect(calls.activated.isEmpty, "naming the destination never activates")
     }
 
-    @Test("the Activity route selects Activity's Running tab with that session current and open")
-    func shellRoute() throws {
-        let shell = ShellModel.forAppTests()
-        shell.openSettings()
-        let activity = try #require(shell.tabs.first { $0.id == TabRegistry.activityID } as? ActivityTab)
-        activity.model.select(.failed)
-        shell.openActivity(sessionItemID: "claude:abc")
-        #expect(shell.activeID == TabRegistry.activityID)
-        #expect(!shell.isSettingsOpen)
-        #expect(activity.model.pane == .running)
-        #expect(activity.model.currentID == "claude:abc")
-        #expect(activity.model.detailID == "claude:abc")
-    }
-
     // MARK: Launch gate
 
     @Test("the widget runs only in a normal launch without the test flag")

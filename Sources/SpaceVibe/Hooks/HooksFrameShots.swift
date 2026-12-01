@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The redesign's Hooks shots (`SPACEVIBE_REDESIGN=1 SPACEVIBE_SHOT_SCREEN=hooks`): every page state of RD-R13 from the
+/// The redesign's Hooks shots (`SPACEVIBE_SHOT_SCREEN=hooks`): every page state of RD-R13 from the
 /// in-memory engine `HooksShotCore`, in both looks and appearances, beside the mock's same state
 /// (`mock.html?page=hooks&state=<state>`). Files are `frame-hooks-<state>-<look>-<appearance>.png`:
 ///
@@ -81,7 +81,7 @@ enum HooksFrameShots {
         }
         try ShotHarness.wait("the Hooks shot \(shot.name)") { ready }
         let view = AppFrame(model: model, look: look, sidebarValues: .from(model.store))
-            .spaceVibeRoot(shell: ShellModel(tabs: DemoTabs.make(), appearance: AppearanceStore(forced: choice)), toasts: toasts, env: env)
+            .spaceVibeRoot(appearance: AppearanceStore(forced: choice), toasts: toasts, env: env)
             .frame(width: shot.width, height: ShotRenderer.size.height)
         try ShotRenderer.write(view, name: "frame-hooks-\(shot.name)-\(look)", choice: choice, to: directory)
     }

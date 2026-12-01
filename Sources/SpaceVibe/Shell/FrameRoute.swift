@@ -45,9 +45,8 @@ struct FrameRoute: Equatable, Sendable {
 /// The holder of the one route value, for everything that sets it from outside a page: the sidebar, the menu bar and its
 /// ⌘1 to ⌘8, the glance widget and the countdown pill.
 ///
-/// Wired: the sidebar (`AppFrame`), the menu bar with ⌘1 to ⌘8 (`FrameCommands`, installed in place of the v5
-/// `ShellCommands` while the switch is on), and the glance widget with its countdown pill (`GlanceController.frame`, set by
-/// `AppFrame`), which call `go(to:)` with `FrameRoute.session` or `FrameRoute.window`.
+/// Wired: the sidebar (`AppFrame`), the menu bar with ⌘1 to ⌘8 (`FrameCommands`), and the glance widget with its
+/// countdown pill (`GlanceController.frame`, set by `SpaceVibeApp` at launch), which call `go(to:)` with `FrameRoute.session` or `FrameRoute.window`.
 ///
 /// Two steps run before the route changes, so the new page's first-row rule (RD44) never judges with what the old page
 /// left: another page clears the toolbar's search (`search`), and an outside route (`go(to:)`) first asks the page's
