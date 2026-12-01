@@ -102,7 +102,7 @@ struct LimitsCardsTests {
     func installCommand() {
         let helper = URL(fileURLWithPath: "/Applications/Space Vibe's.app/Contents/Helpers/spacevibe")
         let command = LimitsCards.installCommand(helper: helper)
-        #expect(command == LimitsTab.captureCommand(helper: helper, subcommand: "install"))
+        #expect(command == StatuslineCommand.capture(helper: helper, subcommand: "install"))
         #expect(command.hasSuffix("' statusline install"))
         #expect(LimitsCards.copiedMessage == "Copied to the clipboard")
     }

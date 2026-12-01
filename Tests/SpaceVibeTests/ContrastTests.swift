@@ -264,17 +264,6 @@ struct ContrastTests {
     }
 
     @MainActor
-    @Test("focus visibly changes selected and picked rows without clearing their selection")
-    func selectedRowsKeepVisibleFocus() throws {
-        for scheme in [ColorScheme.light, .dark] {
-            for picked in [false, true] {
-                let row = ListRow("Synthetic skill", isCurrent: true, isPicked: picked, onActivate: {})
-                try expectVisibleFocus(row, scheme: scheme)
-            }
-        }
-    }
-
-    @MainActor
     private func expectVisibleFocus<V: View>(_ view: V, scheme: ColorScheme) throws {
         let rest = try pixels(view, focused: false, scheme: scheme)
         let focused = try pixels(view, focused: true, scheme: scheme)

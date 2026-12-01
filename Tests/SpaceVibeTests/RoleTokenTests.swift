@@ -240,7 +240,7 @@ struct RoleTokenTests {
     /// v5's token files, and `TextTone`'s cases (a view writes `tone: .primary`, so those are token names too).
     static let v5TokenFiles = [
         "Tokens/Palette.swift", "Tokens/Metrics.swift", "Tokens/SpaceVibeType.swift", "Tokens/TypeScale.swift",
-        "Tokens/InterFont.swift", "Components/PageLayout.swift",
+        "Tokens/InterFont.swift",
     ]
     static let v5TextTones = ["primary", "secondary", "tertiary", "accent", "onAccent", "inverse", "danger", "warn", "success", "claude", "codex"]
     static let newTokenFiles = ["Tokens/ColorRole.swift", "Tokens/TypeRole.swift", "Tokens/LayoutRole.swift"]

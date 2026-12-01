@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The redesign's Agents page shots (`SPACEVIBE_REDESIGN=1 SPACEVIBE_SHOT_SCREEN=agents`), beside the mock's `agents-config`:
+/// The redesign's Agents page shots (`SPACEVIBE_SHOT_SCREEN=agents`), beside the mock's `agents-config`:
 /// every state the page has, from the in-memory engine `EquipShotCore`, in both looks and appearances. Files are
 /// `frame-agents-<state>-<look>-<appearance>.png`:
 ///
@@ -113,7 +113,7 @@ enum AgentsFrameShots {
         }
         try ShotHarness.wait("the Agents shot \(shot.name)") { ready }
         let view = AppFrame(model: model, look: look, sidebarValues: .from(model.store))
-            .spaceVibeRoot(shell: ShellModel(tabs: DemoTabs.make(), appearance: AppearanceStore(forced: choice)), toasts: toasts, env: env)
+            .spaceVibeRoot(appearance: AppearanceStore(forced: choice), toasts: toasts, env: env)
             .frame(width: shot.width, height: ShotRenderer.size.height)
         try ShotRenderer.write(view, name: "frame-agents-\(shot.name)-\(look)", choice: choice, to: directory)
     }

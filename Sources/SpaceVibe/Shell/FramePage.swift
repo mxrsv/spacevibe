@@ -8,7 +8,7 @@ import SwiftUI
 /// window (RD4).
 ///
 /// This is the page part of the one route value (plan AR5, `FrameRoute`). The raw value is the page's
-/// `SPACEVIBE_SHOT_SCREEN` key while the redesign switch is on.
+/// `SPACEVIBE_SHOT_SCREEN` key.
 enum FramePage: String, CaseIterable, Identifiable, Sendable {
     case inbox, skills, subagents, hooks, rules, clean, limits, activity, agents
 

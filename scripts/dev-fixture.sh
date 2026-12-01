@@ -6,11 +6,10 @@
 #   scripts/dev-fixture.sh --prepare          build and print the environment, do not start the app
 #
 # SPACEVIBE_BUILD_PATH overrides the build scratch path. SPACEVIBE_SHOT_SCREEN selects
-# shell (default), skills, subagents, hooks, rules, activity, limits, settings or glance.
-# All screens render the shipped v5 UI; the v5 shell run also renders the gallery. With SPACEVIBE_REDESIGN=1 the
-# window keys (shell, inbox, clean and the page keys) draw the redesign's frame instead, glance stays, settings is refused.
+# shell (default: every page, then the gallery), inbox, skills, subagents, hooks, rules, clean, limits, activity, agents (the page
+# keys draw the frame), settings (the Settings window), gallery or glance.
 # SPACEVIBE_FIXTURE_ACTIVITY=empty|loading and SPACEVIBE_FIXTURE_LIMITS=typical|edge select synthetic states.
-# Screenshot runs verify the displayed data and guarded writes against the synthetic home.
+# Screenshot runs draw the frame's pages from the synthetic home or from in-memory page states.
 #
 # What the fake process list says (written by fixture-home.mjs to <home>/.spacevibe/activity-proc.json, used because
 # SPACEVIBE_TEST=1 and SPACEVIBE_PROC_FIXTURE name it; the pids are made up and only the fake answers for them):

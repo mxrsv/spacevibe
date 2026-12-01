@@ -1,6 +1,6 @@
 import Foundation
 
-/// The Activity page's states for the headless shots (`SPACEVIBE_REDESIGN=1 SPACEVIBE_SHOT_SCREEN=activity
+/// The Activity page's states for the headless shots (`SPACEVIBE_SHOT_SCREEN=activity
 /// SPACEVIBE_SHOT_STATE=<state>`), beside the reference mock's same state: synthetic sessions and failures with the mock's
 /// names (S-R2), never a real config. Each state is a fixed `ActivityPreview` and, where the mock draws one, the toast.
 enum ActivityShotState: String, CaseIterable, Sendable {

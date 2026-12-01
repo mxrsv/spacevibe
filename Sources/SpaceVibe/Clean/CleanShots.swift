@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The redesign's Clean shots (`SPACEVIBE_REDESIGN=1 SPACEVIBE_SHOT_SCREEN=clean`): every page state of RD-R13 from the
+/// The redesign's Clean shots (`SPACEVIBE_SHOT_SCREEN=clean`): every page state of RD-R13 from the
 /// in-memory readings of `CleanSynthetic`, at 2 and 10 CLIs, in both looks and appearances, beside the mock's same state
 /// (`mock.html?page=clean&state=<state>&nclis=<n>`; preset "Clean · Claude có session đang chạy" is `normal-2`, "Clean · đang
 /// chuyển" is `moving-2`, "6 CLI · Clean" is near `normal-10`). Files are `frame-clean-<shot>-<look>-<appearance>.png`:
@@ -109,7 +109,7 @@ enum CleanShots {
         let view = AppFrame(page: .clean, env: env, look: look, sidebarValues: InboxShots.sidebar(fixed.world)) { page, model in
             page == .clean ? .clean(model: model, fixed: fixed, state: state) : .notBuilt(page)
         }
-        .spaceVibeRoot(shell: ShellModel(tabs: DemoTabs.make(), appearance: AppearanceStore(forced: choice)), toasts: toasts, env: env)
+        .spaceVibeRoot(appearance: AppearanceStore(forced: choice), toasts: toasts, env: env)
         .frame(width: shot.width, height: ShotRenderer.size.height)
         try ShotRenderer.write(view, name: "frame-clean-\(shot.name)-\(look)", choice: choice, to: directory)
     }

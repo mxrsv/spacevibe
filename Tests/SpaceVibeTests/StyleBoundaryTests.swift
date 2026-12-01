@@ -10,10 +10,11 @@ import Testing
 ///
 /// AR6 (redesign build plan): a new-frame view uses only the design-system tokens (`ColorRole`, `TypeRole`, `SpaceRole`,
 /// `RadiusRole`, `SizeRole`, `OpacityRole`, `ShadowRole`, `MotionRole`), never a v5 token. How a file is told apart:
-/// `v5Files` (at the end of this file) is the frozen list of every screen and component file that existed when
-/// the redesign started (2026-11-21). Every other `.swift` file in a screen folder or in `Components/` is a new-frame file,
-/// so a new file is checked from the day it appears and nobody has to remember to mark it. The list only shrinks: RB-X1
-/// deletes the v5 files, and `v5FilesExist` then asks for the entry to go. Adding a name to it needs a reviewer's yes.
+/// `v5Files` (at the end of this file) is the frozen list of the screen and component files that existed when the
+/// redesign started (2026-11-21) and are still there after its cut-over (RB-X1). Every other `.swift` file in a screen folder
+/// or in `Components/` is a new-frame file, so a new file is checked from the day it appears and nobody has to remember to
+/// mark it. The list only shrinks: `v5FilesExist` asks for an entry to go when its file does. Adding a name to it needs a
+/// reviewer's yes.
 @Suite("Style boundary: screens compose components")
 struct StyleBoundaryTests {
     /// Folders that are screens. A listed folder need not exist yet: `measured()` skips a missing one and checks it the day it
@@ -306,7 +307,7 @@ extension StyleBoundaryTests {
     /// Folders that hold only new-frame code: no file in them may ever be listed in `v5Files`.
     static let newFrameOnlyFolders = ["Inbox", "Clean"]
 
-    /// The v5 tokens: the types in `Tokens/` that v5 screens style themselves with, `Rhythm` (`Components/PageLayout.swift`),
+    /// The v5 tokens: the types in `Tokens/` that v5 screens style themselves with, `Rhythm`,
     /// and the v5 text modifiers. Appearance plumbing (`AppearanceStore`, `ThemeSetting`, `AppearanceChoice`,
     /// `FontSizeChoice`) is not a token. Matched in code with string literals blanked, so a word in a label never counts.
     static let v5Tokens: [(name: String, pattern: String)] = [
@@ -449,8 +450,8 @@ extension StyleBoundaryTests {
 
     @Test("the classifier: listed files are v5, every other file is new-frame")
     func classifierSelfTest() {
-        #expect(!Self.isNewFrame(folder: "Skills", file: "SkillsList.swift"))
-        #expect(!Self.isNewFrame(folder: "Components", file: "ListRow.swift"))
+        #expect(!Self.isNewFrame(folder: "Rules", file: "RulesWording.swift"))
+        #expect(!Self.isNewFrame(folder: "Components", file: "ActionButtonStyle.swift"))
         #expect(Self.isNewFrame(folder: "Skills", file: "SkillsInspector.swift"))
         #expect(Self.isNewFrame(folder: "Shell", file: "AppFrame.swift"))
         #expect(Self.isNewFrame(folder: "Inbox", file: "InboxList.swift"))
@@ -478,50 +479,39 @@ extension StyleBoundaryTests {
         #expect(count("x.frame(height: SizeRole.tableRow) // not Metrics.ListRow") == 0)
     }
 
-    /// Every screen and component file that existed when the redesign build started (2026-11-21, `main` at 35ffb9d), without
-    /// `.swift`. These keep the v5 tokens until RB-X1 deletes them. Frozen: a new file is never added here.
+    /// The screen and component files that existed when the redesign build started (2026-11-21, `main` at 35ffb9d) and survived
+    /// its cut-over (RB-X1), without `.swift`: the data, wording and blocks the frame still builds on. They keep the v5 tokens
+    /// until each is moved onto the design-system tokens. Frozen: a new file is never added here, and the list only shrinks.
     static let v5Files: [String: Set<String>] = [
         "Activity": [
-            "ActivityAnswers", "ActivityCanvas", "ActivityCards", "ActivityFormat", "ActivityModel", "ActivityQuery",
-            "ActivityStopConfirmation", "ActivityTab", "ActivityTabShots",
+            "ActivityAnswers", "ActivityFormat", "ActivityModel", "ActivityQuery", "ActivityStopConfirmation",
         ],
         "Agents": [
-            "AgentsCategory", "AgentsCounts", "AgentsPage", "LoadoutFormat", "LoadoutModel", "LoadoutRow", "LoadoutRows",
             "PickFilter",
         ],
         "Components": [
-            "ActionButtonStyle", "AnswerCard", "Band", "BlockSurface", "BulkBar", "CategoryIconData", "Cells", "CLIMark",
-            "CLIStyle", "ConfirmationDialog", "ContentIconData", "DetailPane", "EmptyState", "FilterChip", "FocusFill",
-            "GlanceCountdownParts", "GlanceDropSlots", "GlanceListParts", "GlanceStripParts", "KeyCap", "ListPaneLayout",
-            "ListRow", "LogoToggle", "MenuNavigator", "OverlayHost", "PageKeys", "PageLayout", "PaletteParts",
-            "PointerCursor", "PopoverSurface", "RailTab", "SegmentedControl", "SessionStateGlyph", "ShotRendering",
-            "SidebarBlocks", "SpaceVibeIcon", "SpaceVibeMark", "SpaceVibeSwitch", "SpecimenInteraction", "SplitCanvas",
-            "StateIconData", "StateMark", "StatFigures", "StatusBar", "TabChips", "ThemeTile", "Tile", "Toast",
-            "ToolbarMenu", "VerdictGlyph", "WarningSlot",
+            "ActionButtonStyle", "BlockSurface", "CLIMark", "CLIStyle", "CategoryIconData", "Cells", "ConfirmationDialog",
+            "ContentIconData", "FocusFill", "GlanceCountdownParts", "GlanceDropSlots", "GlanceListParts", "GlanceStripParts",
+            "KeyCap", "LogoToggle", "OverlayHost", "PageKeys", "PointerCursor", "PopoverSurface", "SessionStateGlyph",
+            "ShotRendering", "SpaceVibeIcon", "SpaceVibeMark", "SpaceVibeSwitch", "SpecimenInteraction", "StatFigures",
+            "StateIconData", "StateMark", "Tile", "VerdictGlyph",
         ],
         "Glance": [
             "GlanceClickRoute", "GlanceController", "GlanceCountdown", "GlanceDrag", "GlanceEntries", "GlanceFeed",
             "GlanceLimitsFeed", "GlancePanel", "GlancePreferences", "GlanceShots", "GlanceSlots", "GlanceStrip",
             "GlanceViews", "GlanceWording", "HostAppResolver",
         ],
-        "Hooks": ["HooksModel", "HooksQuery", "HooksShots", "HooksSynthetic", "HooksTab", "HooksWording"],
         "Limits": [
-            "LimitsAnswer", "LimitsCanvas", "LimitsCountdown", "LimitsCountdownPreferences", "LimitsModel", "LimitsShots",
-            "LimitsWording",
+            "LimitsAnswer", "LimitsCountdown", "LimitsCountdownPreferences", "LimitsModel", "LimitsWording",
         ],
         "Rules": [
-            "CodexWording", "RuleFamilies", "RulesCanvas", "RulesModel", "RulesPage", "RulesScopes", "RulesSnapshot",
-            "RulesSynthetic", "RulesTabShots", "RulesWording",
+            "CodexWording", "RuleFamilies", "RulesPage", "RulesScopes", "RulesSnapshot", "RulesSynthetic", "RulesWording",
         ],
         "Settings": [
-            "AppearanceSettings", "GlanceSettings", "LimitsSettings", "SettingsScreen", "SettingsShots", "SettingsWording",
-            "UpdateSettings",
+            "GlanceSettings", "SettingsWording",
         ],
         "Shell": [
-            "AppCommandPalette", "AppShell", "AppSidebar", "CLIStatusDerivation", "PaletteSearch", "ShellCommands",
-            "ShellModel", "ShellShots", "SpaceVibeTab", "TabRegistry", "ThemeToggle", "ToastCenter", "ToastHost",
+            "ToastCenter",
         ],
-        "Skills": ["SkillsList", "SkillsModel", "SkillsPane", "SkillsQuery", "SkillsShots", "SkillsTab", "SkillsWording"],
-        "Subagents": ["SubagentsModel", "SubagentsQuery", "SubagentsShots", "SubagentsTab", "SubagentsWording"],
     ]
 }

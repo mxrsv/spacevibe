@@ -23,7 +23,7 @@ struct AppFrameTests {
         #expect(FramePage.SidebarGroup.allCases.map(\.spokenName) == ["Inbox", "Equipment", "Upkeep", "Setup"])
     }
 
-    @Test("the frame's own shortcuts are distinct and reserved: ⌘1–⌘8, ⌘I, ⌘R, ⌘, and the Undo keys")
+    @Test("the frame's own shortcuts are distinct and reserved: ⌘1–⌘9, ⌘I, ⌘R, ⌘, and the Undo keys")
     func reservedShortcuts() {
         let reserved = FrameShortcut.reserved
         #expect(Set(reserved).count == reserved.count)
@@ -168,14 +168,9 @@ struct AppFrameTests {
 
     // MARK: Scenes (AR8)
 
-    @Test("the Settings window and the frame's commands exist only in the app the switch starts")
-    func sceneGating() {
-        #expect(ObjectIdentifier(SpaceVibeApp.app(for: .v5)) == ObjectIdentifier(SpaceVibeApp.self))
-        #expect(ObjectIdentifier(SpaceVibeApp.app(for: .redesign)) == ObjectIdentifier(SpaceVibeFrameApp.self))
-        #expect(SpaceVibeApp.sceneIDs == [SpaceVibeApp.mainWindowID])
-        #expect(SpaceVibeFrameApp.sceneIDs == [SpaceVibeApp.mainWindowID, SettingsWindowFrame.windowID, JournalWindow.windowID])
-        // A distribution build never reaches the frame app.
-        #expect(LaunchMode.surface(environment: ["SPACEVIBE_REDESIGN": "1"], isDevelopmentBuild: false) == .v5)
+    @Test("the app declares the main window, the Settings window and the Journal window")
+    func sceneIDs() {
+        #expect(SpaceVibeApp.sceneIDs == [SpaceVibeApp.mainWindowID, SettingsWindowFrame.windowID, JournalWindow.windowID])
         // The CLIs pane became the Agents page (ND32).
         #expect(SettingsPane.allCases.map(\.title) == ["General", "Limits", "Data", "Updates"])
     }

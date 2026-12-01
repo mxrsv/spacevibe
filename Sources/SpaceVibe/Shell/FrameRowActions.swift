@@ -39,7 +39,7 @@ struct FrameShortcut: Hashable, Sendable, CustomStringConvertible {
     /// A waiting session's Show Terminal (Inbox). Not ⌥⌘T: the window's toolbar puts Hide Toolbar there.
     static let showTerminal = FrameShortcut("t", modifiers: [.command, .shift])
 
-    /// What the frame's own commands hold (`FrameCommands`): ⌘1 to ⌘8, ⌘I, ⌃⌘S, ⌘R, ⌘,, ⌘F and the two Undo keys, and the
+    /// What the frame's own commands hold (`FrameCommands`): ⌘1 to ⌘9, ⌘I, ⌃⌘S, ⌘R, ⌘,, ⌘F and the two Undo keys, and the
     /// plain letters the frame reads itself (RD39): j and k move the selection, Z undoes, A toggles the focused logo. A row
     /// action may not take one of these.
     static let reserved: [FrameShortcut] =

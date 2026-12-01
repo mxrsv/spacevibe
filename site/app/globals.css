@@ -1,47 +1,48 @@
 @import "tailwindcss";
-@import "./scene.css";
+@import "../components/landing/app-stage/app-stage.css";
 
 /* ----------------------------------------------------------------------------
-   Tokens. One graphite ground, one accent (the planet's light), two CLI identities
-   carried over from the app (Claude Code clay, Codex mono: PRODUCT.md, Colour). Everything in the
-   components reads these names; no raw colour lives in a className.
+   Tokens. One near-black ground and one accent (the new app's violet, L35); the CLIs appear as their own marks
+   (public/landing/brand), not as colours. Everything in the components reads these names; no raw colour lives in a
+   className.
    ---------------------------------------------------------------------------- */
 @theme {
   --font-sans: var(--font-inter), system-ui, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* L32, L36: Space Grotesk (OFL) is for headlines and large figures only; body text stays Inter. */
+  --font-display: var(--font-space), var(--font-inter), system-ui, sans-serif;
 
   /* Graphite surfaces, no hue cast (RD9). `s1`, `s2`, `s3` are the app's `canvasSurface`, `sidebarSurface` and
-     `groupSurface` (dark; DS-R1, `ColorRole.swift`), lowest to highest. The app has nothing darker than its
-     canvas, so `bg` is derived: `s1` minus the 5, 6, 7 steps the old `bg` sat below the old `s1` (#0c0c0d).
-     `void` is the scene's deep-space black, not a surface of the app: unchanged. `themeColor` in layout.tsx
-     copies `bg`; landing-facts.test.mjs keeps the two equal. */
-  --color-void: #050608;
-  --color-bg: #0c0c0d;
+     `groupSurface` (dark; DS-R1, `ColorRole.swift`), lowest to highest. `bg` is the page's own ground, darker than
+     any surface of the app (L24). `themeColor` in layout.tsx copies `bg`; landing-facts.test.mjs keeps the two equal. */
+  --color-bg: #0a0a0b;
   --color-s1: #111214;
   --color-s2: #141518;
   --color-s3: #191a1d;
 
-  /* The app's primary action (RD11: `primaryAction`, same in both themes) and its two steps: hover is the primary
-     with 8% black, pressed with 16% black (DS2, `ColorRole.swift`). Hover is darker so white text keeps 4.5:1. */
-  --color-accent: #0b6fe4;
-  --color-accent-hover: #0a66d2;
-  --color-accent-pressed: #095dc0;
-  --color-accent-text: #82a5ff;
+  /* The accent is the violet of the new app renders (L35: system.md `--accent`, `--accent-hi`). Hover is the primary
+     with 8% black, pressed with 16% black; white text on it is 4.8:1. */
+  --color-accent: #7256f6;
+  --color-accent-hover: #694fe2;
+  --color-accent-pressed: #6048cf;
+  --color-accent-text: #ac9cff;
 
   --color-ink-0: #f4f5f7;
   --color-ink-1: #a4a8b0;
-  --color-ink-2: #767b84;
+  --color-ink-2: #868b94;
+
+  /* L23, L24: the dot grid, the faint tiles and the thin lines of the reference, still graphite. */
+  --color-tile: rgb(255 255 255 / 3%);
+  --color-dot: rgb(255 255 255 / 11%);
+  --color-line: rgb(255 255 255 / 12%);
+  --color-on-accent: #ffffff;
+  --color-accent-line: rgb(255 255 255 / 34%);
 
   --color-edge: rgb(255 255 255 / 8%);
   --color-edge-strong: rgb(255 255 255 / 13%);
   --color-edge-hover: rgb(255 255 255 / 20%);
   --color-glass: color-mix(in srgb, var(--color-s1) 62%, transparent);
   --color-glass-header: color-mix(in srgb, var(--color-s1) 78%, transparent);
-
-  --color-claude: #f69a65;
-  --color-codex: #c9cdd4;
   --color-warn: #e8b457;
-  --color-danger: #f07070;
   --color-ok: #62c290;
 
   /* macOS window buttons, drawn over captures that leave them out. */
@@ -49,36 +50,74 @@
   --color-light-min: #febc2e;
   --color-light-zoom: #28c840;
 
-  --radius-ctl: 8px;
-  --radius-card: 12px;
-  --radius-panel: 14px;
+  /* The drawn app stages (components/landing/app-stage). The Kanu renders' warm surfaces (#1B191A and its steps) are
+     retuned to a cool ramp on the landing's ground: window = s1, card = s3, then two steps up for a selected row and a
+     meter track. The accent, the medals, the greens, the amber and the red are the render's own. Body text on a card
+     is 8.2:1 or more, the quietest text 4.9:1 on a selected row, a meter 3.6:1 on its track. */
+  --color-stage-bg: #111214;
+  --color-stage-surface: #191a1d;
+  --color-stage-raised: #222327;
+  --color-stage-line: #27282c;
+  --color-stage-line-2: #34353a;
+  --color-stage-text: #f4f5f7;
+  --color-stage-text-2: #b4b8bf;
+  --color-stage-text-3: #8d9199;
+  --color-stage-tile: #33343a;
+  --color-stage-track: #34353b;
+  --color-stage-accent: #7256f6;
+  --color-stage-accent-hi: #ac9cff;
+  --color-stage-green: #49de80;
+  --color-stage-green-dim: #378855;
+  --color-stage-amber: #f2a94b;
+  --color-stage-red: #f5646a;
+  /* The ranked list's medals (gold, silver, bronze, each with its ink) and the "worth it" tile of an agent that lacks the item. */
+  --color-stage-gold: #e9b949;
+  --color-stage-gold-ink: #2a1e02;
+  --color-stage-silver: #c5c9d1;
+  --color-stage-silver-ink: #1d2027;
+  --color-stage-bronze: #c58853;
+  --color-stage-bronze-ink: #261403;
+  --color-stage-worth-line: #8672f0;
+  --color-stage-worth-bg: #2b2543;
+  /* the app mark of the hero window (L41): the render's logo gradient */
+  --color-stage-logo-from: #8b6cff;
+  --color-stage-logo-to: #6247ea;
 
-  --shadow-glass: 0 20px 44px rgb(3 4 6 / 58%);
+  --radius-ctl: 8px;
+  --radius-panel: 14px;
+  --radius-tile: 14px;
+
   --shadow-panel: 0 24px 60px rgb(3 4 6 / 45%);
-  --shadow-lift: 0 -32px 64px rgb(3 4 6 / 50%);
+  --shadow-lift: 0 24px 48px rgb(3 4 6 / 50%);
 
   --ease-out-expo: cubic-bezier(0.22, 0.8, 0.26, 1);
 
-  --text-h1: clamp(46px, 6.1vw, 84px);
-  --text-h1--line-height: 0.98;
-  --text-h1--letter-spacing: -0.04em;
-  /* The hero's heading: it shares the row with the readings panel, so it is smaller than a full-width h1. */
-  --text-h1-split: clamp(40px, 4.4vw, 64px);
-  --text-h1-split--line-height: 1.02;
-  --text-h1-split--letter-spacing: -0.035em;
-  --text-h2: clamp(28px, 2.5vw, 36px);
-  --text-h2--line-height: 1.15;
-  --text-h2--letter-spacing: -0.025em;
+  /* L32: light-weight display sizes, set in the display face. */
+  --text-h1: clamp(40px, 5.3vw, 78px);
+  --text-h1--line-height: 1;
+  --text-h1--letter-spacing: -0.035em;
+  --text-h2: clamp(30px, 3.3vw, 48px);
+  --text-h2--line-height: 1.08;
+  --text-h2--letter-spacing: -0.03em;
+  --text-manifesto: clamp(22px, 2.55vw, 36px);
+  --text-manifesto--line-height: 1.32;
+  --text-manifesto--letter-spacing: -0.02em;
+  --text-figure: clamp(60px, 8.4vw, 124px);
+  --text-figure--line-height: 0.95;
+  --text-figure--letter-spacing: -0.04em;
   --text-h3: 17px;
   --text-h3--line-height: 24px;
   --text-h3--letter-spacing: -0.01em;
-  --text-stat: 28px;
+  --text-stat: clamp(34px, 3.4vw, 46px);
   --text-stat--line-height: 1;
-  --text-stat--letter-spacing: -0.03em;
+  --text-stat--letter-spacing: -0.035em;
   --text-body: 15px;
   --text-body--line-height: 23px;
   --text-sec: 13px;
   --text-sec--line-height: 20px;
+  --text-label: 11px;
+  --text-label--line-height: 16px;
+  --text-label--letter-spacing: 0.1em;
   --text-tiny: 11px;
   --text-tiny--line-height: 16px;
 }
@@ -103,7 +142,7 @@
     color: #fff;
   }
 
-  /* Opaque primary: 3.65:1 on `s3` up to 4.26:1 on `void`, so every surface of the page clears WCAG 1.4.11. No
+  /* Opaque primary: 3.63:1 on `s3` up to 4.13:1 on `bg`, so every surface of the page clears WCAG 1.4.11. No
      `border-radius`: an outline follows the element's own corner. */
   :focus-visible {
     outline: 2px solid var(--color-accent);
@@ -117,7 +156,7 @@
     -webkit-tap-highlight-color: rgb(255 255 255 / 8%);
   }
 
-  /* The sticky header is 60px; anchors land below it. */
+  /* The sticky header is 64px; anchors land below it. */
   section[id] {
     scroll-margin-top: 80px;
   }
@@ -127,6 +166,16 @@
   h3 {
     color: var(--color-ink-0);
     text-wrap: balance;
+  }
+
+  /* A word longer than its column (a long skill name or path in copy) breaks instead of widening the page. */
+  h1,
+  h2,
+  h3,
+  p,
+  dd,
+  summary {
+    overflow-wrap: anywhere;
   }
 }
 
@@ -138,7 +187,7 @@
 
 /* One band of the page: the same breathing room above and below every section. */
 @utility band {
-  padding-block: clamp(64px, 6.7vw, 96px);
+  padding-block: clamp(72px, 9vw, 136px);
 }
 
 @utility tnum {
@@ -162,57 +211,52 @@
     }
   }
 
-  /* A card that stands on the scene: 62% ground so the stars show through, a
-     1px light on the top edge that fades at both ends (lit from above, not framed). */
-  .glass {
+  /* The ground of the page: a faint dot grid that fades towards its edges, behind the hero and the figures. */
+  .dot-grid {
+    background-image: radial-gradient(var(--color-dot) 1px, transparent 1.6px);
+    background-size: 24px 24px;
+    background-position: center top;
+    mask-image: radial-gradient(ellipse 70% 65% at 50% 38%, #000 25%, transparent 78%);
+  }
+
+  /* The same dots, unmasked, on a card's inner ground. */
+  .dot-grid-flat {
+    background-image: radial-gradient(var(--color-dot) 1px, transparent 1.6px);
+    background-size: 24px 24px;
+  }
+
+  /* A dark charcoal card with a very faint border (the reference's cards). */
+  .card {
     position: relative;
-    background: var(--color-glass);
+    background: var(--color-s1);
     border: 1px solid var(--color-edge);
-    box-shadow: var(--shadow-glass);
-    backdrop-filter: blur(14px);
+    border-radius: var(--radius-panel);
   }
 
-  .glass::before {
-    content: "";
-    position: absolute;
-    inset: 0 0 auto;
-    height: 1px;
-    background: linear-gradient(
-      90deg,
-      transparent 0%,
-      rgb(255 255 255 / 11%) 28%,
-      rgb(255 255 255 / 11%) 72%,
-      transparent 100%
-    );
+  /* A corner fade for a card's inner dots: they thin out towards the lower right, away from the card's words. */
+  .dot-grid-corner {
+    mask-image: linear-gradient(200deg, #000, transparent 65%);
   }
 
-  /* Reveal on scroll. Default is VISIBLE: the client chunk flags the root with
-     `data-motion-ready` only once the observer exists, so a lost bundle never
-     leaves the page blank. */
-  [data-motion-ready] [data-reveal] {
-    opacity: 0;
-    transform: translateY(10px);
-    transition:
-      opacity 520ms ease,
-      transform 520ms var(--ease-out-expo);
-    transition-delay: var(--d, 0ms);
+  /* The display face: light, for headlines and large figures only (L32, L36). */
+  .display {
+    font-family: var(--font-display);
+    font-weight: 300;
   }
 
-  [data-reveal].in {
-    opacity: 1;
-    transform: none;
-  }
+  /* ---------------------------------------------------------------- motion (L26)
+     Every effect runs once and never loops. The runtime (motion.tsx) flags the root with `data-motion-ready` only
+     when it will animate: a lost bundle, and reduced motion both leave the final state. */
 
-  /* Hero entrance: eyebrow-less, so the heading leads. `backwards` keeps the
-     first frame from flashing. */
+  /* 1. The hero rises in steps on load. `backwards` keeps the first frame from flashing. */
   [data-rise] {
-    animation: rise-in 620ms var(--ease-out-expo) var(--rise, 0ms) backwards;
+    animation: rise-in 700ms var(--ease-out-expo) var(--rise, 0ms) backwards;
   }
 
   @keyframes rise-in {
     from {
       opacity: 0;
-      transform: translateY(10px);
+      transform: translateY(18px);
     }
 
     to {
@@ -220,6 +264,74 @@
       transform: none;
     }
   }
+
+  /* 2. Headings and figures slide up from behind a mask line. */
+  [data-motion-ready] [data-mask] {
+    overflow: hidden;
+    /* room for descenders so the mask does not clip a "g" at rest */
+    padding-bottom: 0.12em;
+    margin-bottom: -0.12em;
+  }
+
+  [data-motion-ready] [data-mask] > * {
+    transform: translateY(112%);
+    transition: transform 900ms var(--ease-out-expo);
+    transition-delay: var(--d, 0ms);
+  }
+
+  [data-motion-ready] [data-mask].in > * {
+    transform: none;
+  }
+
+  /* 3. Section labels slide in from the side. */
+  [data-motion-ready] [data-slide] {
+    opacity: 0;
+    transform: translateX(-22px);
+    transition:
+      opacity 600ms ease,
+      transform 700ms var(--ease-out-expo);
+    transition-delay: var(--d, 0ms);
+  }
+
+  [data-motion-ready] [data-slide].in {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* 4. Logo rows, cards and rows appear in turn (the delay is set per item). */
+  [data-motion-ready] [data-reveal] {
+    opacity: 0;
+    transform: translateY(14px);
+    transition:
+      opacity 600ms ease,
+      transform 700ms var(--ease-out-expo);
+    transition-delay: var(--d, 0ms);
+  }
+
+  [data-motion-ready] [data-reveal].in {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* 5. The manifesto lights word by word as the page scrolls: the runtime sets `.on` on the words passed. */
+  [data-motion-ready] [data-w] {
+    color: var(--color-ink-2);
+    transition: color 260ms ease;
+  }
+
+  [data-motion-ready] [data-w].on {
+    color: var(--color-ink-0);
+  }
+
+  [data-motion-ready] [data-chip] {
+    opacity: 0.35;
+    transition: opacity 260ms ease;
+  }
+
+  [data-motion-ready] [data-chip].on {
+    opacity: 1;
+  }
+
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -234,7 +346,6 @@
     scroll-behavior: auto;
   }
 
-  [data-reveal],
   [data-rise] {
     opacity: 1 !important;
     transform: none !important;
@@ -242,7 +353,9 @@
 }
 
 @media print {
-  [data-reveal] {
+  [data-reveal],
+  [data-slide],
+  [data-mask] > * {
     opacity: 1;
     transform: none;
   }

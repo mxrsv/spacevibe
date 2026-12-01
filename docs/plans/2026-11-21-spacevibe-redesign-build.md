@@ -23,7 +23,7 @@ Checkout: `spacevibe-reins` on `main`, shared with other sessions (an untracked 
 - Built on `main`, region by region, behind one dev switch `SPACEVIBE_REDESIGN=1`, read once in [`LaunchMode`](../../Sources/SpaceVibe/App/LaunchMode.swift) and honoured only when `LaunchMode.isDevelopmentBuild` is true. Off by default: the shipped app stays the v5 app and `main` stays releasable.
 - With the switch on, the window uses the new frame (RB-S3) and every region built so far; a region not built yet shows an `EmptyState` "Not built yet".
 - Regions: frame and Settings window, Inbox, Skills and Subagents, Hooks, Rules, Clean, Limits, Activity. The shared blocks (RB-S1 to RB-S5) land first, each as its own small change; no region writes its own copy of a shared block (FE-P9).
-- Cut-over is one change (RB-X1) after the owner's eye approval (RB-A1): the navigation changes for every page at once (Agents tabs become four pages, Inbox and Clean are new), so no single region can switch alone.
+- Cut-over is one change (RB-X1) after the owner's eye approval (RB-A1): the navigation changes for every page at once (Agents tabs become four pages, Inbox and Clean are new), so no single region can switch alone. **Done 2026-11-30** on the owner's yes ("xoá ngay"): the v5 shell, its tabs, its shot runs and `SPACEVIBE_REDESIGN` are deleted and the frame is the app's only window (BL-CUT-1, -3 and -4 in the backlog); the wire cleanup stays open as BL-CUT-5 and BL-CUT-6.
 - Push and merge: once the owner approves this track (G-1), each small verified change is committed, pushed and merged without asking (CLAUDE.md `<branching>`, FE-P9 exception). RB-X1 deletes code and asks first; release and deploy always ask.
 
 ### Engine first where a region needs new data

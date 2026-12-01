@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 
-/// `SPACEVIBE_SHOT_SCREEN=settings` with `SPACEVIBE_REDESIGN=1`: the redesign's Settings window (RB-R8) from synthetic data,
+/// `SPACEVIBE_SHOT_SCREEN=settings`: the Settings window (RB-R8) from synthetic data,
 /// every pane in the normal state and every state of `SettingsWindowState` on the pane it opens, plus the Journal window's
 /// four states. `SPACEVIBE_SHOT_STATE=<state>` draws one state (`normal` draws every pane), `journal` only the Journal window,
 /// `all` (or unset) everything. Preferences and the login item are in memory and the updater never starts, so nothing is
@@ -39,7 +39,7 @@ enum SettingsWindowShots {
                 func draw(_ preview: SettingsWindowPreview, pane: SettingsPane = .general, name: String) throws {
                     let view = SettingsWindowFrame(pane: pane, preview: preview)
                         .frameLookRoot(forced: look)
-                        .spaceVibeRoot(shell: ShellModel(tabs: DemoTabs.make(), appearance: AppearanceStore(forced: choice)),
+                        .spaceVibeRoot(appearance: AppearanceStore(forced: choice),
                                        toasts: ToastCenter(announce: false), env: .shared)
                     try ShotRenderer.write(view, name: "settings-window-\(name)-\(look)", choice: choice, to: directory, fullHeight: true)
                 }
@@ -53,7 +53,7 @@ enum SettingsWindowShots {
                     for (name, facts) in journalStates() {
                         let view = JournalWindow(preview: facts)
                             .frameLookRoot(forced: look)
-                            .spaceVibeRoot(shell: ShellModel(tabs: DemoTabs.make(), appearance: AppearanceStore(forced: choice)),
+                            .spaceVibeRoot(appearance: AppearanceStore(forced: choice),
                                            toasts: ToastCenter(announce: false), env: .shared)
                         try ShotRenderer.write(view, name: "journal-window-\(name)-\(look)", choice: choice, to: directory, fullHeight: true)
                     }

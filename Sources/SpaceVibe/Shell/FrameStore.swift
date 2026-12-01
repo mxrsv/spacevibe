@@ -34,8 +34,7 @@ enum FrameSourceState: Equatable, Sendable {
 ///   refresh subscribes again.
 /// - A later answer of the same source wins; an older one that arrives late is dropped.
 ///
-/// It exists only while the redesign switch is on: the app's `FrameModel` holds it (`SpaceVibeFrameApp`), and the main,
-/// Settings and Journal windows read the same one. The v5 pages keep their own reads.
+/// The app's `FrameModel` holds it (`SpaceVibeApp`), and the main, Settings and Journal windows read the same one.
 @MainActor
 @Observable
 final class FrameStore {

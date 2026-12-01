@@ -8,7 +8,7 @@
 //   ContentIconData.swift   Phosphor Duotone (Phosphor Icons, MIT): the sidebar, content and Settings glyphs
 //   StateIconData.swift     Phosphor Bold (Phosphor Icons, MIT): the session state glyphs of the glance widget, also drawn by
 //                           the new frame
-//   The new frame (redesign, behind SPACEVIBE_REDESIGN=1):
+//   The frame's own sets:
 //   PageIconData.swift      SpaceVibe's own Bold set (Resources/PageIcons.json): the 8 page icons (RD23)
 //   InterfaceIconData.swift Phosphor Bold: the content glyphs (RD37)
 //   SeverityIconData.swift  Phosphor Fill: the state glyphs, one per severity (RD37)

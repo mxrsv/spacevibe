@@ -28,8 +28,6 @@ struct PointerCursorPolicyTests {
     static let notControls: [String: Int] = [
         "Components/ConfirmationDialog.swift": 1, // the scrim around `ConfirmationPanel`
         "Components/OverlayHost.swift": 1,        // a click outside an open overlay
-        "Components/PaletteParts.swift": 1,       // `Scrim`
-        "Components/ToolbarMenu.swift": 3,        // taps on a `MenuLine`
     ]
 
     /// Every screen now composes shared controls.

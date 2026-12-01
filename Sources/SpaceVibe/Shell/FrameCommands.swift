@@ -45,8 +45,7 @@ extension FocusedValues {
     }
 }
 
-/// The redesign's menu-bar commands, installed only by `SpaceVibeFrameApp` (the switch on), in place of the v5
-/// `ShellCommands`: Settings (⌘,), Undo and Redo, Find (⌘F), the eight pages (⌘1 to ⌘8), the inspector (⌘I), Refresh (⌘R)
+/// The redesign's menu-bar commands, installed by `SpaceVibeApp`: Settings (⌘,), Undo and Redo, Find (⌘F), the nine pages (⌘1 to ⌘9), the inspector (⌘I), Refresh (⌘R)
 /// and the Item menu with the selected row's actions (`frameSelectedRowActions`). Every one is also reachable by VoiceOver
 /// and Full Keyboard Access through the menu bar.
 struct FrameCommands: Commands {

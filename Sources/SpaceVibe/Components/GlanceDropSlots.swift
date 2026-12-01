@@ -6,8 +6,8 @@ import SwiftUI
 struct GlanceDropSlots: View {
     let outlines: [GlanceDropOutline]
     let canvas: CGSize
-    /// The widget's tokens (`GlanceTokens`): the shipped set unless the redesign's switch is on.
-    var tokens: GlanceTokens = .v5
+    /// The widget's tokens (`GlanceTokens`).
+    var tokens: GlanceTokens = .redesign
 
     var body: some View {
         ZStack(alignment: .topLeading) {

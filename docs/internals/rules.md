@@ -57,4 +57,4 @@ Write (`rules.add`, `remove`, `changeVerdict`, `changeVerdicts`, `removeMany`, `
 
 ## Verification
 
-`cd core && SPACEVIBE_TEST=1 go test -count=1 ./internal/rules/...` runs against temporary homes or the fixture home. [`scripts/rules-shots.sh`](../../scripts/rules-shots.sh) writes screenshots of the Rules tab on a synthetic home; it is not a test.
+`cd core && SPACEVIBE_TEST=1 go test -count=1 ./internal/rules/...` runs against temporary homes or the fixture home. `SPACEVIBE_SHOT_SCREEN=rules scripts/dev-fixture.sh --shots <dir>` writes screenshots of the Rules page on a synthetic home; it is not a test.

@@ -1,17 +1,17 @@
-import { CliBands } from "@/components/landing/cli-bands";
-import { DownloadBand } from "@/components/landing/download-band";
+import { Bands } from "@/components/landing/bands";
+import { Ending } from "@/components/landing/ending";
 import { FaqSection } from "@/components/landing/faq-section";
+import { Figures } from "@/components/landing/figures";
 import { Hero } from "@/components/landing/hero";
-import { PrivateSection } from "@/components/landing/private-section";
-import { LANDING_ROOT_ID, ScrollReveal } from "@/components/landing/scroll-reveal";
+import { Manifesto } from "@/components/landing/manifesto";
+import { LANDING_ROOT_ID, Motion } from "@/components/landing/motion";
 import { SiteFooter } from "@/components/landing/site-footer";
 import { SiteHeader } from "@/components/landing/site-header";
-import { Upcoming } from "@/components/landing/upcoming";
 
 /**
- * spacevibe.dev, one page: the hero with the planet scene, the CLI marks and one reading per screen, one band per screen
- * with what differs between the two CLIs, the page still in development, the privacy guarantees, the questions
- * left open and the download band (landing spec, L13 as amended on 2026-11-22).
+ * spacevibe.dev, one page, redesigned after the Dstudio reference (landing spec L21 to L39): the centred hero with the
+ * app drawn in a window, the manifesto, one "Your Gateway" band per screen (Skills, Subagents, Hooks, Rules), the band of
+ * large figures, the questions, and the two ending cards.
  */
 export default function LandingPage() {
   return (
@@ -19,14 +19,14 @@ export default function LandingPage() {
       <SiteHeader />
       <main id="main">
         <Hero />
-        <CliBands />
-        <Upcoming />
-        <PrivateSection />
+        <Manifesto />
+        <Bands />
+        <Figures />
         <FaqSection />
-        <DownloadBand />
+        <Ending />
       </main>
       <SiteFooter />
-      <ScrollReveal />
+      <Motion />
     </div>
   );
 }
