@@ -22,7 +22,9 @@ func tokenText(d float64) string {
 	return strconv.FormatFloat(d, 'g', -1, 64)
 }
 
-func codexUsage(st *logState, info jv, model string) {
+// codexUsage adds a token_count row's usage to the model. A row copied from the parent of a fork (copied) is the
+// parent's usage: it moves the running total and the totals seen, and adds nothing.
+func codexUsage(st *logState, info jv, model string, copied bool) {
 	u := info.field("total_token_usage")
 	if !u.truthy() {
 		return
@@ -48,6 +50,10 @@ func codexUsage(st *logState, info jv, model string) {
 			output:    difference(total.output, prior.output),
 			cacheRead: difference(total.cacheRead, prior.cacheRead),
 		}
+	}
+	if copied {
+		st.cumulative = &total
+		return
 	}
 	metric, _ := st.metrics.Get(model)
 	// Codex input includes cached tokens and output includes reasoning tokens.
@@ -161,6 +167,27 @@ func codexResponse(st *logState, p jv, at float64) {
 }
 
 func foldCodex(st *logState, line []byte) {
+	st.forkCopy.Feed(line, func(l []byte, copied bool) {
+		if copied {
+			foldCodexCopied(st, l)
+		} else {
+			foldCodexLine(st, l)
+		}
+	})
+}
+
+// codexReleaseHeld folds the lines a fork's copy holds as the log's own: always when the log is read to its end for good
+// (all), otherwise once the burst is over by the clock (logs.CodexForkCopy.FlushIfQuiet).
+func codexReleaseHeld(st *logState, nowMs float64, all bool) {
+	own := func(l []byte, _ bool) { foldCodexLine(st, l) }
+	if all {
+		st.forkCopy.Flush(own)
+	} else {
+		st.forkCopy.FlushIfQuiet(nowMs, own)
+	}
+}
+
+func foldCodexLine(st *logState, line []byte) {
 	c := func(s string) bool { return textjs.Contains(line, s) }
 	wanted := c(`"type":"session_meta"`) || c(`"type":"turn_context"`) ||
 		(c(`"type":"event_msg"`) &&
@@ -223,9 +250,38 @@ func foldCodex(st *logState, line []byte) {
 				st.firstPrompt = cleanTitle(message)
 			}
 		case "token_count":
-			codexUsage(st, p.field("info"), st.model)
+			codexUsage(st, p.field("info"), st.model, false)
 		}
 	case "response_item":
 		codexResponse(st, p, at)
+	}
+}
+
+// foldCodexCopied folds a line a fork copied from its parent (logs.CodexForkCopy). The parent's prompts, commands,
+// edits, turn states and session_meta are not the child's, so only two things are read: the model of a turn_context, so
+// the child's first turn has one before its own turn_context, and the totals of a token_count, so the child's own rows
+// are measured from where the parent stopped.
+func foldCodexCopied(st *logState, line []byte) {
+	turnContext := textjs.Contains(line, `"type":"turn_context"`)
+	tokenCount := textjs.Contains(line, `"type":"event_msg"`) && textjs.Contains(line, `"type":"token_count"`)
+	if !turnContext && !tokenCount {
+		return
+	}
+	r, ok := parseLine(line)
+	if !ok {
+		st.invalid++
+		return
+	}
+	p := r.field("payload")
+	kind, _ := r.field("type").str()
+	switch kind {
+	case "turn_context":
+		if model, ok := p.field("model").str(); ok {
+			st.model = model
+		}
+	case "event_msg":
+		if t, _ := p.field("type").str(); t == "token_count" {
+			codexUsage(st, p.field("info"), st.model, true)
+		}
 	}
 }

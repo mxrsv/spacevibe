@@ -598,3 +598,166 @@ func TestCodexTokenTotals(t *testing.T) { // Swift: "Codex tokens: interleaved s
 		t.Errorf("old: %+v", old)
 	}
 }
+
+// A fork copies the parent's whole rollout into the child's file in one write, token_count rows included, and the child's
+// running total goes on from the parent's (openai/codex: ForkPersistence::Copied in core/src/session/mod.rs). The copied
+// lines are the parent's session, so none of them is the child's usage, prompt, edit, turn state or session_meta.
+func TestCodexForkReplay(t *testing.T) {
+	at := func(ms float64) string { return activityIso(activityNowMs + ms) }
+	meta := func(ms float64, forkedFrom string, subagent bool) []byte {
+		// The fork's own session_meta names its parent; any other is the parent's own.
+		p := obj{"id": "parent", "cwd": "/tmp/p"}
+		if forkedFrom != "" {
+			p["id"], p["forked_from_id"] = "child", forkedFrom
+		}
+		if subagent {
+			p["source"] = obj{"subagent": obj{"thread_spawn": obj{}}}
+		}
+		return []byte(activityJSON(obj{"timestamp": at(ms), "type": "session_meta", "payload": p}))
+	}
+	line := func(ms float64, kind string, payload obj) []byte {
+		return []byte(activityJSON(obj{"timestamp": at(ms), "type": kind, "payload": payload}))
+	}
+	tokens := func(ms float64, total, last [2]int) []byte {
+		return line(ms, "event_msg", obj{"type": "token_count", "info": obj{
+			"total_token_usage": obj{"input_tokens": total[0], "cached_input_tokens": 0, "output_tokens": total[1]},
+			"last_token_usage":  obj{"input_tokens": last[0], "cached_input_tokens": 0, "output_tokens": last[1]},
+		}})
+	}
+	settings := func(ms float64) []byte {
+		return line(ms, "event_msg", obj{"type": "thread_settings_applied", "thread_settings": obj{"model": "gpt-5.5"}})
+	}
+	turn := func(ms float64) []byte { return line(ms, "turn_context", obj{"model": "gpt-5.5", "cwd": "/tmp/p"}) }
+	prompt := func(ms float64, text string) []byte {
+		return line(ms, "event_msg", obj{"type": "user_message", "message": text})
+	}
+	edit := func(ms float64, path string) []byte {
+		return line(ms, "event_msg", obj{"type": "item_completed", "item": obj{"type": "FileChange", "id": "e-" + path, "status": "completed", "changes": obj{path: obj{}}}})
+	}
+	done := func(ms float64) []byte { return line(ms, "event_msg", obj{"type": "task_complete"}) }
+	started := func(ms float64) []byte { return line(ms, "event_msg", obj{"type": "task_started"}) }
+	reply := func(ms float64) []byte {
+		return line(ms, "response_item", obj{"type": "message", "role": "assistant", "content": []any{}})
+	}
+	fold := func(lines ...[]byte) *logState {
+		st := newLogState(CLICodex)
+		for _, l := range lines {
+			foldCodex(st, l)
+		}
+		return st
+	}
+	tokensOf := func(st *logState) usage {
+		u, _ := st.metrics.Get("gpt-5.5")
+		return u
+	}
+	// The parent's two turns, copied in one burst a few ms apart: the parent's own session_meta first, a settings change
+	// before its second turn, and the child's own settings last. Then the child's own turn, sent with the fork in the same
+	// ms, its answer 300 ms later.
+	parentCopy := func(m []byte) [][]byte {
+		return [][]byte{
+			m,
+			meta(2, "", false), turn(2), prompt(2, "parent asks to refactor"), reply(3), edit(3, "/tmp/p/a.go"),
+			tokens(3, [2]int{1000, 100}, [2]int{1000, 100}), done(3),
+			settings(4), started(4), turn(4), prompt(4, "parent asks again"), reply(4), tokens(5, [2]int{1500, 150}, [2]int{500, 50}),
+			done(5), settings(5),
+		}
+	}
+	childTurn := [][]byte{started(6), turn(6), prompt(6, "child asks for tests"), reply(306), tokens(307, [2]int{1600, 160}, [2]int{100, 10})}
+
+	st := fold(append(parentCopy(meta(0, "parent", false)), childTurn...)...)
+	if m := tokensOf(st); m.Input != 100 || m.Output != 10 {
+		t.Errorf("copied fork: want only the child's turn (100/10), got %+v", m)
+	}
+	if st.firstPrompt != "child asks for tests" || len(st.edits) != 0 || st.status != "busy" {
+		t.Errorf("copied fork: want the child's own prompt and turn state and none of the parent's edits, got prompt %q, status %q, edits %d",
+			st.firstPrompt, st.status, len(st.edits))
+	}
+	if copyOnly := fold(parentCopy(meta(0, "parent", false))...); copyOnly.status != "" || tokensOf(copyOnly) != (usage{}) {
+		t.Errorf("a fork with no turn of its own: want no turn state and no usage, got %q %+v", copyOnly.status, tokensOf(copyOnly))
+	}
+	// A forked subagent stays a child: the parent's copied session_meta does not overwrite its own.
+	if sub := fold(parentCopy(meta(0, "parent", true))...); !sub.parent {
+		t.Error("forked subagent: the copied session_meta of the parent cleared parent")
+	}
+	// The same lines in a rollout that is not a fork are all its own usage.
+	if m := tokensOf(fold(append(parentCopy(meta(0, "", false)), childTurn...)...)); m.Input != 1600 || m.Output != 160 {
+		t.Errorf("not a fork: want every turn (1600/160), got %+v", m)
+	}
+	// A tail window that starts inside the copy never sees the child's session_meta first, so nothing is taken as copied.
+	window := append(parentCopy(meta(0, "parent", false))[8:], childTurn...)
+	if m := tokensOf(fold(window...)); m.Input != 600 || m.Output != 60 {
+		t.Errorf("tail window: want every row in the window (600/60), got %+v", m)
+	}
+	// A fork that copied nothing (ForkPersistence::Referenced) has no parent session_meta after its own, with or without
+	// a settings line first: every line is its own.
+	for _, head := range [][][]byte{{meta(0, "parent", false), settings(1)}, {meta(0, "parent", false)}} {
+		referenced := fold(append(head, started(30_000), turn(30_001), prompt(30_002, "go on"), reply(32_500),
+			tokens(32_501, [2]int{90_200, 9020}, [2]int{200, 20}))...)
+		if m := tokensOf(referenced); m.Input != 200 || m.Output != 20 || referenced.firstPrompt != "go on" || referenced.status != "busy" {
+			t.Errorf("referenced fork (%d head lines): want its own turn (200/20), prompt and state, got %+v %q %q",
+				len(head), m, referenced.firstPrompt, referenced.status)
+		}
+	}
+	// A clock that steps back ends the copied run: from there on every row counts, never fewer.
+	backwards := fold(meta(0, "parent", false), meta(1, "", false), turn(1), tokens(2, [2]int{1000, 100}, [2]int{1000, 100}), settings(3),
+		turn(-5_000), reply(-4_000), tokens(-3_999, [2]int{1100, 110}, [2]int{100, 10}))
+	if m := tokensOf(backwards); m.Input != 100 || m.Output != 10 {
+		t.Errorf("backwards clock: want the turn after the step (100/10), got %+v", m)
+	}
+}
+
+// A main-thread fork of a subagent carries the subagent's copied session_meta right after its own; only its own first
+// line decides whether it is a child rollout.
+func TestChildRolloutFirstLineOnly(t *testing.T) {
+	dir := t.TempDir()
+	sub := `{"timestamp":"2026-10-01T10:00:00.002Z","type":"session_meta","payload":{"id":"sub","source":{"subagent":{"thread_spawn":{}}},"parent_thread_id":"0190aaaa-0000-0000-0000-000000000000"}}`
+	main := `{"timestamp":"2026-10-01T10:00:00.000Z","type":"session_meta","payload":{"id":"fork","forked_from_id":"sub"}}`
+	fork := filepath.Join(dir, "rollout-fork.jsonl")
+	child := filepath.Join(dir, "rollout-sub.jsonl")
+	if err := os.WriteFile(fork, []byte(main+"\n"+sub+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(child, []byte(sub+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if isChildRollout(fork) {
+		t.Error("a main-thread fork of a subagent was taken for a child rollout")
+	}
+	if !isChildRollout(child) {
+		t.Error("a subagent rollout was not taken for a child rollout")
+	}
+}
+
+// A fork sent with a prompt: the log stops at the fork's opening lines, held behind its own settings line, while the
+// first model call runs. Once the burst is over by the clock, a read takes them as the fork's own: the row is busy and
+// titled by its prompt, not idle. Inside the burst, they wait.
+func TestCodexForkHeldOpeningReleasedByClock(t *testing.T) {
+	at := func(ms float64) string { return activityIso(activityNowMs + ms) }
+	lines := []obj{
+		{"timestamp": at(0), "type": "session_meta", "payload": obj{"id": "child", "forked_from_id": "parent"}},
+		{"timestamp": at(2), "type": "session_meta", "payload": obj{"id": "parent"}},
+		{"timestamp": at(2), "type": "event_msg", "payload": obj{"type": "user_message", "message": "parent asks to refactor"}},
+		{"timestamp": at(3), "type": "event_msg", "payload": obj{"type": "task_complete"}},
+		{"timestamp": at(3), "type": "event_msg", "payload": obj{"type": "thread_settings_applied"}},
+		{"timestamp": at(4), "type": "event_msg", "payload": obj{"type": "task_started"}},
+		{"timestamp": at(4), "type": "event_msg", "payload": obj{"type": "user_message", "message": "child asks for tests"}},
+	}
+	var text strings.Builder
+	for _, l := range lines {
+		text.WriteString(activityJSON(l) + "\n")
+	}
+	path := filepath.Join(t.TempDir(), "rollout-child.jsonl")
+	if err := os.WriteFile(path, []byte(text.String()), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	e := NewEngine()
+	f := logFile{path: path, cli: CLICodex}
+	inside, _ := e.advance(f, 1<<20, activityNowMs+50)
+	if inside == nil || inside.state.status != "" || inside.state.firstPrompt != "" {
+		t.Fatalf("inside the burst: want the opening still held, got %+v", inside)
+	}
+	after, _ := e.advance(f, 1<<20, activityNowMs+2_000)
+	if after.state.status != "busy" || after.state.firstPrompt != "child asks for tests" {
+		t.Errorf("after the burst: want busy and the fork's prompt, got status %q, prompt %q", after.state.status, after.state.firstPrompt)
+	}
+}

@@ -1,6 +1,9 @@
 package activity
 
-import "spacevibe.dev/core/internal/textjs"
+import (
+	"spacevibe.dev/core/internal/logs"
+	"spacevibe.dev/core/internal/textjs"
+)
 
 type failureEvent struct {
 	id     string
@@ -58,6 +61,8 @@ type logState struct {
 	claudeUsageSeen  map[string]usage
 	codexTotalsSeen  map[string]bool
 	cumulative       *codexTokens
+	// forkCopy is Codex only: it tells which lines a fork copied from its parent (foldCodexCopied).
+	forkCopy logs.CodexForkCopy
 	// status is Codex only: "busy" after task_started, "idle" after task_complete or turn_aborted.
 	status        string
 	pending       textjs.OrderedMap[pendingCall]

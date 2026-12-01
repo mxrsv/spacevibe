@@ -16,8 +16,8 @@ import (
 const (
 	// ScanVersion is bumped when the parser changes what a log file yields, so cached results are rescanned.
 	// 2 was the number of Node usage and the Swift engine; 3 adds the hook runs and errors by day (hookDays), so a
-	// log cached by version 2 is parsed again once.
-	ScanVersion = 3
+	// log cached by version 2 is parsed again once; 4 skips the lines a Codex fork copied from its parent.
+	ScanVersion = 4
 	// DefaultMaxLineBytes: lines longer than this are skipped, not parsed.
 	DefaultMaxLineBytes = 32 << 20
 	// ProgressEvery: the progress callback runs after this many files, and once at the end.
@@ -153,6 +153,13 @@ func (s *Scanner) entry(ctx context.Context, t target, cached cachedFile, maxLin
 func scanFile(ctx context.Context, t target, stamp, fallbackDay string, maxLine int) (cachedFile, bool, error) {
 	rec := newFileRecord()
 	var first *string
+	// A fork's copy of its parent is the parent's use, already counted from the parent's own rollout.
+	var fork logs.CodexForkCopy
+	own := func(line []byte, copied bool) {
+		if !copied {
+			codexLine(line, &rec, fallbackDay)
+		}
+	}
 	lines := 0
 	_, readErr := logs.ForEachLine(t.path, maxLine, func(line []byte) error {
 		if lines++; lines%cancelCheckLines == 0 {
@@ -168,10 +175,13 @@ func scanFile(ctx context.Context, t target, stamp, fallbackDay string, maxLine 
 		if t.cli == Claude {
 			claudeLine(line, &rec, fallbackDay)
 		} else {
-			codexLine(line, &rec, fallbackDay)
+			fork.Feed(line, own)
 		}
 		return nil
 	})
+	if readErr == nil {
+		fork.Flush(own)
+	}
 	if readErr != nil {
 		return cachedFile{}, false, ctx.Err()
 	}

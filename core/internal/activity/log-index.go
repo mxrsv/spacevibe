@@ -162,9 +162,14 @@ func readHead(path string, n int) []byte {
 	return buf[:got]
 }
 
-// isChildRollout: Codex subagent rollouts name their parent thread in session_meta (the first 64 KB is enough).
+// isChildRollout: Codex subagent rollouts name their parent thread in session_meta (the first 64 KB is enough). Only the
+// first line counts: a fork copies its parent's session_meta right after its own (logs.CodexForkCopy), and a fork of a
+// subagent is not a subagent.
 func isChildRollout(path string) bool {
 	head := readHead(path, childHeadBytes)
+	if end := bytes.IndexByte(head, '\n'); end >= 0 {
+		head = head[:end]
+	}
 	if textjs.Contains(head, `"source":{"subagent"`) {
 		return true
 	}

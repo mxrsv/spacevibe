@@ -360,3 +360,37 @@ func TestNFDNamesStaySeparateInGo(t *testing.T) {
 		t.Errorf("skills = %+v, want the NFC and NFD names apart with 1 session each", r.Totals.Claude.Skill)
 	}
 }
+
+// A Codex fork copies its parent's rollout into its own file in one burst (logs.CodexForkCopy); a skill the parent used
+// counts for the parent's session only, and the fork's own use after the copy counts for the fork.
+func TestCodexForkCopyNotCounted(t *testing.T) {
+	h := newTempHome(t)
+	call := func(ts, skill string) string {
+		return `{"timestamp":"` + ts + `","type":"response_item","payload":{"type":"function_call","arguments":"{\"cmd\":\"cat skills/` + skill + `/SKILL.md\"}"}}` + "\n"
+	}
+	h.write(".codex/sessions/2026/10/rollout-parent.jsonl",
+		`{"timestamp":"2026-10-01T09:00:00.000Z","type":"session_meta","payload":{"id":"parent"}}`+"\n"+call("2026-10-01T09:00:05.000Z", "foo"))
+	h.write(".codex/sessions/2026/10/rollout-child.jsonl",
+		`{"timestamp":"2026-10-01T10:00:00.000Z","type":"session_meta","payload":{"id":"child","forked_from_id":"parent"}}`+"\n"+
+			`{"timestamp":"2026-10-01T10:00:00.002Z","type":"session_meta","payload":{"id":"parent"}}`+"\n"+
+			call("2026-10-01T10:00:00.003Z", "foo")+
+			`{"timestamp":"2026-10-01T10:00:00.004Z","type":"event_msg","payload":{"type":"thread_settings_applied"}}`+"\n"+
+			call("2026-10-01T10:00:30.000Z", "bar"))
+	// A fork whose own first call comes in the same burst as the copy, right after its settings, and nothing after it.
+	h.write(".codex/sessions/2026/10/rollout-quick.jsonl",
+		`{"timestamp":"2026-10-01T11:00:00.000Z","type":"session_meta","payload":{"id":"quick","forked_from_id":"parent"}}`+"\n"+
+			`{"timestamp":"2026-10-01T11:00:00.002Z","type":"session_meta","payload":{"id":"parent"}}`+"\n"+
+			call("2026-10-01T11:00:00.003Z", "foo")+
+			`{"timestamp":"2026-10-01T11:00:00.004Z","type":"event_msg","payload":{"type":"thread_settings_applied"}}`+"\n"+
+			call("2026-10-01T11:00:00.005Z", "baz"))
+	r := scan(t, h)
+	if got := r.Totals.Codex.Skill["foo"].Sessions; got != 1 {
+		t.Errorf("foo: the parent's use copied into the fork counted again, sessions = %d", got)
+	}
+	if got := r.Totals.Codex.Skill["bar"].Sessions; got != 1 {
+		t.Errorf("bar: the fork's own use after the copy, sessions = %d", got)
+	}
+	if got := r.Totals.Codex.Skill["baz"].Sessions; got != 1 {
+		t.Errorf("baz: the fork's own use right after its settings, at the end of the log, sessions = %d", got)
+	}
+}
