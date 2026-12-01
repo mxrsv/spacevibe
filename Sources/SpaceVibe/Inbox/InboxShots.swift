@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The redesign's Inbox shots (`SPACEVIBE_REDESIGN=1 SPACEVIBE_SHOT_SCREEN=inbox`): every page state of RD-R13 from the
+/// The redesign's Inbox shots (`SPACEVIBE_SHOT_SCREEN=inbox`): every page state of RD-R13 from the
 /// in-memory readings of `InboxSynthetic`, at 2 and 10 CLIs, in both looks and appearances, beside the mock's same state
 /// (`mock.html?page=inbox&state=<state>&nclis=<n>`). Files are `frame-inbox-<shot>-<look>-<appearance>.png`:
 ///
@@ -112,7 +112,7 @@ enum InboxShots {
                             inspectorOpen: shot.inspectorOpen) { page, model in
             page == .inbox ? .inbox(model: model, fixed: inputs, host: host(shot.state), state: state) : .notBuilt(page)
         }
-        .spaceVibeRoot(shell: ShellModel(tabs: DemoTabs.make(), appearance: AppearanceStore(forced: choice)), toasts: toasts, env: env)
+        .spaceVibeRoot(appearance: AppearanceStore(forced: choice), toasts: toasts, env: env)
         .frame(width: shot.width, height: ShotRenderer.size.height)
         try ShotRenderer.write(view, name: "frame-inbox-\(shot.name)-\(look)", choice: choice, to: directory)
     }

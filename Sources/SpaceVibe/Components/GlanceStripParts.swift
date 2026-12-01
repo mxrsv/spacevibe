@@ -104,31 +104,7 @@ struct GlanceEmptyMark: View {
     }
 }
 
-// MARK: - The shipped token set and the text seam (RD34)
-
-extension GlanceTokens {
-    /// What the widget drew before the redesign's seam, value for value: the shipped app keeps this look (FE-P9).
-    static let v5 = GlanceTokens(
-        surface: .v5,
-        ground: Palette.bgPop, edge: Palette.hair2,
-        hoverFill: Palette.sel, wellFill: Palette.hover,
-        markInk: Palette.fg, ringTrack: Palette.fg4, hintInk: Palette.fg3,
-        slotFill: Palette.sel, slotTargetFill: Palette.trackHi,
-        slotTargetEdge: Palette.fg, slotEdge: Palette.fg.opacity(Metrics.Glance.slotEdgeOpacity),
-        primaryInk: TextTone.primary.color, secondaryInk: TextTone.secondary.color, tertiaryInk: TextTone.tertiary.color)
-}
-
-extension GlanceTokens.TextRole {
-    /// The v5 role each one stands for.
-    var v5: SpaceVibeType {
-        switch self {
-        case .label: .metaLabel
-        case .note: .meta
-        case .small: .small
-        case .smallLabel: .smallLabel
-        }
-    }
-}
+// MARK: - The text seam (RD34)
 
 extension GlanceTokens {
     /// A text tone's ink in this set. The state tones (a counting window's `warn` and `danger` clock, LC9) keep their own
@@ -144,23 +120,15 @@ extension GlanceTokens {
 }
 
 extension Text {
-    /// The widget's text: in `.v5` exactly `spaceVibeText(role.v5, tone:)`, as before the seam; in `.redesign` the
-    /// design-system role and the set's ink.
+    /// The widget's text: the design-system role and the set's ink.
     func glanceText(_ role: GlanceTokens.TextRole, tone: TextTone, tokens: GlanceTokens) -> Text {
-        switch tokens.surface {
-        case .v5: spaceVibeText(role.v5, tone: tone)
-        case .redesign: typeRole(role.typeRole).foregroundStyle(tokens.ink(tone))
-        }
+        typeRole(role.typeRole).foregroundStyle(tokens.ink(tone))
     }
 }
 
 extension View {
-    /// The role's whole line box: `lineBox(role.v5)` in `.v5`, the design-system role's half leading in `.redesign`.
-    @ViewBuilder
+    /// The role's whole line box: the design-system role's half leading.
     func glanceLineBox(_ role: GlanceTokens.TextRole, tokens: GlanceTokens) -> some View {
-        switch tokens.surface {
-        case .v5: lineBox(role.v5)
-        case .redesign: padding(.vertical, role.typeRole.halfLeading)
-        }
+        padding(.vertical, role.typeRole.halfLeading)
     }
 }

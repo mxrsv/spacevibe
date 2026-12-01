@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The redesign's Skills and Subagents shots (`SPACEVIBE_REDESIGN=1 SPACEVIBE_SHOT_SCREEN=skills` or `subagents`): every page
+/// The redesign's Skills and Subagents shots (`SPACEVIBE_SHOT_SCREEN=skills` or `subagents`): every page
 /// state of RD-R13 from the in-memory engine `EquipShotCore`, in both looks and appearances, beside the mock's same state
 /// (`mock.html?page=skills&state=<state>&nclis=<n>`). Files are `frame-<page>-<state>-<look>-<appearance>.png`:
 ///
@@ -96,7 +96,7 @@ enum EquipFrameShots {
         }
         try ShotHarness.wait("the \(kind.page.title) shot \(shot.name)") { ready }
         let view = AppFrame(model: model, look: look, sidebarValues: .from(model.store), sidebarHidden: shot.sidebarHidden)
-            .spaceVibeRoot(shell: ShellModel(tabs: DemoTabs.make(), appearance: AppearanceStore(forced: choice)), toasts: toasts, env: env)
+            .spaceVibeRoot(appearance: AppearanceStore(forced: choice), toasts: toasts, env: env)
             .frame(width: shot.width, height: ShotRenderer.size.height)
         try ShotRenderer.write(view, name: "frame-\(kind.page.rawValue)-\(shot.name)-\(look)", choice: choice, to: directory)
     }

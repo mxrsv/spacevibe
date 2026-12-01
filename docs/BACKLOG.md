@@ -1,6 +1,6 @@
 # Backlog
 
-Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for SpaceVibe, grounded in the current SwiftUI shell (`Sources/SpaceVibe`, redesign frame behind `SPACEVIBE_REDESIGN=1`), the Go core (`core/`) and the public page (`site/`). Items here are **uncommitted proposals**, not promises or release dates. Move an approved item into a spec under `docs/specs/` (or a task in the owning plan under `docs/plans/`) before building. The commit that ships an item ticks it here and names it in a `Backlog:` line of its message ([AGENTS.md](../AGENTS.md), B10); a ticked item stays in the file, so its number is not taken again.
+Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for SpaceVibe, grounded in the current SwiftUI shell (`Sources/SpaceVibe`, the frame), the Go core (`core/`) and the public page (`site/`). Items here are **uncommitted proposals**, not promises or release dates. Move an approved item into a spec under `docs/specs/` (or a task in the owning plan under `docs/plans/`) before building. The commit that ships an item ticks it here and names it in a `Backlog:` line of its message ([AGENTS.md](../AGENTS.md), B10); a ticked item stays in the file, so its number is not taken again.
 
 ## How this file is organised
 
@@ -333,19 +333,19 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Spac
 
 ## Cut-over and wire
 
-Every item here needs the owner's eye approval (`RB-A1`) and an explicit yes before v5 code is deleted (`RB-X1`). Keeping v5 beside the redesign costs 92 v5-only Swift files (13,825 lines, 28.4% of `Sources/SpaceVibe/`).
+The v5 shell is deleted (`RB-X1`, owner's yes 2026-11-30). What is left is the wire it used and the glance widget's second limits read.
 
-- [ ] **BL-CUT-1** Redesign app boots without `ShellModel` · `P3` `M` `refactor` · from BL14
-  - [SpaceVibeApp.swift](../Sources/SpaceVibe/App/SpaceVibeApp.swift) boots an unused v5 `ShellModel`. → Decouple `SpaceVibeFrameApp` from it.
+- [x] **BL-CUT-1** Redesign app boots without `ShellModel` · `P3` `M` `refactor` · from BL14
+  - [SpaceVibeApp.swift](../Sources/SpaceVibe/App/SpaceVibeApp.swift) booted an unused v5 `ShellModel`. → Gone: the app holds an `AppearanceStore` and the frame's router.
 - [ ] **BL-CUT-2** Glance reads limits from the store · `P3` `refactor` · from BL14
   - [GlanceLimitsFeed.swift](../Sources/SpaceVibe/Glance/GlanceLimitsFeed.swift) runs a second 60 s `limits.read` poll. → Share the `FrameStore` limits data.
-- [ ] **BL-CUT-3** `StatuslineCommand.capture` leaves the v5 file · `P3` `refactor` · from BL14
-  - It lives in v5 [LimitsCanvas.swift](../Sources/SpaceVibe/Limits/LimitsCanvas.swift). → Extract it.
-- [ ] **BL-CUT-4** Delete the v5 shell (`RB-X1`) · `P3` `L` `refactor` `decision` (`RB-A1`, `RB-X1`) `blocked` (BL-CUT-1, BL-CUT-2, BL-CUT-3) · from BL14
-  - v5 and the redesign ship side by side. → Delete the v5-only files, `LaunchMode.Surface` / `SPACEVIBE_REDESIGN`, and `StyleBoundaryTests.v5Files`.
-- [ ] **BL-CUT-5** One item list and one cell field on the wire · `P3` `M` `refactor` `blocked` (BL-CUT-4) · from BL14
+- [x] **BL-CUT-3** `StatuslineCommand.capture` leaves the v5 file · `P3` `refactor` · from BL14
+  - It lived in v5 `LimitsCanvas.swift`. → Extracted to [StatuslineCommand.swift](../Sources/SpaceVibe/Limits/StatuslineCommand.swift).
+- [x] **BL-CUT-4** Delete the v5 shell (`RB-X1`) · `P3` `L` `refactor` `decision` (`RB-A1`, `RB-X1`) · from BL14
+  - v5 and the redesign shipped side by side. → Deleted the v5-only files, `LaunchMode.Surface` / `SPACEVIBE_REDESIGN` and the v5 shot runs; `StyleBoundaryTests.v5Files` shrank to the files the frame still builds on (they keep the v5 tokens until moved onto the design-system tokens).
+- [ ] **BL-CUT-5** One item list and one cell field on the wire · `P3` `M` `refactor` · from BL14
   - `loadout.rows` keeps both `cells` and `cliCells` and splits `~/.agents/skills` into `extraItems`. → Merge `extraItems` into `items` and drop the v5 field.
-- [ ] **BL-CUT-6** Retire the v5-only RPCs · `P3` `refactor` `blocked` (BL-CUT-4) · from BL14
+- [ ] **BL-CUT-6** Retire the v5-only RPCs · `P3` `refactor` · from BL14
   - `loadout.copyToOther`, `loadout.removeItem` and `loadout.removeDeadHooks` serve v5 only. → Remove them.
 
 ## Landing

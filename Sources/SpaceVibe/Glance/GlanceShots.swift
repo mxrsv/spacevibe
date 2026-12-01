@@ -30,10 +30,9 @@ import SwiftUI
 @MainActor
 enum GlanceShots {
     /// The set this run draws with.
-    private static var tokens = GlanceTokens.v5
+    private static var tokens = GlanceTokens.redesign
 
-    /// `tokens`: the redesign's set with `SPACEVIBE_REDESIGN=1` (RD34), the shipped one otherwise.
-    static func run(into directory: URL, tokens: GlanceTokens = .v5) throws {
+    static func run(into directory: URL, tokens: GlanceTokens = .redesign) throws {
         self.tokens = tokens
         let all = entries(GlanceShotData.all)
         let many = entries(GlanceShotData.many)

@@ -158,7 +158,7 @@ enum SettingsLimitsWording {
     /// `'<helper>' statusline install` / `uninstall` for the core inside the app bundle (the same line as Limits).
     @MainActor
     static func command(remove: Bool, helper: URL = CoreEnvironment.binaryURL()) -> String {
-        LimitsTab.captureCommand(helper: helper, subcommand: remove ? "uninstall" : "install")
+        StatuslineCommand.capture(helper: helper, subcommand: remove ? "uninstall" : "install")
     }
 }
 

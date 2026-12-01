@@ -44,9 +44,9 @@ struct SettingsWindowPreview {
 
 /// The redesign's separate Settings window (RD4, plan AR8): a row of pane tabs under the title bar and the open pane below
 /// (RB-R8: General, CLIs, Limits, Data, Updates; `SettingsPanes.swift`). Declared as its own `Window` scene by
-/// `SpaceVibeFrameApp` only, so a v5 launch never has it; the v5 Settings overlay stays until RB-X1.
+/// `SpaceVibeApp` only, so a v5 launch never has it; the v5 Settings overlay stays until RB-X1.
 ///
-/// It reads the app's frame model (`SpaceVibeFrameApp`: the one the main window shows, AR2) for the registry, the
+/// It reads the app's frame model (`SpaceVibeApp`: the one the main window shows, AR2) for the registry, the
 /// status-line snapshot and the Journal, and edits the app's preferences: theme and Session widget in the v5 stores, the Weekly lead in `LimitsCountdownPreferences`,
 /// Show and Balance pins in `CLIPreferences`, Open at login through macOS (`LoginItem`). A switch applies at once and is its
 /// own undo, so no toast follows; a refused one (macOS said no, the Show guard, a fourth pin) shows the error toast in this

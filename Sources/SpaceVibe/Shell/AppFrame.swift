@@ -1,12 +1,11 @@
 import AppKit
 import SwiftUI
 
-/// The redesign's window root, drawn instead of `AppShell` while `SPACEVIBE_REDESIGN=1` is on in a development build
-/// (`LaunchMode.Surface`). The frame of RD-R1: the floating sidebar, the page's toolbar, the list on one solid window
+/// The app's window root. The frame of RD-R1: the floating sidebar, the page's toolbar, the list on one solid window
 /// surface and the trailing inspector, docked from 1100 pt and an overlay below (RD-R13), and above them all the page's
 /// dialog (RD-R16).
 ///
-/// The app owns the `FrameModel` (`SpaceVibeFrameApp`) and hands the same one to this window, Settings and the Journal; a
+/// The app owns the `FrameModel` (`SpaceVibeApp`) and hands the same one to this window, Settings and the Journal; a
 /// screenshot makes its own. The store reads at first appearance, on app activation and on ⌘R (`FrameCommands`). Each region
 /// hands its page's parts through `content`; a region not built yet is `FramePageContent.notBuilt`. The look is decided once
 /// here (`frameLookRoot`, AR8), the toasts of the write path show here (`FrameToastHost`), and so do every anchored popover
@@ -20,7 +19,7 @@ struct AppFrame: View {
     private let sidebarValues: FrameSidebarValues?
     private let content: PageContent
 
-    /// - `model`: the app's (`SpaceVibeFrameApp`) or a screenshot's.
+    /// - `model`: the app's (`SpaceVibeApp`) or a screenshot's.
     /// - `look`: pins Glass or Solid (a screenshot); nil decides from the OS and Reduce Transparency.
     /// - `sidebarValues`: fixed values (a screenshot); nil reads them from the store.
     /// - `sidebarHidden`: a screenshot of Hide Sidebar (RD47); the app reads the window's stored state instead.

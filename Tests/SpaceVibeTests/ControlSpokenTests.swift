@@ -14,13 +14,6 @@ struct ControlSpokenTests {
         #expect(CoreLimitsCLI.gemini.label == "Gemini CLI")
     }
 
-    @Test("a tab reads its count and whether it is the selected one")
-    func tabValue() {
-        #expect(TabChip.spokenValue(count: 13, isActive: true) == "13, selected tab")
-        #expect(TabChip.spokenValue(count: 6, isActive: false) == "6, tab")
-        #expect(TabChip.spokenValue(count: nil, isActive: false) == "tab")
-    }
-
     @Test("the Stop dialog's focus starts on Cancel and Tab cycles the two buttons, never out")
     func dialogTabCycle() {
         var focus = ConfirmationFocus.initial

@@ -1,6 +1,6 @@
 import Foundation
 
-/// The redesign frame's shared parts, made once by the app (`SpaceVibeFrameApp`) and only while the switch is on: the store
+/// The redesign frame's shared parts, made once by the app (`SpaceVibeApp`) and only while the switch is on: the store
 /// (AR2), the write service (AR4), the route (AR5), the toolbar's search and every page's own view state. The main window,
 /// the Settings window and the Journal window read the same one, so they cannot disagree. The derivations (AR3) are
 /// `store.world(now:)`. Pages take what they need from here; none calls `CoreService` itself.

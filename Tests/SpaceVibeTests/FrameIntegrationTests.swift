@@ -131,7 +131,7 @@ struct FrameIntegrationTests {
 
     @Test("the app makes the model once and hands it to its windows; no running-store registry is left")
     func appOwnsModel() throws {
-        let model = SpaceVibeFrameApp.makeModel(AppEnvironment(toasts: ToastCenter(announce: false), makeCoreClient: { UnservedCore() }))
+        let model = SpaceVibeApp.makeModel(AppEnvironment(toasts: ToastCenter(announce: false), makeCoreClient: { UnservedCore() }))
         _ = AppFrame(model: model)
         _ = SettingsWindowFrame(model: model)
         _ = JournalWindow(model: model)

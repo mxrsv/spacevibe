@@ -9,8 +9,8 @@ struct GlanceStripView: View {
     /// Why the sessions could not be read (`GlanceFeed.failure`). The entries are then the last read: they fade, their rings
     /// stop, and VoiceOver reads the sentence.
     var failure: String?
-    /// The widget's surface and text tokens (`GlanceTokens`, RD34): the shipped set unless the redesign's switch is on.
-    var tokens: GlanceTokens = .v5
+    /// The widget's surface and text tokens (`GlanceTokens`, RD34): 
+    var tokens: GlanceTokens = .redesign
     let open: (GlanceEntry) -> Void
 
     var body: some View {
@@ -61,7 +61,7 @@ struct GlanceListView: View {
     var now = Date()
     var openLimit: (GlanceCountdownWindow) -> Void = { _ in }
     /// The widget's surface and text tokens (`GlanceTokens`, RD34).
-    var tokens: GlanceTokens = .v5
+    var tokens: GlanceTokens = .redesign
 
     var body: some View {
         content.environment(\.glanceTokens, tokens)
@@ -116,7 +116,7 @@ struct GlanceCountdownPillView: View {
     let now: Date
     let axis: GlanceAxis
     /// The widget's surface and text tokens (`GlanceTokens`, RD34).
-    var tokens: GlanceTokens = .v5
+    var tokens: GlanceTokens = .redesign
     let open: (GlanceCountdownWindow) -> Void
 
     var body: some View {

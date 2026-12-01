@@ -223,12 +223,12 @@ struct LimitsAnswerTests {
     @Test("j and k move the current row and stop at the ends; a row no longer listed gives way to the first")
     func currentRow() {
         let rows = ["claude:a", "codex:b", "codex:c"]
-        #expect(LimitsCurrentRow.resolve(nil, in: rows) == "claude:a")
-        #expect(LimitsCurrentRow.step(nil, by: 1, in: rows) == "codex:b")
-        #expect(LimitsCurrentRow.step("codex:c", by: 1, in: rows) == "codex:c")
-        #expect(LimitsCurrentRow.step("claude:a", by: -1, in: rows) == "claude:a")
-        #expect(LimitsCurrentRow.resolve("gone", in: rows) == "claude:a")
-        #expect(LimitsCurrentRow.step(nil, by: 1, in: []) == nil)
+        #expect(CurrentRow.resolve(nil, in: rows) == "claude:a")
+        #expect(CurrentRow.step(nil, by: 1, in: rows) == "codex:b")
+        #expect(CurrentRow.step("codex:c", by: 1, in: rows) == "codex:c")
+        #expect(CurrentRow.step("claude:a", by: -1, in: rows) == "claude:a")
+        #expect(CurrentRow.resolve("gone", in: rows) == "claude:a")
+        #expect(CurrentRow.step(nil, by: 1, in: []) == nil)
     }
 
     @Test("Copy /usage puts /usage on the pasteboard and nothing else")

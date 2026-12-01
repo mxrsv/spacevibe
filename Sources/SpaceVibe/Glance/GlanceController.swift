@@ -34,10 +34,8 @@ import SwiftUI
 final class GlanceController {
     static let shared = GlanceController()
 
-    /// The app's shell, set once at launch: the click fallback focuses a session on its Activity page (GW6).
-    var shell: ShellModel?
-    /// The redesign's frame, set by `AppFrame` when it appears (only with `SPACEVIBE_REDESIGN=1`): a click that falls back to
-    /// SpaceVibe then sets the frame's one route (AR5, GW6, LC-R7) instead of the v5 shell's.
+    /// The frame's router, set by the app at launch: a click that falls back to SpaceVibe sets the frame's one route (AR5,
+    /// GW6, LC-R7).
     weak var frame: FrameRouter?
 
     private let preferences: GlancePreferences
@@ -46,8 +44,8 @@ final class GlanceController {
     private let makeLimits: @MainActor () -> LimitsModel
     private let limitsReadInterval: Duration
     private let screens: @MainActor () -> [GlanceScreen]
-    /// The surface and text tokens every widget view draws with (RD34): the redesign's only with its switch on.
-    let tokens: GlanceTokens
+    /// The surface and text tokens every widget view draws with (RD34).
+    let tokens = GlanceTokens.redesign
     private(set) var feed: GlanceFeed?
     private(set) var limitsFeed: GlanceLimitsFeed?
     private var openMainWindow: () -> Void = {}
@@ -75,13 +73,12 @@ final class GlanceController {
     private var drawn = GlanceEntries.empty
 
     /// `makeCore` and `makeLimits` are asked once, at `start`; the app's Go core and its one `LimitsModel` when nil.
-    /// `limitsReadInterval`, `screens` and `surface` are for tests: the widget reads every `GlanceLimitsFeed.readInterval` and places
+    /// `limitsReadInterval` and `screens` are for tests: the widget reads every `GlanceLimitsFeed.readInterval` and places
     /// itself on the connected screens.
     init(preferences: GlancePreferences? = nil, countdown: LimitsCountdownPreferences? = nil,
          makeCore: (@MainActor () -> any CoreService)? = nil, makeLimits: (@MainActor () -> LimitsModel)? = nil,
          limitsReadInterval: Duration = GlanceLimitsFeed.readInterval,
-         screens: (@MainActor () -> [GlanceScreen])? = nil, surface: LaunchMode.Surface = LaunchMode.surface()) {
-        tokens = .forSurface(surface)
+         screens: (@MainActor () -> [GlanceScreen])? = nil) {
         self.preferences = preferences ?? .shared
         self.countdown = countdown ?? .shared
         self.makeCore = makeCore ?? { AppEnvironment.shared.goCore }
@@ -185,17 +182,14 @@ final class GlanceController {
     private func showLimits(_ window: GlanceCountdownWindow) {
         NSApp.activate()
         openMainWindow()
-        if routeIntoFrame(.limits(windowID: window.id)) { return }
-        guard let limits = limitsFeed?.limits else { return }
-        shell?.openLimits(windowID: window.id, in: limits)
+        routeIntoFrame(.limits(windowID: window.id))
     }
 
     /// GW6: SpaceVibe forward, its main window open, Activity at that session.
     private func showActivity(_ itemID: String) {
         NSApp.activate()
         openMainWindow()
-        if routeIntoFrame(.activity(itemID: itemID)) { return }
-        shell?.openActivity(sessionItemID: itemID)
+        routeIntoFrame(.activity(itemID: itemID))
     }
 
     /// Where a click that falls back to SpaceVibe lands.
@@ -206,7 +200,7 @@ final class GlanceController {
         case activity(itemID: String)
     }
 
-    /// Sets the redesign frame's one route (AR5) when the frame is there; false leaves the click to the v5 shell.
+    /// Sets the redesign frame's one route (AR5) when the frame is there; false when the frame is not there.
     @discardableResult
     func routeIntoFrame(_ destination: Destination) -> Bool {
         guard let frame else { return false }
