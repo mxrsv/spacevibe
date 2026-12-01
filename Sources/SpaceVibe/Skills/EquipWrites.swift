@@ -19,12 +19,16 @@ extension FrameWrite {
     ///
     /// `shared`: the removal a `SharedFileConfirmation` confirmed, worded as the mock's: "Removed pdf-extract for Codex and
     /// Amp".
-    static func removeMembers(_ rows: [FrameRow], members: [String], registry: [CoreRegistryCLI], control: String,
-                              shared: Bool = false) -> FrameWrite {
+    ///
+    /// `alsoReadBy`: who beyond the agents the sheet or the Skills review named as losing the rows (`EquipSheet.removal`'s
+    /// `alsoReadBy`), passed on so the core takes a skill from a folder they read; the toast names them too ("Removed s from
+    /// Antigravity CLI and the Antigravity app and IDE").
+    static func removeMembers(_ rows: [FrameRow], members: [String], alsoReadBy: [String] = [], registry: [CoreRegistryCLI],
+                              control: String, shared: Bool = false) -> FrameWrite {
         let what = selection(rows)
         return FrameWrite(control: control, label: "Removed \(what)", touches: loadoutSources, rows: Set(rows.map(\.id))) { core in
-            let result = try await core.loadoutRemoveMany(ids: members)
-            return .entryToast(result.entry, label: removedMembers(what, lost: result.lost, registry: registry, shared: shared, copiedTo: []))
+            let result = try await core.loadoutRemoveMany(ids: members, alsoReadBy: alsoReadBy)
+            return .entryToast(result.entry, label: removedMembers(what, lost: result.losers, registry: registry, shared: shared, copiedTo: []))
         }
     }
 

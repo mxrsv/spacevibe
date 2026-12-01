@@ -1,8 +1,10 @@
 package inventory
 
 import (
+	"encoding/json"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 
 	"spacevibe.dev/core/internal/roots"
@@ -118,6 +120,27 @@ func TestSkillsOnlyAgentsOwnFolders(t *testing.T) {
 		if f := folderOf(rows, path); f == nil || f.CopyTarget != target || len(f.ReadBy) != 1 {
 			t.Errorf("%s: %+v, want copyTarget %v and one reader", path, f, target)
 		}
+	}
+	// Only ~/.gemini/config/skills names a reader beyond the registry, on the wire and for the writes; every other folder
+	// omits the key.
+	for _, f := range rows.Folders {
+		want := ""
+		if f.Path == h.path(".gemini/config/skills") {
+			want = "the Antigravity app and IDE"
+		}
+		data, err := json.Marshal(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if f.AlsoReadBy != want || strings.Contains(string(data), "alsoReadBy") != (want != "") {
+			t.Errorf("%s: alsoReadBy %q in %s, want %q", f.Path, f.AlsoReadBy, data, want)
+		}
+	}
+	if got := ReadMembers(h.roots()).AlsoReadBy(h.path(".gemini/config/skills")); !slices.Equal(got, []string{"the Antigravity app and IDE"}) {
+		t.Errorf("Members.AlsoReadBy %v", got)
+	}
+	if got := ReadMembers(h.roots()).AlsoReadBy(h.path(".gemini/skills")); len(got) != 0 {
+		t.Errorf("Members.AlsoReadBy of ~/.gemini/skills %v", got)
 	}
 	a := memberAt(rows, h.path(".config/opencode/skills/a"))
 	if got := states(a.CLICells); got["opencode"] != CLICellUnmeasurable || got["cursor"] != CLICellMissing || got["claude"] != CLICellMissing {

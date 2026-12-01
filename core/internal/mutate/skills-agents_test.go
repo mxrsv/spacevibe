@@ -192,6 +192,47 @@ func TestRemoveFromNeverTakesTheFolderTheAntigravityAppReads(t *testing.T) {
 	wantSameTree(t, before, tree(t, h.root))
 }
 
+// loadout.removeMany takes a skill out of ~/.gemini/config/skills only when the call names the Antigravity app and IDE,
+// which the shell does once it has shown them in the sheet or the review: unnamed, or with someone else named, it is
+// refused and nothing changes; named, it is one journal entry whose result and label say they lost it, and one Undo
+// puts every file back byte for byte.
+func TestRemoveManyTakesTheFolderTheAntigravityAppReadsOnlyWhenNamed(t *testing.T) {
+	const app = "the Antigravity app and IDE"
+	h := fiveAgentHome(t)
+	h.write(".gemini/config/skills/shared/SKILL.md", skillMd("shared", "app, IDE and CLI"))
+	h.write(".gemini/config/skills/shared/notes/usage.md", "Read by the app, the IDE and the CLI.\n")
+	r := h.roots()
+	before := tree(t, h.root)
+	id := memberID(t, r, h.path(".gemini/config/skills/shared"))
+
+	for _, named := range [][]string{nil, {"the Antigravity app"}} {
+		_, err := RemoveMany(r, []string{id}, named...)
+		msg := wantErr(t, err, coreerr.StatusConflict)
+		if msg != "shared is also in "+h.path(".gemini/config/skills")+", which "+app+" read too, so it was not removed. Nothing was changed." {
+			t.Fatal(msg)
+		}
+	}
+	wantSameTree(t, before, tree(t, h.root))
+
+	res := must(RemoveMany(r, []string{id}, app))
+	if !slices.Equal(res.Lost, []string{"antigravity"}) || !slices.Equal(res.AlsoLost, []string{app}) || res.Entry.Count != 1 ||
+		res.Entry.Label != "Removed skill shared from Antigravity CLI and "+app {
+		t.Fatalf("result %+v", res)
+	}
+	if exists(h.path(".gemini/config/skills/shared")) {
+		t.Fatal("the skill is still in ~/.gemini/config/skills")
+	}
+	must(Undo(r, res.Entry.ID))
+	wantSameTree(t, before, tree(t, h.root))
+
+	// A removal that takes nothing from that folder names nobody else and needs no name.
+	h.write(".gemini/skills/old/SKILL.md", skillMd("old", "left from Gemini CLI"))
+	plain := must(RemoveMany(r, []string{memberID(t, r, h.path(".gemini/skills/old"))}))
+	if plain.AlsoLost != nil || plain.Entry.Label != "Removed skill old from Antigravity CLI" {
+		t.Fatalf("result %+v", plain)
+	}
+}
+
 // Cursor does not load a skill whose name is not its folder's name, also from a folder it reads: Add says so instead of
 // claiming Cursor already has it.
 func TestCopyToCursorSaysTheNameRuleBeforeAlreadyHas(t *testing.T) {

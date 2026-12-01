@@ -66,6 +66,25 @@ func (m Members) Readers(path string) []string {
 	return out
 }
 
+// AlsoReadBy are who else, beyond the registry, reads the folder at path: the alsoReadBy of that folder and of every
+// folder with the same real path, each once, in table order. Empty when nobody else does or the folder is not in the table.
+func (m Members) AlsoReadBy(path string) []string {
+	real := ""
+	for _, f := range m.Folders {
+		if f.Path == path {
+			real = f.RealPath
+			break
+		}
+	}
+	var out []string
+	for _, f := range m.Folders {
+		if real != "" && f.RealPath == real && f.AlsoReadBy != "" && !slices.Contains(out, f.AlsoReadBy) {
+			out = append(out, f.AlsoReadBy)
+		}
+	}
+	return out
+}
+
 // Row is every item with the same row key as item (the item itself included), in the order of Items.
 func (m Members) Row(item Item) []Item {
 	var out []Item

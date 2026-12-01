@@ -249,13 +249,14 @@ struct InboxActions {
         guard !rows.isEmpty else { return }
         let world = currentWorld
         let wording = InboxWording(world: world, now: Date())
-        let write = FrameWrite.removeMany(rows, ids: RowRemoval.members(rows, in: world), registry: world.snapshot.registry, control: control)
+        let write = FrameWrite.removeMany(rows, ids: RowRemoval.members(rows, in: world), alsoReadBy: RowRemoval.alsoReadBy(rows, in: world),
+                                          registry: world.snapshot.registry, control: control)
         let ids = rows.map(\.id)
         guard rows.contains(where: wording.asksBeforeRemoving) else {
             run(write, unticking: ids)
             return
         }
-        state.confirming = InboxConfirmation(items: rows.map { Self.item($0, losers: wording.losers($0).map(wording.name)) },
+        state.confirming = InboxConfirmation(items: rows.map { Self.item($0, losers: wording.loserNames($0)) },
                                              write: write, rowIDs: ids, routeRevision: model.router.revision)
     }
 

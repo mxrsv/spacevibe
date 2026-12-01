@@ -185,12 +185,13 @@ struct CleanPage: Equatable, Sendable {
         var names: [String: String] = [:]
         for log in logs { names[log.id] = "\(world.cliName(log.cli)) session logs" }
         for cache in caches { names[cache.id] = CleanRows.path(cache.cache.path) }
-        return CleanRequest(rows: rows, members: members, logs: logs.map { CoreCleanLogPick(cli: $0.cli, olderThanDays: $0.ageDays) },
-                            caches: caches.map(\.id), groupNames: names)
+        return CleanRequest(rows: rows, members: members, alsoReadBy: RowRemoval.alsoReadBy(rows, in: world),
+                            logs: logs.map { CoreCleanLogPick(cli: $0.cli, olderThanDays: $0.ageDays) }, caches: caches.map(\.id),
+                            groupNames: names)
     }
 
-    /// The ticked equipment rows whose file another CLI reads (or whose readers are not known): removing them names every
-    /// reader first (RD-R11). At 2 CLIs no file is shared, so Clean never asks there (the mock's `MOCK.na`).
+    /// The ticked equipment rows whose file another CLI reads, or someone SpaceVibe does not know (the Antigravity app and IDE),
+    /// or whose readers are not known: removing them names every reader first (RD-R11). At 2 CLIs no file is shared, so Clean never asks there (the mock's `MOCK.na`).
     func sharedRows(_ world: FrameWorld) -> [FrameRow] {
         let wording = InboxWording(world: world, now: Date())
         return request(world).rows.filter(wording.asksBeforeRemoving)
@@ -205,7 +206,7 @@ struct CleanPage: Equatable, Sendable {
         let ticked = Set(self.ticked)
         let wording = InboxWording(world: world, now: Date())
         let rows = request(world).rows
-        let item = { (row: FrameRow) in InboxActions.item(row, losers: wording.losers(row).map(wording.name)) }
+        let item = { (row: FrameRow) in InboxActions.item(row, losers: wording.loserNames(row)) }
         let shared = rows.filter(wording.asksBeforeRemoving).map(item)
         let rest = rows.filter { !wording.asksBeforeRemoving($0) }.map(item)
         let logs = plan.logs.filter { ticked.contains($0.id) }.map { log in

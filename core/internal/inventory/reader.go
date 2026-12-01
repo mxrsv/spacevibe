@@ -142,7 +142,8 @@ func read(ctx context.Context, r roots.Roots) (Snapshot, []string, error) {
 				found, foundUnreadable := readSkills(extra.Path, cli, nil, nil, &sharedProblems)
 				shared = append(shared, extraSkills(found, cli, extra.Tag)...)
 				unreadable = unreadable.markIf(foundUnreadable, cli, KindSkill)
-				folders = append(folders, Folder{Path: trimSlash(extra.Path), Kind: KindSkill, ReadBy: []string{id}, OwnedBy: id})
+				folders = append(folders, Folder{Path: trimSlash(extra.Path), Kind: KindSkill, ReadBy: []string{id}, OwnedBy: id,
+					AlsoReadBy: extra.AlsoReadBy})
 			}
 		}
 		if agent.ReadsAgentsSkills && !hasFolder(folders, r.AgentsSkills) && fsx.PathPresence(r.AgentsSkills) != fsx.Missing {

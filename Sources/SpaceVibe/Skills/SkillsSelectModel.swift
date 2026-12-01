@@ -14,6 +14,10 @@ import Foundation
 /// them): the review names them on the row that causes it ("Also removes pdf-link"), counts them in the folder total and in the
 /// button's number, and a skill whose removal would reach a member the core refuses (a project's link, a plugin's) cannot be
 /// ticked, because the whole call would fail with nothing removed.
+///
+/// A folder that someone SpaceVibe does not know also reads (the Antigravity app and IDE read `~/.gemini/config/skills`) loses
+/// the skill for them too: the note names them (`alsoReadBy`, from the same `EquipSheet.removal`), and the write passes them to
+/// `loadout.removeMany`, which refuses such a folder unless they are named.
 struct SkillsSelectModel: Equatable, Sendable {
     /// Whether a row can be ticked, and when it cannot, why.
     enum Tick: Equatable, Sendable {
@@ -82,6 +86,9 @@ struct SkillsSelectModel: Equatable, Sendable {
     let folderTotal: Int?
     /// How many skills beyond the ticked ones the removal takes (each linked skill once, even when two ticked skills reach it).
     var otherSkills = 0
+    /// Who beyond the agents loses a skill with the removal ("the Antigravity app and IDE"), each once; empty when nobody does
+    /// or some ticked skill has no folder information.
+    var alsoReadBy: [String] = []
 
     var ids: [String] { entries.map(\.id) }
     var count: Int { entries.count }
@@ -138,6 +145,7 @@ struct SkillsSelectModel: Equatable, Sendable {
         var drafts: [Draft] = []
         var folders: Set<String> = []
         var otherKeys: Set<String> = []
+        var beyond: [String] = []
         var allKnown = true
         for row in ranked.rows where ticked.contains(row.id) && tick(row).canTick {
             let sheet = EquipSheetState(mode: .remove, rowIDs: [row.id], ticked: everyone)
@@ -151,6 +159,7 @@ struct SkillsSelectModel: Equatable, Sendable {
                 let reached = EquipSheet.reached(removal.members, rows: [row.item])
                 also = EquipSheet.names(of: reached)
                 otherKeys.formUnion(reached.map(\.rowKey))
+                for who in removal.alsoReadBy where !beyond.contains(who) { beyond.append(who) }
             } else {
                 allKnown = false
             }
@@ -163,7 +172,7 @@ struct SkillsSelectModel: Equatable, Sendable {
         }
         let tickedIDs = Set(entries.map(\.id))
         return SkillsSelectModel(entries: entries, folderTotal: allKnown && !entries.isEmpty ? folders.count : nil,
-                                 otherSkills: allKnown ? otherKeys.subtracting(tickedIDs).count : 0)
+                                 otherSkills: allKnown ? otherKeys.subtracting(tickedIDs).count : 0, alsoReadBy: allKnown ? beyond : [])
     }
 
     // MARK: Words
@@ -180,7 +189,8 @@ struct SkillsSelectModel: Equatable, Sendable {
     }
 
     /// The note under the rows. Nothing before a skill is ticked. The removal wording is the app's own: the core moves a removed
-    /// folder to its own trash folder and Undo brings it back, so the macOS Trash is never named.
+    /// folder to its own trash folder and Undo brings it back, so the macOS Trash is never named. Who beyond the agents reads a
+    /// folder that goes is named after the agents ("…, and so do the Antigravity app and IDE").
     var note: String? {
         guard !entries.isEmpty else { return nil }
         guard let folderTotal else {
@@ -189,7 +199,8 @@ struct SkillsSelectModel: Equatable, Sendable {
             return "The skills are removed from the agents shown here. Undo brings them back."
         }
         let pronoun = folderTotal == 1 ? "it" : "them"
-        return "\(NumberWording.plural(folderTotal, "folder")) will be removed. Every agent that reads \(pronoun) loses the skill. "
+        let beyond = alsoReadBy.isEmpty ? "" : ", and so do \(CLINames.sentence(alsoReadBy))"
+        return "\(NumberWording.plural(folderTotal, "folder")) will be removed. Every agent that reads \(pronoun) loses the skill\(beyond). "
             + "Undo brings \(pronoun) back."
     }
 

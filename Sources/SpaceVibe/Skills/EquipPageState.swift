@@ -278,7 +278,8 @@ final class EquipPageState {
             return steps.isEmpty ? nil : .addEach(steps, registry: registry, control: control)
         case .remove:
             if let removal = EquipSheet.removal(current, rows: list.all) {
-                return removal.members.isEmpty ? nil : .removeMembers(removal.rows, members: removal.members, registry: registry, control: control)
+                return removal.members.isEmpty ? nil : .removeMembers(removal.rows, members: removal.members, alsoReadBy: removal.alsoReadBy,
+                                                                     registry: registry, control: control)
             }
             let steps = EquipSheet.removeFromEach(current, rows: list.all, order: order)
             return steps.isEmpty ? nil : .removeFromEach(steps, registry: registry, control: control)

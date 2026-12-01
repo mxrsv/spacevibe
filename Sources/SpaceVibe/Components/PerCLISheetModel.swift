@@ -45,6 +45,9 @@ struct PerCLISheetModel: Hashable, Sendable {
     /// Remove only: the other items (by name) the ticked lines' removal also takes, because they share a file with a picked one
     /// (a link to the same folder under another name). The sheet says so before anything is written.
     var alsoRemoves: [String] = []
+    /// Remove only: who beyond the agents loses an item when the ticked lines go, in their own words ("the Antigravity app
+    /// and IDE": they read a folder the removal takes from). Named in the shared-file warning; the write passes them on.
+    var alsoReadBy: [String] = []
 
     // MARK: Derived
 
@@ -90,10 +93,13 @@ struct PerCLISheetModel: Hashable, Sendable {
         return "\(verb) \(count)\(preposition) \(NumberWording.plural(affected.count, "CLI"))"
     }
 
-    /// "Shared files: this also removes it for Cursor CLI and Amp."; nil when no other CLI is touched.
+    /// "Shared files: this also removes it for Cursor CLI and Amp.", with anyone beyond the agents who reads a folder the
+    /// removal takes from last ("… for the Antigravity app and IDE."); nil when nobody else is touched.
     var sharedWarning: String? {
-        guard mode == .remove, !alsoAffected.isEmpty else { return nil }
-        return "Shared files: this also removes \(itemCount == 1 ? "it" : "them") for \(CLINames.sentence(alsoAffected))."
+        guard mode == .remove else { return nil }
+        let others = alsoAffected.map(\.name) + (canConfirm ? alsoReadBy : [])
+        guard !others.isEmpty else { return nil }
+        return "Shared files: this also removes \(itemCount == 1 ? "it" : "them") for \(CLINames.sentence(others))."
     }
 
     /// "Also removes pdf-link." / "Also removes a and b."; nil when the removal takes nothing else.

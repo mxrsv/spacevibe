@@ -34,6 +34,11 @@ type Folder struct {
 	// CopyTarget: loadout.copyToOther writes a copy into OwnedBy here (the CLI's own skills or agents folder, or its
 	// hook file). False for the shared ~/.agents/skills, plugin and project folders.
 	CopyTarget bool `json:"copyTarget"`
+	// AlsoReadBy names who else reads this folder and is not an agent SpaceVibe knows, in words the shell shows as they
+	// are ("the Antigravity app and IDE" for ~/.gemini/config/skills; roots.ExtraSkills.AlsoReadBy). Omitted when empty.
+	// A removal that takes a skill from such a folder names them first: loadout.removeFrom refuses it, and
+	// loadout.removeMany takes it only when its alsoReadBy param names them.
+	AlsoReadBy string `json:"alsoReadBy,omitempty"`
 }
 
 // ownFolders are a CLI's own global skills folder, agents folder and hook file, read by that CLI alone.
@@ -137,7 +142,8 @@ func readersMap(global []Folder, items, extra []Item, hooks []Hook, registry []c
 	}
 	for _, f := range global {
 		byPath[f.Path] = len(folders)
-		folders = append(folders, Folder{Path: f.Path, Kind: f.Kind, ReadBy: slices.Clone(f.ReadBy), OwnedBy: f.OwnedBy, CopyTarget: f.CopyTarget})
+		folders = append(folders, Folder{Path: f.Path, Kind: f.Kind, ReadBy: slices.Clone(f.ReadBy), OwnedBy: f.OwnedBy, CopyTarget: f.CopyTarget,
+			AlsoReadBy: f.AlsoReadBy})
 	}
 	withFolders := func(list []Item) []Item {
 		if list == nil {

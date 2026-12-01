@@ -238,11 +238,11 @@ func (tx *Tx) removeFrom(id string, cliIDs []string) (RemoveFromResult, error) {
 		}
 	}
 	// A folder that something SpaceVibe does not know also reads (the Antigravity app and IDE read
-	// ~/.gemini/config/skills): one press on an agent never takes a skill out of it. loadout.removeMany can, after the
-	// review the shell shows first.
+	// ~/.gemini/config/skills): one press on an agent never takes a skill out of it. loadout.removeMany can, once the
+	// shell has named them and passes them in its alsoReadBy param.
 	for _, member := range going {
-		if also := tx.alsoReadBy(member); also != "" {
-			return RemoveFromResult{}, fail(hashes.Bare(member.Name)+" is also in "+member.Folder+", which "+also+" read too, so it was not removed. Nothing was changed.", coreerr.StatusConflict)
+		if also := m.AlsoReadBy(member.Folder); len(also) > 0 {
+			return RemoveFromResult{}, alsoReadByRefusal(member, also)
 		}
 	}
 	named := make([]string, len(clis))

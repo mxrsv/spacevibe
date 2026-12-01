@@ -133,6 +133,59 @@ struct CoreClientSkillRemovalTests {
         }
     }
 
+    @Test("a skill in ~/.gemini/config/skills: the readers map names the Antigravity app and IDE, the review and the sheet name them, and the core removes it only when the write passes them", .timeLimit(.minutes(1)))
+    func antigravityAppFolder() async throws {
+        let app = "the Antigravity app and IDE"
+        try await withFixture(prepare: { fixture in
+            // Antigravity CLI found, and one skill (a synthetic name no other folder holds) only in the folder it shares with the app and IDE.
+            let skill = fixture.home.appendingPathComponent(".gemini/config/skills/sv-app-shared")
+            try FileManager.default.createDirectory(at: fixture.home.appendingPathComponent(".gemini/antigravity-cli"), withIntermediateDirectories: true)
+            try FileManager.default.createDirectory(at: skill, withIntermediateDirectories: true)
+            try "---\nname: sv-app-shared\ndescription: Design, critique and polish a frontend interface\n---\n\nSynthetic skill.\n"
+                .write(to: skill.appendingPathComponent("SKILL.md"), atomically: true, encoding: .utf8)
+        }) { fixture, client in
+            let page = try await Page(client)
+            let folder = fixture.home.appendingPathComponent(".gemini/config/skills").path
+            #expect(page.rows.folders.first { $0.path == folder }?.alsoReadBy == app)
+            #expect(page.rows.folders.filter { $0.alsoReadBy != nil }.map(\.path) == [folder], "no other folder names anyone")
+
+            let review = try page.review(["sv-app-shared"])
+            #expect(review.note == "1 folder will be removed. Every agent that reads it loses the skill, and so do the Antigravity app and IDE. "
+                + "Undo brings it back.")
+            let row = try page.row("sv-app-shared")
+            let sheet = EquipSheetState(mode: .remove, rowIDs: [row.id], ticked: ["antigravity"])
+            let model = EquipSheet.model(sheet, rows: page.list.all, kind: .skills, clis: page.list.clis)
+            #expect(model.lines.first { $0.id == "antigravity" }?.detail.hasSuffix(" · also read by the Antigravity app and IDE") == true)
+            #expect(model.sharedWarning == "Shared files: this also removes it for the Antigravity app and IDE.")
+            let removal = try #require(EquipSheet.removal(sheet, rows: page.list.all))
+            #expect(removal.alsoReadBy == [app] && removal.members.count == 1)
+
+            let before = try await fixture.tree()
+            let journal = try await journalCount(client)
+            // A write that did not name them (an older page): refused, nothing changes.
+            let refused = try await #require(throws: CoreError.self) { try await client.loadoutRemoveMany(ids: removal.members) }
+            #expect(refused.status == 409 && refused.message.contains("which the Antigravity app and IDE read too"))
+            #expect(try await fixture.tree().difference(from: before).isEmpty, "a refusal changes nothing")
+            #expect(try await journalCount(client) == journal)
+
+            // The sheet's write, as the page runs it: it passes who the sheet named, and its toast names them.
+            let write = FrameWrite.removeMembers(removal.rows, members: removal.members, alsoReadBy: removal.alsoReadBy,
+                                                 registry: page.registry, control: "test")
+            let outcome = try await write.run(client)
+            guard case .entryToast(let entry, let label) = outcome else {
+                Issue.record("outcome \(outcome)")
+                return
+            }
+            #expect(label == "Removed sv-app-shared from Antigravity CLI and the Antigravity app and IDE")
+            #expect(entry.label == "Removed skill sv-app-shared from Antigravity CLI and the Antigravity app and IDE" && entry.count == 1)
+            #expect(!exists("\(folder)/sv-app-shared"))
+            #expect(try await journalCount(client) == journal + 1, "one journal entry")
+
+            _ = try await client.journalUndo(id: entry.id)
+            #expect(try await fixture.tree().difference(from: before).isEmpty, "Undo puts the skill back byte for byte")
+        }
+    }
+
     @Test("a plugin's skill and a project's are refused by the core, and the page does not offer them", .timeLimit(.minutes(1)))
     func lockedSkillsAreRefused() async throws {
         try await withFixture { fixture, client in

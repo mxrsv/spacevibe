@@ -52,6 +52,9 @@ protocol CoreService: Sendable {
     func loadoutRemoveFrom(id: String, clis: [String]) async throws -> CoreRemoveFromResult
     /// Removes exactly these members (items and Hooks, mixed) as one Journal entry, all or nothing.
     func loadoutRemoveMany(ids: [String]) async throws -> CoreRemoveManyResult
+    /// The same, naming who beyond the agents the person was told loses a skill (`CoreReadersFolder.alsoReadBy`): the core
+    /// refuses (409) a skill in a folder one of them reads unless they are named here.
+    func loadoutRemoveMany(ids: [String], alsoReadBy: [String]) async throws -> CoreRemoveManyResult
 
     func journalUndo(id: String) async throws -> CoreUndoResult
     func journalHistory() async throws -> CoreJournalHistory
@@ -90,6 +93,13 @@ extension CoreService {
     func cleanScan() async throws -> CoreCleanScan { throw CoreError("clean.scan is not served here", status: 500) }
     func cleanMove(logs: [CoreCleanLogPick], caches: [String], progress: (@Sendable (CoreCleanProgress) -> Void)?) async throws -> CoreCleanMoveResult {
         throw CoreError("clean.move is not served here", status: 500)
+    }
+}
+
+extension CoreService {
+    /// A core that keeps no folder anyone else reads (a shot core, a fake) takes the removal as named.
+    func loadoutRemoveMany(ids: [String], alsoReadBy: [String]) async throws -> CoreRemoveManyResult {
+        try await loadoutRemoveMany(ids: ids)
     }
 }
 

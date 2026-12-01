@@ -27,13 +27,21 @@ struct InboxWording {
         return world.snapshot.registry.map(\.id).filter { row.presence($0) == .on }
     }
 
-    /// A Skill or Subagent whose file another CLI reads too, or whose readers are not known: removing it names every reader
-    /// first. A Hook never asks: its file is its CLI's own (the mock's `MOCK.na`: Hooks never ask).
+    /// A Skill or Subagent whose file another CLI reads too, or someone SpaceVibe does not know (the Antigravity app and IDE),
+    /// or whose readers are not known: removing it names every reader first. A Hook never asks: its file is its CLI's own (the
+    /// mock's `MOCK.na`: Hooks never ask).
     func asksBeforeRemoving(_ row: FrameRow) -> Bool {
         guard row.kind != .hook else { return false }
         guard let readers = world.readers(of: row) else { return true }
         let supporting = Set(world.snapshot.registry.filter { $0.supports.supports(row.kind) }.map(\.id))
         return !readers.elsewhere.isEmpty || readers.members.contains { Set($0.readBy).intersection(supporting).count > 1 }
+            || !RowRemoval.alsoReadBy([row], in: world).isEmpty
+    }
+
+    /// The confirmation's "From …" for a row: every CLI that loses it by name, then who beyond the agents loses it too ("From
+    /// Antigravity CLI and the Antigravity app and IDE").
+    func loserNames(_ row: FrameRow) -> [String] {
+        losers(row).map(name) + RowRemoval.alsoReadBy([row], in: world)
     }
 
     /// Every CLI that loses the row when all of it is removed, hidden CLIs included; who loads it when the readers are not

@@ -78,9 +78,12 @@ type RemoveFromParams struct {
 	CLIs []string `json:"clis"`
 }
 
-// IDsParams is the params of loadout.removeMany: item and hook ids, one per member.
+// IDsParams is the params of loadout.removeMany: item and hook ids, one per member. AlsoReadBy, optional, are the
+// readers beyond the registry the shell named before the press, as the readers map spells them (a folder's
+// alsoReadBy): a skill in a folder one of them reads is removed only when they are here.
 type IDsParams struct {
-	IDs []string `json:"ids"`
+	IDs        []string `json:"ids"`
+	AlsoReadBy []string `json:"alsoReadBy,omitempty"`
 }
 
 // CopyTo is loadout.copyTo (RB-E3).
@@ -104,7 +107,7 @@ func (s *Service) RemoveMany(ctx context.Context, p IDsParams) (RemoveManyResult
 	if err := ctx.Err(); err != nil {
 		return RemoveManyResult{}, err
 	}
-	return removeMany(ctx, s.roots, p.IDs)
+	return removeMany(ctx, s.roots, p.IDs, p.AlsoReadBy)
 }
 
 // RemoveDeadHooks is loadout.removeDeadHooks.

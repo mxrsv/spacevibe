@@ -23,6 +23,10 @@ struct ItemReaders: Equatable, Sendable {
         let name: String
         /// Why the core would refuse to remove this member (`removeMany` 403: a project's or a plugin's), nil when it may go.
         let refusal: Refusal?
+        /// Who else reads the member's folder and is not an agent SpaceVibe knows (`CoreReadersFolder.alsoReadBy`, also of a
+        /// folder with the same real path): "the Antigravity app and IDE" for `~/.gemini/config/skills`. They lose the
+        /// skill when the member goes, so every surface that can remove it names them first.
+        var alsoReadBy: [String] = []
 
         /// The two refusals `loadout.removeMany` makes before it writes: a member under a project folder, and a plugin's.
         enum Refusal: Equatable, Sendable { case project, plugin }
@@ -63,7 +67,8 @@ struct ItemReaders: Equatable, Sendable {
             guard let path = item.folder, let realPath = item.realPath, let folder = index.folder(at: path) else { return nil }
             built.append(Member(id: item.id, folder: path, realPath: realPath, isLink: item.owner == "link", readBy: index.readers(at: path),
                                 folderReadBy: folder.readBy, folderOwner: folder.ownedBy, rowKey: item.key, name: item.name,
-                                refusal: Member.refusalFor(removable: item.removable, owner: item.owner, scope: item.scope, project: item.project)))
+                                refusal: Member.refusalFor(removable: item.removable, owner: item.owner, scope: item.scope, project: item.project),
+                                alsoReadBy: index.alsoReadBy(at: path)))
         }
         for hook in row.hooks {
             guard let path = hook.folder, let folder = index.folder(at: path) else { return nil }
@@ -79,7 +84,8 @@ struct ItemReaders: Equatable, Sendable {
             guard let realPath = item.realPath, let path = item.folder, let folder = index.folder(at: path) else { return nil }
             others.append(Member(id: item.id, folder: path, realPath: realPath, isLink: item.owner == "link", readBy: index.readers(at: path),
                                  folderReadBy: folder.readBy, folderOwner: folder.ownedBy, rowKey: item.key, name: item.name,
-                                 refusal: Member.refusalFor(removable: item.removable, owner: item.owner, scope: item.scope, project: item.project)))
+                                 refusal: Member.refusalFor(removable: item.removable, owner: item.owner, scope: item.scope, project: item.project),
+                                 alsoReadBy: index.alsoReadBy(at: path)))
         }
         members = built
         elsewhere = others
@@ -92,6 +98,8 @@ struct ItemReaders: Equatable, Sendable {
         private let byPath: [String: CoreReadersFolder]
         /// Each path's readers: those of every folder with that folder's path or real path, in table order.
         private let readersByPath: [String: [String]]
+        /// Each path's readers beyond the registry (`alsoReadBy`), gathered the same way; absent when there are none.
+        private let alsoByPath: [String: [String]]
         /// Every item with a real path, by that path, with its place in `loadoutItems`.
         private let itemsByRealPath: [String: [(offset: Int, item: CoreInventoryItem)]]
 
@@ -102,15 +110,17 @@ struct ItemReaders: Equatable, Sendable {
                 withPath[folder.path, default: []].append(offset)
                 withRealPath[folder.realPath, default: []].append(offset)
             }
-            var readersByPath: [String: [String]] = [:]
+            var readersByPath: [String: [String]] = [:], alsoByPath: [String: [String]] = [:]
             for (path, folder) in byPath {
                 // The folders a walk of the table in order would meet: same path or same real path as this one.
                 let offsets = Set((withPath[folder.path] ?? []) + (withRealPath[folder.realPath] ?? [])).sorted()
-                var out: [String] = []
+                var out: [String] = [], also: [String] = []
                 for offset in offsets {
                     for cli in folders[offset].readBy where !out.contains(cli) { out.append(cli) }
+                    if let who = folders[offset].alsoReadBy, !who.isEmpty, !also.contains(who) { also.append(who) }
                 }
                 readersByPath[path] = out
+                if !also.isEmpty { alsoByPath[path] = also }
             }
             var items: [String: [(offset: Int, item: CoreInventoryItem)]] = [:]
             for (offset, item) in loadoutItems.enumerated() {
@@ -118,12 +128,15 @@ struct ItemReaders: Equatable, Sendable {
             }
             self.byPath = byPath
             self.readersByPath = readersByPath
+            self.alsoByPath = alsoByPath
             itemsByRealPath = items
         }
 
         func folder(at path: String) -> CoreReadersFolder? { byPath[path] }
 
         func readers(at path: String) -> [String] { readersByPath[path] ?? [] }
+
+        func alsoReadBy(at path: String) -> [String] { alsoByPath[path] ?? [] }
 
         /// The items whose real path is one of `realPaths`, in the table's order.
         func items(sharing realPaths: Set<String>) -> [CoreInventoryItem] {
@@ -163,6 +176,17 @@ struct ItemReaders: Equatable, Sendable {
     func fileReaders(removing removed: Set<String>, among clis: [String]) -> [String] {
         let read = Set((members + elsewhere).filter { removed.contains($0.id) }.flatMap(\.readBy))
         return clis.filter(read.contains)
+    }
+
+    /// Who beyond the agents loses the item when `removed` goes (pass it through `expand` first): the `alsoReadBy` of every
+    /// member it takes, each once, in the readers map's order. The removal names them before the press and passes them to
+    /// `loadout.removeMany`, which refuses it otherwise.
+    func alsoReadBy(removing removed: Set<String>) -> [String] {
+        var out: [String] = []
+        for member in members + elsewhere where removed.contains(member.id) {
+            for who in member.alsoReadBy where !out.contains(who) { out.append(who) }
+        }
+        return out
     }
 
     /// The members of other rows that `removed` takes along (pass it through `expand` first), in the readers map's order: the
