@@ -581,9 +581,8 @@ extension Metrics {
         static let unmeasurableOpacity: Double = 0.55
         /// The strip's entries while the feed has failed: the last read, faded so it does not pass for the live state.
         static let staleOpacity: Double = 0.4
-        /// The working ring: one turn a second, redrawn at most 30 times a second.
+        /// The working ring: one turn a second, turned by Core Animation (`TurningGlyph`).
         static let spinPeriod: TimeInterval = 1
-        static let spinFrame: TimeInterval = 1.0 / 30
         /// The hover list: 300 wide, 5 inside its edge, scrolling past 320 high: about six and a half two-line rows, so with
         /// more sessions the seventh row shows its top half and says the list scrolls.
         static let listWidth: CGFloat = 300

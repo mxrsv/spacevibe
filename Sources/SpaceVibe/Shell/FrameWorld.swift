@@ -74,6 +74,8 @@ struct FrameWorld: Sendable {
     let findings: [InboxFinding]
     let keptFindings: [InboxFinding]
     let clean: CleanPlan
+    /// `loadout.rows`' readers map indexed once, for every row's `readers(of:)`.
+    private let readersIndex: ItemReaders.Index?
 
     init(snapshot: FrameSnapshot, facts: FrameFacts = FrameFacts(), now: Date) {
         self.snapshot = snapshot
@@ -81,6 +83,7 @@ struct FrameWorld: Sendable {
         clis = Self.shown(snapshot)
         let ids = clis.map(\.id)
         everyRow = snapshot.loadout.map { FrameRow.rows(from: $0, now: now) } ?? []
+        readersIndex = snapshot.loadout.map { ItemReaders.Index(folders: $0.folders, loadoutItems: $0.items + $0.extraItems) }
         rows = Self.rows(everyRow, among: ids)
         candidates = rows.filter(\.isCandidate)
         windows = WindowPace.windows(limits: snapshot.limits, registry: clis, now: now)
@@ -174,8 +177,8 @@ struct FrameWorld: Sendable {
     /// From `loadout.rows`' readers map; nil when a member names no folder of it. Members of other rows that share a file
     /// with this one are `elsewhere`.
     func readers(of row: FrameRow) -> ItemReaders? {
-        guard let loadout = snapshot.loadout else { return nil }
-        return ItemReaders(row: row, folders: loadout.folders, loadoutItems: loadout.items + loadout.extraItems)
+        guard let readersIndex else { return nil }
+        return ItemReaders(row: row, index: readersIndex)
     }
 
     /// Every installed CLI that ends up without the row once `members` are removed, hidden ones included.

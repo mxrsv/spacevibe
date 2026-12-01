@@ -310,12 +310,12 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Spac
 
 ## Store and performance
 
-- [ ] **BL-PERF-1** `FrameWorld` is memoized · `P1` `perf` · from BL5
+- [x] **BL-PERF-1** `FrameWorld` is memoized · `P1` `perf` · from BL5
   - [FrameStore.swift](../Sources/SpaceVibe/Shell/FrameStore.swift) builds a fresh `FrameWorld` on every `world(now:)` call, 4 to 7 times per render pass across Skills, Hooks, Rules and Activity. → Memoize by `(snapshotGen, factsGen, minuteBucket)`.
-- [ ] **BL-PERF-2** Item lookups are O(N) · `P1` `perf` · from BL5
+- [x] **BL-PERF-2** Item lookups are O(N) · `P1` `perf` · from BL5
   - [ItemReaders.swift](../Sources/SpaceVibe/Shell/ItemReaders.swift) scans `loadout.items + extraItems` per row on the main thread: about 540k iterations per search keystroke with 152 skills. → Build `foldersByPath` and `itemsByRealPath` once and pass derived list models from the page containers.
 - [ ] **BL-PERF-3** Formatters and calendars are cached · `P1` `perf` · from BL5
-  - [ActivityFormat.swift](../Sources/SpaceVibe/Activity/ActivityFormat.swift), [LimitsClockWording.swift](../Sources/SpaceVibe/Limits/LimitsClockWording.swift) and `EquipListModel.utc` allocate them inside hot loops. → Keep `DateFormatter`, `ISO8601DateFormatter` and `Calendar` as statics.
+  - Left: [LimitsClockWording.swift](../Sources/SpaceVibe/Limits/LimitsClockWording.swift) builds a `DateFormatter` per call and `EquipListModel.utc` a `Calendar` per read. → Keep them as statics. (`ActivityFormat.date` parses each text once since 2026-12-01.)
 - [ ] **BL-PERF-4** Host app lookup leaves `body` · `P1` `perf` · from BL5
   - [ActivityInspector.swift](../Sources/SpaceVibe/Activity/ActivityInspector.swift) calls `HostAppResolver.hostApp(of:)` synchronously in `body`. → Cache the lookup by `pid`.
 - [ ] **BL-PERF-5** Drop the unused `inventory.read` · `P1` `perf` · from BL5

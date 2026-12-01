@@ -44,8 +44,35 @@ final class EquipPageState {
             return EquipListModel.make(kind: kind, world: FrameWorld(snapshot: FrameSnapshot(), now: now), loading: [], failed: [],
                                        failure: nil, view: view, now: now)
         }
-        return EquipListModel.from(model.store, kind: kind, view: view, query: model.search.query, now: now)
+        let store = model.store
+        let built = store.stampedWorld(now: now)
+        var failure: String?
+        if case .failed(let message) = store.states[.loadout] { failure = message }
+        let key = ListKey(world: built.stamp, view: view, query: model.search.query, loading: store.loading, failed: store.failedEmpty,
+                          failure: failure)
+        if let cachedList, cachedList.key == key { return cachedList.list }
+        listBuilds += 1
+        let list = EquipListModel.make(kind: kind, world: built.world, loading: key.loading, failed: key.failed, failure: failure,
+                                       view: view, query: key.query, now: now)
+        cachedList = (key, list)
+        return list
     }
+
+    /// What one list derivation depends on beside the kind: the world it came from (`FrameStore.stampedWorld`), the view state,
+    /// the search and the store's loading and failed sources. The page's toolbar, list, panel and rows all ask for the list in one
+    /// render; while these hold it is built once.
+    private struct ListKey: Equatable {
+        let world: Int
+        let view: EquipViewState
+        let query: FrameSearchQuery
+        let loading: Set<FrameSource>
+        let failed: Set<FrameSource>
+        let failure: String?
+    }
+
+    @ObservationIgnored private var cachedList: (key: ListKey, list: EquipListModel)?
+    /// How many lists were built (the tests count the cache's misses).
+    @ObservationIgnored private(set) var listBuilds = 0
 
     var router: FrameRouter? { model?.router }
     var search: FrameSearch? { model?.search }

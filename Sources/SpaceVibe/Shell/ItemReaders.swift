@@ -52,24 +52,22 @@ struct ItemReaders: Equatable, Sendable {
     /// answers are then unknown, never a guess. `loadoutItems` are every item of `loadout.rows` (`items` and `extraItems`),
     /// where the members of other rows that share a file with this one are found.
     init?(row: FrameRow, folders: [CoreReadersFolder], loadoutItems: [CoreInventoryItem] = []) {
-        let byPath = Dictionary(folders.map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first })
-        func readers(of folder: CoreReadersFolder) -> [String] {
-            var out: [String] = []
-            for other in folders where other.path == folder.path || other.realPath == folder.realPath {
-                for cli in other.readBy where !out.contains(cli) { out.append(cli) }
-            }
-            return out
-        }
+        self.init(row: row, index: Index(folders: folders, loadoutItems: loadoutItems))
+    }
+
+    /// The same answers from a table indexed once (`Index`): what `FrameWorld` uses, so a row costs its own members and the
+    /// items that share its files, not a walk of the whole table per row.
+    init?(row: FrameRow, index: Index) {
         var built: [Member] = []
         for item in row.items {
-            guard let path = item.folder, let realPath = item.realPath, let folder = byPath[path] else { return nil }
-            built.append(Member(id: item.id, folder: path, realPath: realPath, isLink: item.owner == "link", readBy: readers(of: folder),
+            guard let path = item.folder, let realPath = item.realPath, let folder = index.folder(at: path) else { return nil }
+            built.append(Member(id: item.id, folder: path, realPath: realPath, isLink: item.owner == "link", readBy: index.readers(at: path),
                                 folderReadBy: folder.readBy, folderOwner: folder.ownedBy, rowKey: item.key, name: item.name,
                                 refusal: Member.refusalFor(removable: item.removable, owner: item.owner, scope: item.scope, project: item.project)))
         }
         for hook in row.hooks {
-            guard let path = hook.folder, let folder = byPath[path] else { return nil }
-            built.append(Member(id: hook.id, folder: path, realPath: "hook:\(hook.id)", isLink: false, readBy: readers(of: folder),
+            guard let path = hook.folder, let folder = index.folder(at: path) else { return nil }
+            built.append(Member(id: hook.id, folder: path, realPath: "hook:\(hook.id)", isLink: false, readBy: index.readers(at: path),
                                 folderReadBy: folder.readBy, folderOwner: folder.ownedBy, rowKey: hook.key, name: hook.event,
                                 refusal: Member.refusalFor(removable: hook.removable, owner: hook.owner, scope: hook.scope, project: hook.project)))
         }
@@ -77,15 +75,60 @@ struct ItemReaders: Equatable, Sendable {
         let rowIDs = Set(row.items.map(\.id))
         let files = Set(row.items.filter { $0.owner != "link" }.compactMap(\.realPath))
         var others: [Member] = []
-        for item in loadoutItems where !rowIDs.contains(item.id) {
-            guard let realPath = item.realPath, files.contains(realPath) else { continue }
-            guard let path = item.folder, let folder = byPath[path] else { return nil }
-            others.append(Member(id: item.id, folder: path, realPath: realPath, isLink: item.owner == "link", readBy: readers(of: folder),
+        for item in index.items(sharing: files) where !rowIDs.contains(item.id) {
+            guard let realPath = item.realPath, let path = item.folder, let folder = index.folder(at: path) else { return nil }
+            others.append(Member(id: item.id, folder: path, realPath: realPath, isLink: item.owner == "link", readBy: index.readers(at: path),
                                  folderReadBy: folder.readBy, folderOwner: folder.ownedBy, rowKey: item.key, name: item.name,
                                  refusal: Member.refusalFor(removable: item.removable, owner: item.owner, scope: item.scope, project: item.project)))
         }
         members = built
         elsewhere = others
+    }
+
+    /// `loadout.rows`' readers map and items, looked up by path. Built once per table: `FrameWorld` keeps one, so the per-row
+    /// answers (`ItemReaders(row:index:)`) do not rebuild the folder lookup or walk every item for each row.
+    struct Index: Sendable {
+        /// The first folder of the table at each path.
+        private let byPath: [String: CoreReadersFolder]
+        /// Each path's readers: those of every folder with that folder's path or real path, in table order.
+        private let readersByPath: [String: [String]]
+        /// Every item with a real path, by that path, with its place in `loadoutItems`.
+        private let itemsByRealPath: [String: [(offset: Int, item: CoreInventoryItem)]]
+
+        init(folders: [CoreReadersFolder], loadoutItems: [CoreInventoryItem]) {
+            let byPath = Dictionary(folders.map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first })
+            var withPath: [String: [Int]] = [:], withRealPath: [String: [Int]] = [:]
+            for (offset, folder) in folders.enumerated() {
+                withPath[folder.path, default: []].append(offset)
+                withRealPath[folder.realPath, default: []].append(offset)
+            }
+            var readersByPath: [String: [String]] = [:]
+            for (path, folder) in byPath {
+                // The folders a walk of the table in order would meet: same path or same real path as this one.
+                let offsets = Set((withPath[folder.path] ?? []) + (withRealPath[folder.realPath] ?? [])).sorted()
+                var out: [String] = []
+                for offset in offsets {
+                    for cli in folders[offset].readBy where !out.contains(cli) { out.append(cli) }
+                }
+                readersByPath[path] = out
+            }
+            var items: [String: [(offset: Int, item: CoreInventoryItem)]] = [:]
+            for (offset, item) in loadoutItems.enumerated() {
+                if let realPath = item.realPath { items[realPath, default: []].append((offset, item)) }
+            }
+            self.byPath = byPath
+            self.readersByPath = readersByPath
+            itemsByRealPath = items
+        }
+
+        func folder(at path: String) -> CoreReadersFolder? { byPath[path] }
+
+        func readers(at path: String) -> [String] { readersByPath[path] ?? [] }
+
+        /// The items whose real path is one of `realPaths`, in the table's order.
+        func items(sharing realPaths: Set<String>) -> [CoreInventoryItem] {
+            realPaths.flatMap { itemsByRealPath[$0] ?? [] }.sorted { $0.offset < $1.offset }.map(\.item)
+        }
     }
 
     /// The members a CLI reads the row from. A CLI can read it from several folders: turning it off removes every one.
