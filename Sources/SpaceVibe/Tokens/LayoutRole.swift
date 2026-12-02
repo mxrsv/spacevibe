@@ -37,12 +37,32 @@ enum SpaceRole {
 }
 
 /// The trailing inspector's width at any window width from `SpaceRole.inspectorOverlayBelowWindowWidth` up: `wide` on the
-/// pages whose inspector holds the CLI tile grid (Skills, Subagents, Inbox; `FramePage.inspectorWidth`), `standard` on every
-/// other page (the mock's `iw`, owner 2026-11-21: no 1600 rule).
+/// pages whose inspector holds the CLI tile grid (Subagents, Inbox; `FramePage.inspectorWidth`), `standard` on every other
+/// page (the mock's `iw`, owner 2026-11-21: no 1600 rule), and `panel` on Skills (ND34, SP-R3: the list card takes 60% of
+/// the column and the right panel 40%), the one width that follows the window.
 enum InspectorWidth: Hashable, Sendable {
-    case standard, wide
+    case standard, wide, panel
 
-    var points: CGFloat { self == .wide ? 336 : 308 }
+    /// The fixed widths; the `panel`'s narrowest, which is what it is at the overlay width and in a narrow window.
+    var points: CGFloat {
+        switch self {
+        case .standard: 308
+        case .wide: 336
+        case .panel: Self.panelMinimum
+        }
+    }
+
+    /// The panel's rule (ND34, SP-R3; it replaces ND11's wide panel): the list and the panel split the column right of the
+    /// sidebar 60/40 at every window width, and the panel is never under `panelMinimum`. In a 1440 window the panel is 480 in
+    /// Glass and 486 in Solid, so a task row's name and its buttons stay close.
+    static let panelShare: CGFloat = 0.4
+    static let panelMinimum: CGFloat = 400
+
+    /// The width in a column `columnWidth` wide: the window less the sidebar (none while it is hidden).
+    func points(columnWidth: CGFloat) -> CGFloat {
+        guard self == .panel else { return points }
+        return max(Self.panelMinimum, (columnWidth * Self.panelShare).rounded(.down))
+    }
 }
 
 /// A corner: a fixed radius, or a capsule (half the shorter side).
@@ -87,6 +107,8 @@ enum SizeRole {
     /// A table row whose logo toggles wrap to a second line (from 7 CLIs).
     static let tableRowWrapped: CGFloat = 60
     static let listRow: CGFloat = 44
+    /// A row of the ranked Skills list: one line, so one height whatever the data says.
+    static let rankedRow: CGFloat = 40
 
     /// Segmented controls (DS-R5) are a regular or small control: the track is `controlRegular` or `controlSmall`, and its
     /// segments sit `segmentedInset` inside the edge, so 28 and 22 high.

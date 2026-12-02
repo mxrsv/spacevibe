@@ -63,6 +63,10 @@ struct CoreReadersFolder: Codable, Equatable, Hashable, Sendable {
     var ownedBy: String
     /// `loadout.copyToOther` writes into `ownedBy` here; false for `~/.agents/skills`, plugin and project folders.
     var copyTarget: Bool
+    /// Who else reads the folder and is not an agent SpaceVibe knows, in the words the core gives ("the Antigravity app and
+    /// IDE" for `~/.gemini/config/skills`); nil when nobody does (the key is omitted). A removal from such a folder names
+    /// them before the press and passes them to `loadout.removeMany` (`alsoReadBy`), or the core refuses it.
+    var alsoReadBy: String? = nil
 }
 
 /// What a write returns for the entry it recorded. The ops hold absolute paths and trash names, so only their count

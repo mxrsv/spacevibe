@@ -38,6 +38,11 @@ struct RowReaders: Sendable {
         readers.map { $0.losers(removing: $0.expand(removed), among: supporting) }
     }
 
+    /// Who beyond the agents loses the row when `removed` goes (`ItemReaders.alsoReadBy`); empty without a readers map.
+    func alsoReadBy(removing removed: Set<String>) -> [String] {
+        readers.map { $0.alsoReadBy(removing: $0.expand(removed)) } ?? []
+    }
+
     /// Every installed CLI that reads a file `removed` takes: the readers the engine names when it refuses.
     func fileReaders(removing removed: Set<String>) -> [String]? {
         readers.map { $0.fileReaders(removing: $0.expand(removed), among: registry.map(\.id)) }
@@ -104,7 +109,13 @@ enum CLIToggleStates {
         } else if let via {
             hold = .via(readers.names(via))
         } else if let readerMap = readers.readers {
-            if readerMap.isLastCopy(turningOff: cli.id) { hold = .lastCopy }
+            let also = readers.alsoReadBy(removing: readerMap.turningOff(cli.id))
+            if readerMap.isLastCopy(turningOff: cli.id) {
+                hold = .lastCopy
+            } else if !also.isEmpty {
+                // One press never takes a skill from a folder the Antigravity app and IDE read too: `Remove…` names them first.
+                hold = .alsoReadBy(also)
+            }
         } else if litCount <= 1 {
             hold = .lastCopy
         }

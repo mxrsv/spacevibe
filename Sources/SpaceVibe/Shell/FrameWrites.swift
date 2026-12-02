@@ -316,13 +316,15 @@ extension FrameWrite {
     ///
     /// The toast is the mock's `removeIds` sentence: each kind with its word ("Removed Hook lint-staged.sh from Claude Code",
     /// "Removed 3 Skills from Codex"), and ". settings.json was edited" when a Hook went, since its removal edits that file.
-    static func removeMany(_ rows: [FrameRow], members: Set<String>? = nil, ids given: [String]? = nil, registry: [CoreRegistryCLI],
-                           control: String = "removeMany") -> FrameWrite {
+    /// `alsoReadBy` are who beyond the agents the confirmation named as losing the rows (`RowRemoval.alsoReadBy`), passed on
+    /// so the core takes a skill from a folder they read; the toast names them after the CLIs.
+    static func removeMany(_ rows: [FrameRow], members: Set<String>? = nil, ids given: [String]? = nil, alsoReadBy: [String] = [],
+                           registry: [CoreRegistryCLI], control: String = "removeMany") -> FrameWrite {
         let ids = given ?? rows.flatMap(\.memberIDs).filter { members?.contains($0) ?? true }
         return FrameWrite(control: control, label: removedMany(rows, lost: [], registry: registry), touches: loadoutSources,
                           rows: Set(rows.map(\.id))) { core in
-            let result = try await core.loadoutRemoveMany(ids: ids)
-            return .entryToast(result.entry, label: removedMany(rows, lost: result.lost, registry: registry))
+            let result = try await core.loadoutRemoveMany(ids: ids, alsoReadBy: alsoReadBy)
+            return .entryToast(result.entry, label: removedMany(rows, lost: result.losers, registry: registry))
         }
     }
 
@@ -350,6 +352,36 @@ extension FrameWrite {
 
     static func unkeep(findingID: String, label: String = "Counted in Inbox again.") -> FrameWrite {
         FrameWrite(control: "unkeep:\(findingID)", label: label, touches: [.kept]) { .entry(try await $0.findingsUnkeep(id: findingID).entry) }
+    }
+
+    // MARK: Agents (MC-R18)
+
+    /// The control every agent write holds: one write of SpaceVibe's list of agents at a time, so a second press waits.
+    static let agentsControl = "agents"
+
+    /// Tracking on or off (`clis.track`); off unpins a pinned agent in the same write. Every page reads the pinned agents, so the
+    /// whole store follows the re-read of `clis.state`. `loadout.rows` is read again too: an agent that is not tracked reads no
+    /// folder there, so its cells and the folders' readers change with it (inventory.md "Skills-only agents").
+    static func track(_ cli: CoreRegistryCLI, tracked: Bool, wasPinned: Bool) -> FrameWrite {
+        FrameWrite(control: agentsControl,
+                   label: tracked ? AgentsPageWording.tracked(cli.name) : AgentsPageWording.untracked(cli.name, wasPinned: wasPinned),
+                   touches: [.agents, .loadout, .journal]) { .entry(try await $0.clisTrack(cli: cli.id, tracked: tracked).entry) }
+    }
+
+    /// A pin (last in the order, or in the place of `replacing`) or an unpin (`clis.pin`).
+    static func pin(_ cli: CoreRegistryCLI, pinned: Bool, replacing: CoreRegistryCLI? = nil) -> FrameWrite {
+        FrameWrite(control: agentsControl,
+                   label: pinned ? AgentsPageWording.pinned(cli.name, replacing: replacing?.name) : AgentsPageWording.unpinned(cli.name),
+                   touches: [.agents, .journal]) {
+            .entry(try await $0.clisPin(cli: cli.id, pinned: pinned, replaces: replacing?.id).entry)
+        }
+    }
+
+    /// The pinned agents in a new order (`clis.reorder`).
+    static func reorder(_ ids: [String]) -> FrameWrite {
+        FrameWrite(control: agentsControl, label: AgentsPageWording.reordered, touches: [.agents, .journal]) {
+            .entry(try await $0.clisReorder(pinned: ids).entry)
+        }
     }
 
     // MARK: Wording

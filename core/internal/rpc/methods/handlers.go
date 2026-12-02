@@ -13,6 +13,7 @@ import (
 	"spacevibe.dev/core/internal/limits"
 	"spacevibe.dev/core/internal/mutate"
 	"spacevibe.dev/core/internal/rpc"
+	"spacevibe.dev/core/internal/tracking"
 )
 
 var errUnavailable = coreerr.NewStatus("The core could not start.", coreerr.StatusInternalFailure)
@@ -48,6 +49,10 @@ func (s *Services) noteFailure(name string, err error) {
 func (s *Services) buildHandlers() map[string]rpc.Handler {
 	return map[string]rpc.Handler{
 		"clis.registry":           typed(s, "clis.registry", func(context.Context, none) (cliregistry.Result, error) { return cliregistry.Read(), nil }),
+		"clis.state":              typed(s, "clis.state", func(ctx context.Context, _ none) (tracking.State, error) { return s.tracking.State(ctx) }),
+		"clis.track":              typed(s, "clis.track", s.tracking.Track),
+		"clis.pin":                typed(s, "clis.pin", s.tracking.Pin),
+		"clis.reorder":            typed(s, "clis.reorder", s.tracking.Reorder),
 		"inventory.read":          typed(s, "inventory.read", s.inventoryRead),
 		"usage.scan":              s.usageScan,
 		"loadout.rows":            typed(s, "loadout.rows", s.loadoutRows),

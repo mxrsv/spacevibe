@@ -21,9 +21,8 @@ final class FrameModel {
         let page: FramePage?
     }
 
-    /// `cliPreferences`: Settings › CLIs; nil is the app's own (`CLIPreferences.shared`, in memory under `SPACEVIBE_TEST=1`).
-    init(core: any CoreService, toasts: ToastCenter, route: FrameRoute = FrameRoute(), cliPreferences: CLIPreferences? = nil) {
-        store = FrameStore(core: core, cliPreferences: cliPreferences ?? .shared)
+    init(core: any CoreService, toasts: ToastCenter, route: FrameRoute = FrameRoute()) {
+        store = FrameStore(core: core)
         // RB-R5: `clean.scan` through the store's on-demand hook (Clean opening, Scan Again, ⌘R, after a write).
         store.cleanScanner = { try await core.cleanScan() }
         writes = FrameWrites(core: core, store: store, toasts: toasts)
@@ -34,7 +33,8 @@ final class FrameModel {
         // first-row rule judges (`FrameRouter.go(to:)`).
         router.setRevealer(for: .activity) { [weak self] id in
             guard let self else { return }
-            ActivityPageState.of(self).reveal(sessionItemID: id, router: self.router)
+            ActivityPageState.of(self).reveal(sessionItemID: id, router: self.router,
+                                              unpinned: Set(self.store.world().trackedNotPinned.map(\.id)))
         }
     }
 

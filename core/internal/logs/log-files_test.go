@@ -69,6 +69,28 @@ func TestWalk(t *testing.T) {
 	}
 }
 
+// HasLog is Walk's answer cut short: a non-empty log at any depth counts; an empty one, another file, a link to a log or
+// a folder that is missing does not.
+func TestHasLog(t *testing.T) {
+	home := resolvedTempDir(t)
+	writeFile(t, home, "none/notes.txt", []byte("x"))
+	writeFile(t, home, "none/empty.jsonl", nil)
+	writeFile(t, home, "elsewhere/e.jsonl", []byte("{}\n"))
+	if err := os.Symlink(filepath.Join(home, "elsewhere/e.jsonl"), filepath.Join(home, "none/link.jsonl")); err != nil {
+		t.Skip("symlinks unavailable:", err)
+	}
+	if err := os.Symlink(filepath.Join(home, "elsewhere"), filepath.Join(home, "none/linkdir")); err != nil {
+		t.Fatal(err)
+	}
+	if HasLog(filepath.Join(home, "none")) || HasLog(filepath.Join(home, "missing")) {
+		t.Fatal("no countable log, yet HasLog said there is one")
+	}
+	writeFile(t, home, "deep/2026/11/03/rollout-1.jsonl.zst", fixture(t, "zst/small.jsonl.zst"))
+	if !HasLog(filepath.Join(home, "deep")) {
+		t.Fatal("a compressed log three folders down was not found")
+	}
+}
+
 // Swift: ReadHardeningTests.swift "walk returns paths under the folder as given, even when that folder is a symlink"
 func TestWalkKeepsGivenBase(t *testing.T) {
 	home := resolvedTempDir(t)

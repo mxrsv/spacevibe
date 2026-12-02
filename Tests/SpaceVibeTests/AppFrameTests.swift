@@ -10,16 +10,20 @@ import Testing
 struct AppFrameTests {
     // MARK: Commands (RD39)
 
-    @Test("⌘1 to ⌘8 follow the sidebar order, which is FramePage's order and its groups' order")
+    @Test("⌘1 to ⌘9 follow the sidebar order, which is FramePage's order and its groups' order; Agents is Setup's page (MC-R4)")
     func pageShortcuts() {
         #expect(FrameCommandMap.pageShortcuts.map(\.page) == FramePage.allCases)
-        #expect(FrameCommandMap.pageShortcuts.map(\.shortcut) == (1...8).map { FrameShortcut(Character(String($0))) })
+        #expect(FrameCommandMap.pageShortcuts.map(\.shortcut) == (1...9).map { FrameShortcut(Character(String($0))) })
         #expect(FramePage.SidebarGroup.allCases.flatMap(\.pages) == FramePage.allCases)
-        #expect(FramePage.SidebarGroup.allCases.map(\.title) == ["Triage", "Agents", "Watch"])
-        #expect(FramePage.SidebarGroup.agents.pages == [.skills, .subagents, .hooks, .rules])
+        #expect(FramePage.SidebarGroup.allCases.map(\.title) == [nil, "Equipment", "Upkeep", "Setup"])
+        #expect(FramePage.SidebarGroup.top.pages == [.inbox])
+        #expect(FramePage.SidebarGroup.equipment.pages == [.skills, .subagents, .hooks, .rules])
+        #expect(FramePage.SidebarGroup.upkeep.pages == [.clean, .limits, .activity])
+        #expect(FramePage.SidebarGroup.setup.pages == [.agents])
+        #expect(FramePage.SidebarGroup.allCases.map(\.spokenName) == ["Inbox", "Equipment", "Upkeep", "Setup"])
     }
 
-    @Test("the frame's own shortcuts are distinct and reserved: ⌘1–⌘8, ⌘I, ⌘R, ⌘, and the Undo keys")
+    @Test("the frame's own shortcuts are distinct and reserved: ⌘1–⌘9, ⌘I, ⌘R, ⌘, and the Undo keys")
     func reservedShortcuts() {
         let reserved = FrameShortcut.reserved
         #expect(Set(reserved).count == reserved.count)
@@ -167,7 +171,8 @@ struct AppFrameTests {
     @Test("the app declares the main window, the Settings window and the Journal window")
     func sceneIDs() {
         #expect(SpaceVibeApp.sceneIDs == [SpaceVibeApp.mainWindowID, SettingsWindowFrame.windowID, JournalWindow.windowID])
-        #expect(SettingsPane.allCases.map(\.title) == ["General", "CLIs", "Limits", "Data", "Updates"])
+        // The CLIs pane became the Agents page (ND32).
+        #expect(SettingsPane.allCases.map(\.title) == ["General", "Limits", "Data", "Updates"])
     }
 
     // MARK: Sidebar values (AR3, RD10, RD-R16)
@@ -327,24 +332,51 @@ struct FrameRoundTwoTests {
         #expect(FrameSidebarValue(figure: figure, page: .limits).text == "Over limit")
     }
 
-    @Test("a CLI hidden in Settings after it was picked reads as All CLIs in the menu and in the lists")
+    @Test("an agent no longer tracked since it was picked reads as All agents in the menu and in the lists")
     func hiddenScope() {
         let options = FrameTestData.registry.prefix(1).map { CLIMenuEntries.Option(cli: CLIIdentity(id: $0.id, name: $0.name), isSupported: true) }
         let entries = CLIMenuEntries.scope(Array(options), scope: "codex")
         #expect(entries.first?.isChosen == true && entries.filter(\.isChosen).count == 1)
-        let world = FrameWorld(snapshot: FrameSnapshot(registry: FrameTestData.registry), facts: FrameFacts(hidden: ["codex"]), now: FrameTestData.now)
+        // Codex found, tracking turned off: it leaves every page and every menu.
+        var agents = CoreAgentsState.firstLaunch(FrameTestData.registry, pinned: ["claude"])
+        agents.agents[1].tracked = false
+        let world = FrameWorld(snapshot: FrameSnapshot(registry: FrameTestData.registry, agents: agents), now: FrameTestData.now)
         #expect(world.shownScope("codex") == nil && world.shownScope("claude") == "claude" && world.shownScope(nil) == nil)
         let hook = FrameTestData.hook("h", cells: ["claude": FrameTestData.runs(1), "codex": .missing])
-        var snapshot = FrameSnapshot(registry: FrameTestData.registry)
+        var snapshot = FrameSnapshot(registry: FrameTestData.registry, agents: agents)
         snapshot.loadout = FrameTestData.loadout(hooks: [hook])
-        let hooks = HooksListModel(world: FrameWorld(snapshot: snapshot, facts: FrameFacts(hidden: ["codex"]), now: FrameTestData.now),
+        let hooks = HooksListModel(world: FrameWorld(snapshot: snapshot, now: FrameTestData.now),
                                    loading: [], failed: [], failure: nil, view: HooksViewState(cli: "codex"), now: FrameTestData.now)
-        #expect(hooks.stages.flatMap(\.rows).map(\.id) == ["hook::h@claude"], "Hooks is not left filtered to the hidden CLI")
-        let equip = EquipListModel.make(kind: .skills, world: FrameWorld(snapshot: FrameSnapshot(registry: FrameTestData.registry,
+        #expect(hooks.stages.flatMap(\.rows).map(\.id) == ["hook::h@claude"], "Hooks is not left filtered to the untracked agent")
+        let equip = EquipListModel.make(kind: .skills, world: FrameWorld(snapshot: FrameSnapshot(registry: FrameTestData.registry, agents: agents,
             loadout: FrameTestData.loadout([FrameTestData.item("s", cells: ["claude": FrameTestData.sessions(1), "codex": FrameTestData.sessions(1)])])),
-            facts: FrameFacts(hidden: ["codex"]), now: FrameTestData.now), loading: [], failed: [], failure: nil,
+            now: FrameTestData.now), loading: [], failed: [], failure: nil,
             view: EquipViewState(cli: "codex"), now: FrameTestData.now)
-        #expect(equip.visible.map(\.id) == ["skill::s"])
+        #expect(equip.visible.map(\.id) == ["skill::s"] && equip.clis.map(\.id) == ["claude"] && equip.unpinned.isEmpty)
+    }
+
+    @Test("the All agents menu reaches a tracked agent that is not pinned: it lists it last, Not pinned, and the list takes its rows")
+    func unpinnedScope() {
+        let agents = CoreAgentsState.firstLaunch(FrameTestData.registry, pinned: ["claude"])
+        let loadout = FrameTestData.loadout([
+            FrameTestData.item("both", cells: ["claude": FrameTestData.sessions(2), "codex": FrameTestData.sessions(1)]),
+            FrameTestData.item("codex-only", cli: .codex, cells: ["claude": .missing, "codex": FrameTestData.sessions(3)]),
+        ])
+        let world = FrameWorld(snapshot: FrameSnapshot(registry: FrameTestData.registry, agents: agents, loadout: loadout), now: FrameTestData.now)
+        let all = EquipListModel.make(kind: .skills, world: world, loading: [], failed: [], failure: nil, view: EquipViewState(),
+                                      now: FrameTestData.now)
+        #expect(all.all.map(\.id) == ["skill::both"], "All agents counts the pinned agents only")
+        #expect(all.clis.map(\.id) == ["claude"] && all.unpinned.map(\.id) == ["codex"])
+        let options = CLIMenuEntries.agentOptions(clis: all.clis, unpinned: all.unpinned, kind: .skill)
+        let entries = CLIMenuEntries.scope(options, scope: nil, allTitle: CLIMenuEntries.allAgentsTitle)
+        #expect(entries.map(\.id) == [CLIMenuEntries.allID, "claude", "codex"])
+        #expect(entries.map(\.note) == ["1", nil, "Not pinned"])
+        let codex = EquipListModel.make(kind: .skills, world: world, loading: [], failed: [], failure: nil,
+                                        view: EquipViewState(cli: "codex"), now: FrameTestData.now)
+        #expect(codex.clis.map(\.id) == ["claude", "codex"], "the picked agent joins the strip, last")
+        #expect(codex.visible.map(\.id).sorted() == ["skill::both", "skill::codex-only"])
+        let picked = CLIMenuEntries.scope(CLIMenuEntries.agentOptions(clis: codex.clis, unpinned: codex.unpinned, kind: .skill), scope: "codex")
+        #expect(picked.map(\.id) == [CLIMenuEntries.allID, "claude", "codex"] && picked.last?.isChosen == true, "listed once")
     }
 
     @Test("Undo acts on the main window's stack only while a frame window is key and no dialog covers it")

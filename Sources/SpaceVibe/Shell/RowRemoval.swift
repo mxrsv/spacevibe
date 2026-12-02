@@ -21,6 +21,19 @@ enum RowRemoval {
         return out
     }
 
+    /// Who beyond the agents loses a row when all of `rows` goes (`ItemReaders.alsoReadBy`: "the Antigravity app and IDE"),
+    /// each once, in row order: the confirmation names them and the write passes them to `loadout.removeMany`, which refuses
+    /// a folder they read otherwise. Empty for a row without a readers map (the core then refuses, naming them).
+    static func alsoReadBy(_ rows: [FrameRow], in world: FrameWorld) -> [String] {
+        var out: [String] = []
+        for row in rows {
+            for who in RowReaders(row, in: world).alsoReadBy(removing: Set(row.membersOfWritableCLIs)) where !out.contains(who) {
+                out.append(who)
+            }
+        }
+        return out
+    }
+
     /// What pressing `state` (a tile of `row`) does in `world`: exactly what the row's logo does on Skills or Subagents.
     static func toggle(_ state: CLIToggleState, row: FrameRow, in world: FrameWorld) -> EquipToggleIntent {
         EquipToggles.intent(state, row: row, readers: RowReaders(row, in: world))

@@ -91,8 +91,11 @@ private struct ActivityToolbarControls: View {
 
     var body: some View {
         @Bindable var state = context.state
-        let clis = context.preview?.clis ?? context.model.store.world().clis
+        let world = context.model.store.world()
+        let clis = context.preview?.clis ?? world.clis
+        let unpinned = context.preview == nil ? world.trackedNotPinned : []
         let options = clis.map { CLIMenuEntries.Option(cli: CLIIdentity(id: $0.id, name: $0.name), isSupported: $0.supports.logs) }
+            + unpinned.map { CLIMenuEntries.Option(cli: CLIIdentity(id: $0.id, name: $0.name), isSupported: $0.supports.logs, isPinned: false) }
         let chosen = options.first { $0.cli.id == state.scope }?.cli
         // A shot that pins the tab shows it in the switch too.
         let tab = context.preview?.tab ?? state.tab

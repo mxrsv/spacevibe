@@ -35,7 +35,7 @@ struct FramePageSwitchTests {
         }
     }
 
-    @Test("only the inspector's own column differs by page: 336 on Skills, Subagents and Inbox, 308 elsewhere, none on Clean and Limits (DS2)")
+    @Test("only the inspector's own column differs by page: 336 on Subagents and Inbox, the panel's rule on Skills, 308 elsewhere, none on Clean and Limits (DS2, ND11)")
     func inspectorColumnPerPage() {
         for look in [MaterialLook.glass, .solid] {
             for width in Self.widths {
@@ -48,7 +48,11 @@ struct FramePageSwitchTests {
                     case (true, false): #expect(layout.presentation == .hidden, "below 1100 the inspector starts closed, \(page)")
                     case (true, true):
                         #expect(layout.presentation == .docked, "\(page)")
-                        #expect(layout.inspectorWidth == ([.skills, .subagents, .inbox].contains(page) ? 336 : 308), "\(page)")
+                        if page.inspectorWidth == .panel {
+                            #expect(layout.inspectorWidth == InspectorWidth.panel.points(columnWidth: width - layout.sidebarWidth), "\(page)")
+                        } else {
+                            #expect(layout.inspectorWidth == ([.subagents, .inbox].contains(page) ? 336 : 308), "\(page)")
+                        }
                     }
                 }
             }

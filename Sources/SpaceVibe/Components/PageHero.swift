@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The page's one answer (DS-R10 "Hero"; RD-R2, RD10; the mock's `.hero`): the figure at `hero` 40/44 in SF Pro Rounded and
+/// The page's one answer (DS-R10 "Hero"; RD-R2, RD10; the mock's `.hero`): the figure at `hero` 40/44 in Inter with tabular digits and
 /// `ink` (big figures are never tinted), an optional unit beside it at `pageTitle` in `ink3`, and the quiet label under it.
 /// It is the largest and brightest text on the page (FE-T3). One line each, never wrapping, so the layout never shifts.
 struct PageHero: View {

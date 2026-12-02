@@ -46,8 +46,12 @@ final class ActivityPageState {
         let store = model.store
         let world = store.world(now: now)
         let report = store.snapshot.activity
+        // A tracked agent that is not pinned, picked in the menu, brings its own sessions (MC-R18); All shows the pinned ones.
+        let extra = world.trackedNotPinned.first { $0.id == scope }
+        let extraSessions = extra.map { cli in (report?.sessions ?? []).filter { $0.cli.rawValue == cli.id } } ?? []
         return ActivityPageInput(
-            clis: world.clis, sessions: world.sessions, failures: report?.failures ?? [], hasReport: report != nil,
+            clis: world.clis, unpinned: world.trackedNotPinned, sessions: world.sessions + extraSessions,
+            failures: report?.failures ?? [], hasReport: report != nil,
             source: store.states[.activity],
             figure: world.figure(for: .activity, loading: store.loading, failed: store.failedEmpty),
             tab: tab, scope: scope, dismissed: dismissed, ticked: ticked, selection: model.router.route.selection,
@@ -76,15 +80,20 @@ final class ActivityPageState {
 
     /// An outside route to a session (the glance widget, GW6; `FrameRouter.go(to:)` runs it first): the Sessions tab, and
     /// the CLI menu cleared unless it shows that session's CLI, so the first-row rule finds the session shown and keeps it.
+    /// A session of a tracked agent that is not pinned (`unpinned`) is not in All (MC-R18): the menu picks that agent instead.
     /// `itemID` is `cli:sessionID`.
-    func reveal(sessionItemID itemID: String, router: FrameRouter) {
+    func reveal(sessionItemID itemID: String, router: FrameRouter, unpinned: Set<String> = []) {
         if tab != .sessions {
             if router.route.page == .activity { parkedSelection[tab] = router.route.selection }
             tab = .sessions
             ticked = []
         }
         let cli = itemID.split(separator: ":", maxSplits: 1).first.map(String.init)
-        if let scope, scope != cli { setScope(nil) }
+        if let cli, unpinned.contains(cli) {
+            if scope != cli { setScope(cli) }
+        } else if let scope, scope != cli {
+            setScope(nil)
+        }
     }
 
     func setScope(_ next: String?) {

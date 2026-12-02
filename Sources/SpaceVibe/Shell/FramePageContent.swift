@@ -17,11 +17,18 @@ struct FramePageContent {
     var primary: AnyView?
     var body: AnyView
     var inspector: AnyView?
+    /// The inspector lays itself out: the frame gives it the whole column, with no scroll view and no padding of its own, so a
+    /// page can scroll part of it and pin another part to the bottom (the Skills panel, RS-T6). False: the frame scrolls it and
+    /// pads it (every other page).
+    var inspectorOwnsLayout = false
     /// The selected row's actions, repeated at the overlay inspector's top below 1100 pt, where the overlay covers the row
     /// (DS-R10 Inspector).
     var overlayActions: AnyView?
     /// The sheet or confirmation open on the page, drawn by the frame over the whole window (RD-R16 Dialogs).
     var dialog: FrameDialog?
+    /// What Esc does on this page before it closes the frame's overlays (Skills' select mode, RS-T9): true when it did something,
+    /// false to let the frame go on. Nil: the page has none.
+    var escape: (@MainActor () -> Bool)?
 
     /// A region that is not built yet (plan, FE-P9 shape): "Not built yet" on the list, and on a page that has an inspector
     /// the inspector's empty state.
@@ -94,6 +101,7 @@ struct FrameSidebarValue: Equatable, Sendable {
         case .pending: self.init(text: page == .clean ? "Measuring" : "\u{2026}")
         case .failed, .unmeasurable: self.init(text: "Unmeasurable")
         case .notMeasured: self.init()
+        case .count(let n, _) where page == .agents: self.init(text: "\(NumberWording.count(n)) tracked")
         case .count(let n, let tone): self.init(text: NumberWording.count(n), mark: mark(tone), criticalCount: criticalCount)
         case .percentLeft(_, _, isOver: true): self.init(text: Self.overLimit)
         case .percentLeft(let left, _, _): self.init(text: "\(WindowPace.percentText(left)) left")

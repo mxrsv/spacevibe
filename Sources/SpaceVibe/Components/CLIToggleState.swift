@@ -36,6 +36,9 @@ struct CLIToggleState: Hashable, Sendable {
         case lastCopy
         /// A plugin or a project owns the item (`owner`: "plugin", "project payments-web"): read-only, a lock on a lit logo.
         case readOnly(owner: String)
+        /// Turning it off would take the item from a folder that someone SpaceVibe does not know reads too (the readers map's
+        /// `alsoReadBy`: "the Antigravity app and IDE"): the plain lit logo, no mark; `Remove…` names them, then removes it.
+        case alsoReadBy([String])
         /// Off, and the CLI owns no folder of the kind SpaceVibe copies into (`folder`: "skills", "agents"; the readers map's
         /// `copyTarget`), so Add would only be refused: faded like Not supported, not a toggle, and its label says why.
         case noCopyTarget(folder: String)
@@ -79,7 +82,7 @@ struct CLIToggleState: Hashable, Sendable {
         switch hold {
         case .readOnly: return isOn ? .lock : nil
         case .via: return isOn ? .link : nil
-        case .none, .lastCopy, .noCopyTarget: return nil
+        case .none, .lastCopy, .alsoReadBy, .noCopyTarget: return nil
         }
     }
 
@@ -88,7 +91,7 @@ struct CLIToggleState: Hashable, Sendable {
         guard isOn else { return false }
         switch hold {
         case .readOnly, .via, .noCopyTarget: return false
-        case .none, .lastCopy: return true
+        case .none, .lastCopy, .alsoReadBy: return true
         }
     }
 
@@ -128,13 +131,14 @@ struct CLIToggleState: Hashable, Sendable {
             switch hold {
             case .readOnly(let owner): return "Off, read-only (\(owner))"
             case .noCopyTarget(let folder): return "Off, no \(folder) folder of its own to copy into"
-            case .none, .via, .lastCopy: return "Off, click to add"
+            case .none, .via, .lastCopy, .alsoReadBy: return "Off, click to add"
             }
         case .on(let usage):
             var parts = ["On", Self.usageText(usage)]
             switch hold {
             case .via(let through): parts.append("via \(CLINames.sentence(through))’s folder; remove it with Remove…")
             case .lastCopy: parts.append("only copy; remove it with Remove…")
+            case .alsoReadBy(let who): parts.append("also read by \(CLINames.sentence(who)); remove it with Remove…")
             case .none: if !sharedWith.isEmpty { parts.append("shared file with \(CLINames.sentence(sharedWith))") }
             case .readOnly(let owner): parts.append("read-only (\(owner))")
             case .noCopyTarget: break

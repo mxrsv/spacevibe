@@ -20,11 +20,33 @@ enum ActivityFormat {
         return "\(Int(ms / day)) d"
     }
 
-    /// The engine writes ISO 8601 with milliseconds (`2026-11-02T11:58:00.000Z`).
+    /// The engine writes ISO 8601 with milliseconds (`2026-11-02T11:58:00.000Z`). Each text is parsed once: the formatter
+    /// costs tens of microseconds a call, and every world build reads the `firstSeen` of every item of every row.
     static func date(_ iso: String?) -> Date? {
         guard let iso else { return nil }
-        return isoWithFraction.date(from: iso) ?? isoPlain.date(from: iso)
+        if let known = parsed.answer(for: iso) { return known }
+        let date = isoWithFraction.date(from: iso) ?? isoPlain.date(from: iso)
+        parsed.remember(date, for: iso)
+        return date
     }
+
+    /// The texts `date` parsed and their answers, nil included. Bounded: past `limit` it starts again.
+    private final class ParsedDates: @unchecked Sendable {
+        private let lock = NSLock()
+        private var answers: [String: Date?] = [:]
+        private let limit = 20_000
+
+        func answer(for iso: String) -> Date?? { lock.withLock { answers[iso] } }
+
+        func remember(_ date: Date?, for iso: String) {
+            lock.withLock {
+                if answers.count >= limit { answers.removeAll(keepingCapacity: true) }
+                answers[iso] = .some(date)
+            }
+        }
+    }
+
+    private static let parsed = ParsedDates()
 
     /// Built once: `date` runs per row and inside sort comparators. ISO8601DateFormatter is thread-safe.
     private static let isoWithFraction: ISO8601DateFormatter = {

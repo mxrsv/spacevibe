@@ -17,8 +17,14 @@ struct CoreRemoveFromResult: Codable, Equatable, Sendable {
     var stillHave: [String]
 }
 
-/// The result of `loadout.removeMany`: every CLI that lost at least one item or hook.
+/// The result of `loadout.removeMany`: every CLI that lost at least one item or hook, and who else lost a skill with it
+/// (`alsoLost`, a folder's `alsoReadBy`: "the Antigravity app and IDE"; nil when the core omits it, nobody did).
 struct CoreRemoveManyResult: Codable, Equatable, Sendable {
     var entry: CoreJournalEntry
     var lost: [String]
+    var alsoLost: [String]? = nil
+
+    /// Who lost something, for a toast: the registry ids, then who else in the core's words (`FrameWrite.names` shows a name
+    /// the registry does not hold as it is).
+    var losers: [String] { lost + (alsoLost ?? []) }
 }

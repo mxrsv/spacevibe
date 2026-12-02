@@ -98,7 +98,8 @@ struct FindingFacts: Equatable, Sendable {
     var hookErrorsLastWeek: [String: Int]?
     /// The Keep list, finding ids: the store fills it from `findings.kept` (`<data>/kept-findings.json`).
     var kept: Set<String> = []
-    /// Balance pins from Settings › CLIs (RB-R8), registry ids. Fewer than two pins: no Balance finding.
+    /// The agents Balance compares: the pinned ones `clis.state` reports (ND32; `FrameWorld` sets them), registry ids. Fewer
+    /// than two pins: no Balance finding.
     var pinned: [String] = []
 
     /// Each Hook row's errors in the last 7 days, by the row ids `FrameRow.rows(from:)` gives (one CLI per Hook row, RD46):

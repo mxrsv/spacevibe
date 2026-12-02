@@ -16,15 +16,42 @@ enum EquipSheet {
     /// - Add: each shown CLI that has the kind, SpaceVibe can copy into, and lacks at least one of the rows; its line names
     ///   the folder the copy goes into and who else reads that folder.
     /// - Remove: each shown CLI that has at least one of the rows. A CLI holding none through its own folder is a "via" line,
-    ///   shown and not tickable. A line names the folders the CLI reads the rows from, who else reads them, and every CLI
-    ///   that loses a row when it is ticked (the button counts them all, a hidden CLI too).
+    ///   shown and not tickable. A line names the folders the CLI reads the rows from, who else reads them (an agent, or
+    ///   someone SpaceVibe does not know: "the Antigravity app and IDE"), and every CLI that loses a row when it is ticked
+    ///   (the button counts them all, a hidden CLI too). The warning under the lines names everyone else the ticked
+    ///   removal takes the rows from, those readers included, before anything is written.
     static func model(_ sheet: EquipSheetState, rows: [EquipListRow], kind: EquipKind, clis: [CoreRegistryCLI]) -> PerCLISheetModel {
         let items = sheet.rowIDs.compactMap { id in rows.first { $0.id == id } }
         let shown = clis.filter { $0.supports.supports(kind.kind) }
         let lines = sheet.mode == .add ? addLines(items, clis: shown) : removeLines(items, clis: shown)
+        // Skills only: a skill linked to another one's folder goes with it, and the sheet names it. Subagents keep their sheet.
+        let removal = sheet.mode == .remove ? removal(sheet, rows: rows) : nil
+        let also = kind.kind == .skill ? names(of: reached(removal?.members ?? [], rows: items)) : []
         return PerCLISheetModel(mode: sheet.mode, itemName: items.count == 1 ? items[0].name : nil, itemCount: items.count,
                                 noun: kind.noun, lines: lines, ticked: sheet.ticked,
-                                removalLosers: sheet.mode == .remove ? removalLosers(sheet, items: items) : nil)
+                                removalLosers: sheet.mode == .remove ? removalLosers(sheet, items: items) : nil, alsoRemoves: also,
+                                alsoReadBy: removal?.alsoReadBy ?? [])
+    }
+
+    /// The members of other rows that removing `members` takes along, because they share a file with a member of `rows` (a link
+    /// to it under another name, or the same folder spelled another way: the core takes them and refuses unless they are named,
+    /// `expandRemoval`). Rows the call picks itself (`rows`) are not "other". In the readers map's order, one entry per member.
+    static func reached(_ members: [String], rows: [EquipListRow]) -> [ItemReaders.Member] {
+        let own = Set(rows.map(\.id))
+        var seen: Set<String> = []
+        var out: [ItemReaders.Member] = []
+        for row in rows {
+            for member in row.readers.readers?.reachedOtherRows(Set(members)) ?? [] where !own.contains(member.rowKey) && seen.insert(member.id).inserted {
+                out.append(member)
+            }
+        }
+        return out
+    }
+
+    /// The names of the rows those members belong to, each once, in order.
+    static func names(of reached: [ItemReaders.Member]) -> [String] {
+        var seen: Set<String> = []
+        return reached.filter { seen.insert($0.rowKey).inserted }.map(\.name)
     }
 
     /// Every CLI, hidden ones included, that loses at least one row when the ticked CLIs' files go together, in the fixed
@@ -63,7 +90,7 @@ enum EquipSheet {
                 for row in lit { for id in row.readers.readers?.via(cli.id) ?? [] where !through.contains(id) { through.append(id) } }
                 return PerCLISheetLine(cli: identity(cli), folder: "", via: lit[0].readers.names(through))
             }
-            var folders: [String] = [], others: [String] = [], losers: [String] = []
+            var folders: [String] = [], others: [String] = [], losers: [String] = [], beyond: [String] = []
             for row in holds {
                 guard let readerMap = row.readers.readers, let removed = row.readers.turningOff(cli.id) else { continue }
                 for member in readerMap.members where removed.contains(member.id) && member.readBy.contains(cli.id) {
@@ -72,12 +99,13 @@ enum EquipSheet {
                 }
                 for id in row.readers.fileReaders(removing: removed) ?? [] where id != cli.id && !others.contains(id) { others.append(id) }
                 for id in row.readers.losers(removing: removed) ?? [] where !losers.contains(id) { losers.append(id) }
+                for who in row.readers.alsoReadBy(removing: removed) where !beyond.contains(who) { beyond.append(who) }
             }
             let names = holds[0].readers
             // The ticked CLI first, then the others that lose a row with it.
             if let index = losers.firstIndex(of: cli.id) { losers.insert(losers.remove(at: index), at: 0) }
             return PerCLISheetLine(cli: identity(cli), folder: folders.isEmpty ? "\(cli.name)’s folder" : folders.joined(separator: ", "),
-                                   otherReaders: names.names(others), itemCount: holds.count,
+                                   otherReaders: names.names(others) + beyond, itemCount: holds.count,
                                    losers: losers.map { CLIIdentity(id: $0, name: names.name($0)) })
         }
         // Lines that can be ticked first, each group in the fixed order (the mock sorts holders first).
@@ -85,11 +113,13 @@ enum EquipSheet {
     }
 
     /// A removal the sheet confirms: one `loadout.removeMany` of exactly the members the ticked CLIs read each row from (with
-    /// what shares their file), so one Undo restores it all. Nil when a row has no readers map: the page then asks the engine
-    /// per row (`loadout.removeFrom`), which refuses a shared file it was not told about.
-    static func removal(_ sheet: EquipSheetState, rows: [EquipListRow]) -> (rows: [FrameRow], members: [String])? {
+    /// what shares their file), so one Undo restores it all. `alsoReadBy` are who beyond the agents loses a row with them
+    /// ("the Antigravity app and IDE"): the sheet and the Skills review name them, and the write passes them on, without
+    /// which the core refuses. Nil when a row has no readers map: the page then asks the engine per row
+    /// (`loadout.removeFrom`), which refuses a shared file it was not told about, and any folder such a reader reads.
+    static func removal(_ sheet: EquipSheetState, rows: [EquipListRow]) -> (rows: [FrameRow], members: [String], alsoReadBy: [String])? {
         let items = sheet.rowIDs.compactMap { id in rows.first { $0.id == id } }
-        var members: [String] = [], touched: [FrameRow] = []
+        var members: [String] = [], touched: [FrameRow] = [], beyond: [String] = []
         for row in items {
             guard let readerMap = row.readers.readers else { return nil }
             var removed: Set<String> = []
@@ -99,8 +129,9 @@ enum EquipSheet {
             guard !removed.isEmpty else { continue }
             touched.append(row.row)
             for id in row.readers.ordered(removed) where !members.contains(id) { members.append(id) }
+            for who in row.readers.alsoReadBy(removing: removed) where !beyond.contains(who) { beyond.append(who) }
         }
-        return (touched, members)
+        return (touched, members, beyond)
     }
 
     /// The per-row fallback of `removal`: each row with the ticked CLIs that have it.

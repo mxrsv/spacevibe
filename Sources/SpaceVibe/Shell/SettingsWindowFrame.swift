@@ -2,14 +2,13 @@ import SwiftUI
 
 /// The panes of the redesign's Settings window, in the reference mock's order (`f-settings-tokens-mock.js`, `P`).
 enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
-    case general, clis, limits, data, updates
+    case general, limits, data, updates
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .general: "General"
-        case .clis: "CLIs"
         case .limits: "Limits"
         case .data: "Data"
         case .updates: "Updates"
@@ -19,7 +18,6 @@ enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
     var icon: FrameIcon {
         switch self {
         case .general: .slidersHorizontal
-        case .clis: .terminalWindow
         case .limits: .limits
         case .data: .hardDrives
         case .updates: .arrowClockwise
@@ -33,7 +31,6 @@ struct SettingsWindowPreview {
     var state: SettingsWindowState = .normal
     var facts: SettingsFacts
     var now: Date
-    var cli: CLIPreferences
     var glance: GlancePreferences
     var countdown: LimitsCountdownPreferences
     var loginItem: LoginItem
@@ -43,14 +40,13 @@ struct SettingsWindowPreview {
 }
 
 /// The redesign's separate Settings window (RD4, plan AR8): a row of pane tabs under the title bar and the open pane below
-/// (RB-R8: General, CLIs, Limits, Data, Updates; `SettingsPanes.swift`). Declared as its own `Window` scene by
-/// `SpaceVibeApp`.
+/// (RB-R8: General, Limits, Data, Updates; `SettingsPanes.swift`; the CLIs pane became the Agents page, ND32). Declared as
+/// its own `Window` scene by `SpaceVibeApp`.
 ///
 /// It reads the app's frame model (`SpaceVibeApp`: the one the main window shows, AR2) for the registry, the
 /// status-line snapshot and the Journal, and edits the app's preferences: theme and Session widget in the v5 stores, the Weekly lead in `LimitsCountdownPreferences`,
-/// Show and Balance pins in `CLIPreferences`, Open at login through macOS (`LoginItem`). A switch applies at once and is its
-/// own undo, so no toast follows; a refused one (macOS said no, the Show guard, a fourth pin) shows the error toast in this
-/// window's own toast host.
+/// Open at login through macOS (`LoginItem`). A switch applies at once and is its own undo, so no toast follows; a refused one
+/// (macOS said no) shows the error toast in this window's own toast host.
 struct SettingsWindowFrame: View {
     static let windowID = "settings"
     /// The snapshot age and the login item's status are read again this often while the window is open.
@@ -104,7 +100,7 @@ struct SettingsWindowFrame: View {
     private func context(now: Date) -> SettingsPaneContext {
         SettingsPaneContext(
             facts: preview?.facts ?? SettingsFacts(store: model?.store), now: now,
-            cli: preview?.cli ?? .shared, glance: preview?.glance ?? glancePreferences ?? .shared,
+            glance: preview?.glance ?? glancePreferences ?? .shared,
             countdown: preview?.countdown ?? LimitsCountdownPreferences.shared, loginItem: preview?.loginItem ?? .shared,
             dataFolder: preview?.dataFolder ?? SettingsDataWording.dataFolder(),
             toast: { message, tone in toasts.show(message, tone: tone) },

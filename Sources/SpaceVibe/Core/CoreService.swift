@@ -12,6 +12,15 @@ protocol CoreService: Sendable {
     func initialize() async throws -> CoreInitializeResult
     /// `clis.registry`: every CLI the engine knows, in the fixed order, with its `supports` map. Reads nothing on disk.
     func clisRegistry() async throws -> CoreRegistryResult
+    /// `clis.state` (MC-R18): every registry agent found, tracked and pinned, and the pinned ones in their order. Refused (409)
+    /// when SpaceVibe's list of agents cannot be read.
+    func clisState() async throws -> CoreAgentsState
+    /// `clis.track`: tracking on or off; off unpins a pinned agent in the same write. One Journal entry.
+    func clisTrack(cli: String, tracked: Bool) async throws -> CoreEntryResult
+    /// `clis.pin`: a pin goes last, or takes the place of `replaces`; past five pinned a pin without `replaces` is refused.
+    func clisPin(cli: String, pinned: Bool, replaces: String?) async throws -> CoreEntryResult
+    /// `clis.reorder`: the same pinned agents in a new order.
+    func clisReorder(pinned: [String]) async throws -> CoreEntryResult
 
     func inventoryRead() async throws -> CoreInventorySnapshot
     /// `progress` is called after every 20 files and once at the end, from a background executor. A second scan while one
@@ -43,6 +52,9 @@ protocol CoreService: Sendable {
     func loadoutRemoveFrom(id: String, clis: [String]) async throws -> CoreRemoveFromResult
     /// Removes exactly these members (items and Hooks, mixed) as one Journal entry, all or nothing.
     func loadoutRemoveMany(ids: [String]) async throws -> CoreRemoveManyResult
+    /// The same, naming who beyond the agents the person was told loses a skill (`CoreReadersFolder.alsoReadBy`): the core
+    /// refuses (409) a skill in a folder one of them reads unless they are named here.
+    func loadoutRemoveMany(ids: [String], alsoReadBy: [String]) async throws -> CoreRemoveManyResult
 
     func journalUndo(id: String) async throws -> CoreUndoResult
     func journalHistory() async throws -> CoreJournalHistory
@@ -81,6 +93,13 @@ extension CoreService {
     func cleanScan() async throws -> CoreCleanScan { throw CoreError("clean.scan is not served here", status: 500) }
     func cleanMove(logs: [CoreCleanLogPick], caches: [String], progress: (@Sendable (CoreCleanProgress) -> Void)?) async throws -> CoreCleanMoveResult {
         throw CoreError("clean.move is not served here", status: 500)
+    }
+}
+
+extension CoreService {
+    /// A core that keeps no folder anyone else reads (a shot core, a fake) takes the removal as named.
+    func loadoutRemoveMany(ids: [String], alsoReadBy: [String]) async throws -> CoreRemoveManyResult {
+        try await loadoutRemoveMany(ids: ids)
     }
 }
 

@@ -22,20 +22,39 @@ import (
 // msgNotAKnownCLI is the 400 for a CLI id the write methods cannot write for.
 const msgNotAKnownCLI = "That CLI is not one SpaceVibe can change."
 
-// writableCLIs checks the CLI ids of a call: at least one, each a registry CLI SpaceVibe has folders for (Claude Code
-// and Codex today), in the order given with repeats dropped.
-func writableCLIs(ids []string) ([]usage.CLI, error) {
+// namedCLIs checks the CLI ids a removal names: at least one, each a registry CLI SpaceVibe reads items for (Claude
+// Code, Codex and the skills-only agents), in the order given with repeats dropped. Naming a CLI writes nothing into
+// its folders by itself: memberBase decides which files may go.
+func (tx *Tx) namedCLIs(ids []string) ([]usage.CLI, error) {
 	if err := need(len(ids) > 0, "Pick at least one CLI."); err != nil {
 		return nil, err
 	}
 	var out []usage.CLI
 	for _, id := range ids {
 		cli := usage.CLI(id)
-		if _, ok := cliregistry.Lookup(cliregistry.ID(id)); !ok || (cli != inventory.Claude && cli != inventory.Codex) {
+		_, known := cliregistry.Lookup(cliregistry.ID(id))
+		_, skillsOnly := tx.r.SkillsAgent(cliregistry.ID(id))
+		if !known || (cli != inventory.Claude && cli != inventory.Codex && !skillsOnly) {
 			return nil, coreerr.New(msgNotAKnownCLI)
 		}
 		if !slices.Contains(out, cli) {
 			out = append(out, cli)
+		}
+	}
+	return out, nil
+}
+
+// targetCLIs is namedCLIs for the targets of a copy: each must also have the kind. A skills-only agent has no folder
+// for a Subagent, so it is refused before any path is built.
+func (tx *Tx) targetCLIs(ids []string, kind inventory.Kind) ([]usage.CLI, error) {
+	out, err := tx.namedCLIs(ids)
+	if err != nil {
+		return nil, err
+	}
+	for _, cli := range out {
+		entry, _ := cliregistry.Lookup(cliregistry.ID(cli))
+		if (kind == inventory.KindSkill && !entry.Supports.Skill) || (kind == inventory.KindAgent && !entry.Supports.Agent) {
+			return nil, fail(label(cli)+" has no "+string(kind)+"s, so nothing was copied.", coreerr.StatusConflict)
 		}
 	}
 	return out, nil
@@ -154,8 +173,8 @@ func requireMemberRemovable(item inventory.Item) error {
 	return fail(label(item.CLI)+" also reads "+hashes.Bare(item.Name)+" from a plugin, so SpaceVibe cannot take it away. Remove the plugin instead.", coreerr.StatusForbidden)
 }
 
-// memberBase is the CLI folder the member sits directly in: the CLI's own skills or agents folder, or for a Codex skill
-// also the shared ~/.agents/skills. The path must be a direct child of that folder lexically, and its parent must be
+// memberBase is the CLI folder the member sits directly in: the CLI's own skills or agents folder, for a skills-only
+// agent also its extra skills folders, and for a CLI that reads it the shared ~/.agents/skills. The path must be a direct child of that folder lexically, and its parent must be
 // that folder once links are followed, so a link in the middle of the path cannot send the removal anywhere else. The
 // member itself may be a link (it is unlinked, never followed).
 func (tx *Tx) memberBase(item inventory.Item) error {
@@ -163,7 +182,13 @@ func (tx *Tx) memberBase(item inventory.Item) error {
 	bases := []string{cli.Agents}
 	if item.Kind == inventory.KindSkill {
 		bases = []string{cli.Skills}
-		if item.CLI == inventory.Codex && tx.r.AgentsSkills != "" {
+		agent, skillsOnly := tx.r.SkillsAgent(cliregistry.ID(item.CLI))
+		for _, extra := range agent.Extra {
+			bases = append(bases, extra.Path)
+		}
+		// The shared ~/.agents/skills holds the skills of the first CLI that reads it: Codex, or a skills-only agent
+		// that reads it where there is no Codex.
+		if (item.CLI == inventory.Codex || (skillsOnly && agent.ReadsAgentsSkills)) && tx.r.AgentsSkills != "" {
 			bases = append(bases, tx.r.AgentsSkills)
 		}
 	}
@@ -178,6 +203,12 @@ func (tx *Tx) memberBase(item inventory.Item) error {
 		}
 	}
 	return fail("Refusing a path outside the CLI folder.", coreerr.StatusForbidden)
+}
+
+// alsoReadByRefusal is the 409 for a member whose folder something SpaceVibe does not know also reads
+// (inventory.Members.AlsoReadBy), when the call has not named them.
+func alsoReadByRefusal(member inventory.Item, also []string) error {
+	return fail(hashes.Bare(member.Name)+" is also in "+member.Folder+", which "+strings.Join(also, " and ")+" read too, so it was not removed. Nothing was changed.", coreerr.StatusConflict)
 }
 
 // removeMembers removes the members, every check first: each path must pass memberBase. Then, per file, the links go

@@ -17,9 +17,13 @@ struct LimitsCardsTests {
         var snapshot = FrameSnapshot()
         snapshot.registry = registry
         snapshot.limits = limits
-        var facts = FrameFacts()
-        facts.hidden = hidden
-        let world = FrameWorld(snapshot: snapshot, facts: facts, now: now)
+        // A hidden agent is one not tracked (MC-R4): it leaves every page.
+        if !hidden.isEmpty {
+            var agents = CoreAgentsState.firstLaunch(registry, pinned: registry.map(\.id).filter { !hidden.contains($0) })
+            for index in agents.agents.indices where hidden.contains(agents.agents[index].id) { agents.agents[index].tracked = false }
+            snapshot.agents = agents
+        }
+        let world = FrameWorld(snapshot: snapshot, now: now)
         return (LimitsCards(world: world, state: state, now: now, weeklyLead: lead), world)
     }
 

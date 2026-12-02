@@ -1,6 +1,6 @@
 # SpaceVibe design language
 
-The interface is the frame: a floating sidebar, the page's toolbar, the list and a trailing inspector, for eight pages (Inbox, Clean, Skills, Subagents, Hooks, Rules, Limits, Activity), plus the separate Settings window and the session glance widget. The v5 shell is deleted (RB-X1, 2026-11-30). Requirements and decisions: the [redesign spec](specs/2026-11-20-spacevibe-redesign.md) and the [design-system spec](specs/2026-11-21-spacevibe-design-system.md); how the frame gets its data and routes: [shell-data-flow.md](internals/shell-data-flow.md). The v5 colour and metric tokens below stay until the files that still use them move onto the design-system roles (`StyleBoundaryTests.v5Files`).
+The interface is the frame: a floating sidebar, the page's toolbar, the list and a trailing inspector, for nine pages (Inbox, Skills, Subagents, Hooks, Rules, Clean, Limits, Activity, Agents), plus the separate Settings window and the session glance widget. The v5 shell is deleted (RB-X1, 2026-11-30). Requirements and decisions: the [redesign spec](specs/2026-11-20-spacevibe-redesign.md) and the [design-system spec](specs/2026-11-21-spacevibe-design-system.md); how the frame gets its data and routes: [shell-data-flow.md](internals/shell-data-flow.md). The v5 colour and metric tokens below stay until the files that still use them move onto the design-system roles (`StyleBoundaryTests.v5Files`).
 
 ## Screens compose shared components
 
@@ -88,7 +88,7 @@ A tab chip's fills are shares of one colour, `fg` for an inactive tab and the ca
 
 ## Layout and interaction
 
-The frame is [AppFrame](../Sources/SpaceVibe/Shell/AppFrame.swift): [FrameSidebar](../Sources/SpaceVibe/Shell/FrameSidebar.swift), [FrameToolbar](../Sources/SpaceVibe/Shell/FrameToolbar.swift), the page's list and the inspector, docked from 1100 pt and an overlay below. The sidebar order and ⌘1 to ⌘8 follow `FramePage.allCases`. Settings and the Journal are their own windows ([SettingsWindowFrame](../Sources/SpaceVibe/Shell/SettingsWindowFrame.swift), [JournalWindow](../Sources/SpaceVibe/Settings/JournalWindow.swift)).
+The frame is [AppFrame](../Sources/SpaceVibe/Shell/AppFrame.swift): [FrameSidebar](../Sources/SpaceVibe/Shell/FrameSidebar.swift), [FrameToolbar](../Sources/SpaceVibe/Shell/FrameToolbar.swift), the page's list and the inspector, docked from 1100 pt and an overlay below. The sidebar order and ⌘1 to ⌘9 follow `FramePage.allCases`. Settings and the Journal are their own windows ([SettingsWindowFrame](../Sources/SpaceVibe/Shell/SettingsWindowFrame.swift), [JournalWindow](../Sources/SpaceVibe/Settings/JournalWindow.swift)).
 
 Visual decisions are the design-system roles in [Tokens](../Sources/SpaceVibe/Tokens) (`ColorRole`, `TypeRole`, `SpaceRole`, `RadiusRole`, `SizeRole`, `OpacityRole`, `ShadowRole`, `MotionRole`) and the blocks in [Components](../Sources/SpaceVibe/Components); a page composes blocks and adds no value of its own. A page that needs something new gets a new block first, never a local variant. Every block and role is drawn in the gallery (see below).
 

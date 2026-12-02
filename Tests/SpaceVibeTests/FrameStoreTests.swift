@@ -77,6 +77,50 @@ final class FrameFakeCore: UnservedCore, @unchecked Sendable {
     }
 
     override func clisRegistry() async throws -> CoreRegistryResult { try await record("clis.registry"); return CoreRegistryResult(clis: FrameTestData.registry) }
+
+    /// `clis.state`: the core's first-launch answer over the test registry until a test sets one or a write changes it. The read
+    /// is not recorded, so the call lists the other tests check stay as they were; the writes are, and change it as the core would.
+    var agents: CoreAgentsState?
+    private var currentAgents: CoreAgentsState { lock.withLock { agents } ?? CoreAgentsState.firstLaunch(FrameTestData.registry) }
+
+    override func clisState() async throws -> CoreAgentsState {
+        if failing.contains("clis.state") { throw CoreError("could not read clis.state", status: 409) }
+        return currentAgents
+    }
+    override func clisTrack(cli: String, tracked: Bool) async throws -> CoreEntryResult {
+        try await record("clis.track", sent: "\(cli) \(tracked)")
+        let entry = try writeResult.get()
+        var state = currentAgents
+        if let index = state.agents.firstIndex(where: { $0.id == cli }) {
+            state.agents[index].tracked = tracked
+            if !tracked { state.agents[index].pinned = false; state.pinned.removeAll { $0 == cli } }
+        }
+        lock.withLock { agents = state }
+        return CoreEntryResult(entry: entry)
+    }
+    override func clisPin(cli: String, pinned: Bool, replaces: String?) async throws -> CoreEntryResult {
+        try await record("clis.pin", sent: "\(cli) \(pinned) \(replaces ?? "-")")
+        let entry = try writeResult.get()
+        var state = currentAgents
+        if !pinned {
+            state.pinned.removeAll { $0 == cli }
+        } else if let replaces, let at = state.pinned.firstIndex(of: replaces) {
+            state.pinned[at] = cli
+        } else {
+            state.pinned.append(cli)
+        }
+        for index in state.agents.indices { state.agents[index].pinned = state.pinned.contains(state.agents[index].id) }
+        lock.withLock { agents = state }
+        return CoreEntryResult(entry: entry)
+    }
+    override func clisReorder(pinned: [String]) async throws -> CoreEntryResult {
+        try await record("clis.reorder", sent: "\(pinned)")
+        let entry = try writeResult.get()
+        var state = currentAgents
+        state.pinned = pinned
+        lock.withLock { agents = state }
+        return CoreEntryResult(entry: entry)
+    }
     override func inventoryRead() async throws -> CoreInventorySnapshot {
         try await record("inventory.read")
         return CoreInventorySnapshot(items: [], hooks: [], problems: [], events: [:], roots: [:])
@@ -473,7 +517,7 @@ struct FrameStoreRoundTwoTests {
     @Test("Clean's Try Again runs one clean.scan, with every other source")
     func tryAgainScansOnce() async {
         let core = FrameFakeCore()
-        let model = FrameModel(core: core, toasts: ToastCenter(announce: false), cliPreferences: CLIPreferences(defaults: nil))
+        let model = FrameModel(core: core, toasts: ToastCenter(announce: false))
         let scans = CallCounter()
         model.store.cleanScanner = {
             scans.add()

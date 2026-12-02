@@ -21,10 +21,12 @@ struct FrameRowsTests {
         #expect(row(["claude": D.sessions(0), "codex": .missing]).status == .neverRan)
     }
 
-    @Test("Never ran is judged over measured CLIs only: unmeasurable never makes it, unknown beats it")
+    @Test("a Skill a CLI holds unmeasurably is not known to be unused, so never Never ran (ND38); unknown beats Never ran")
     func measuredOnly() {
         #expect(row(["claude": .unmeasurable(reason: "x"), "codex": .missing]).status == .unmeasurable)
-        #expect(row(["claude": D.sessions(0), "codex": .unmeasurable(reason: "x")]).status == .neverRan)
+        #expect(row(["claude": D.sessions(0), "codex": .unmeasurable(reason: "x")]).status == .unmeasurable)
+        #expect(!row(["claude": D.sessions(0), "codex": .unmeasurable(reason: "x")]).isCandidate, "never suggested for removal")
+        #expect(row(["claude": D.sessions(2), "codex": .unmeasurable(reason: "x")]).status == .ran)
         #expect(row(["claude": D.sessions(0), "codex": .unknown]).status == .unknown)
         #expect(row(["claude": D.sessions(2), "codex": .unknown]).status == .ran)
         #expect(row(["claude": .scanning, "codex": .missing]).status == .pending)
@@ -260,13 +262,13 @@ struct FrameRowsTests {
         #expect(partial.fileCount(of: partialRow) == .unknown)
     }
 
-    @Test("a hidden CLI's rows leave the list, but it still loses the file (Show guard)")
+    @Test("an agent that is not pinned leaves the list, but it still loses the file (MC-R18)")
     func hiddenStillLoses() {
         var loadout = D.loadout([D.item("a", cells: ["claude": D.sessions(1), "codex": .missing], folder: "/h/.claude/skills", realPath: "/h/.claude/skills/a")])
         loadout.folders = [Self.claudeSkills]
-        var facts = FrameFacts()
-        facts.hidden = ["claude"]
-        let hidden = FrameWorld(snapshot: D.snapshot(loadout), facts: facts, now: D.now)
+        var snapshot = D.snapshot(loadout)
+        snapshot.agents = CoreAgentsState.firstLaunch(snapshot.registry, pinned: ["codex"])
+        let hidden = FrameWorld(snapshot: snapshot, now: D.now)
         #expect(hidden.rows.isEmpty)
         let row = FrameRow.rows(from: loadout)[0]
         #expect(hidden.losers(of: row, removing: ["claude:skill:a"]) == .known(["claude"]))

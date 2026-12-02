@@ -19,26 +19,33 @@ import (
 // the steps already written (afterRollback, as createAll and addHook do).
 
 // RemoveManyResult is the result of loadout.removeMany: Lost are the CLIs that lost at least one item or hook, in
-// registry order. Never null.
+// registry order. Never null. AlsoLost are who else, beyond the registry, lost a skill with it (a folder's alsoReadBy:
+// "the Antigravity app and IDE"), each once; omitted when nobody did.
 type RemoveManyResult struct {
-	Entry EntryRef `json:"entry"`
-	Lost  []string `json:"lost"`
+	Entry    EntryRef `json:"entry"`
+	Lost     []string `json:"lost"`
+	AlsoLost []string `json:"alsoLost,omitempty"`
 }
 
-// RemoveMany removes every member in ids (Go API of loadout.removeMany).
-func RemoveMany(r roots.Roots, ids []string) (RemoveManyResult, error) {
-	return removeMany(context.Background(), r, ids)
+// RemoveMany removes every member in ids (Go API of loadout.removeMany). alsoReadBy are the readers beyond the registry
+// the caller named before the press (the readers map's alsoReadBy); a member whose folder one of them reads that is not
+// named is refused.
+func RemoveMany(r roots.Roots, ids []string, alsoReadBy ...string) (RemoveManyResult, error) {
+	return removeMany(context.Background(), r, ids, alsoReadBy)
 }
 
-func removeMany(ctx context.Context, r roots.Roots, ids []string) (RemoveManyResult, error) {
-	return lockedContext(ctx, r, func(tx *Tx) (RemoveManyResult, error) { return tx.removeMany(ids) })
+func removeMany(ctx context.Context, r roots.Roots, ids, alsoReadBy []string) (RemoveManyResult, error) {
+	return lockedContext(ctx, r, func(tx *Tx) (RemoveManyResult, error) { return tx.removeMany(ids, alsoReadBy) })
 }
 
 // removeMany refuses, before anything changes, what the single paths refuse: an id that is gone (404), a plugin or
 // project member (403), a hook that changed (409, inside the one edit of its file). And one rule of its own: a member
 // whose file another member also reaches (a link to it, or the same folder under another spelling) goes only when that
-// member is in ids too (409, naming every reader), so nothing is left dangling that the caller did not pick.
-func (tx *Tx) removeMany(ids []string) (RemoveManyResult, error) {
+// member is in ids too (409, naming every reader), so nothing is left dangling that the caller did not pick. And a
+// member whose folder something SpaceVibe does not know also reads (the Antigravity app and IDE read
+// ~/.gemini/config/skills) goes only when the caller named them in named (409 otherwise, naming them): the shell names
+// them in the sheet or review before the press, and says so by passing them.
+func (tx *Tx) removeMany(ids, named []string) (RemoveManyResult, error) {
 	if err := tx.PrepareMutation(); err != nil {
 		return RemoveManyResult{}, err
 	}
@@ -76,6 +83,18 @@ func (tx *Tx) removeMany(ids []string) (RemoveManyResult, error) {
 			return RemoveManyResult{}, sharedFileRefusal(hashes.Bare(item.Name), readersOf(m, going), "pick every copy of it to remove it.")
 		}
 	}
+	var alsoLost []string
+	for _, item := range items {
+		also := m.AlsoReadBy(item.Folder)
+		if slices.ContainsFunc(also, func(who string) bool { return !slices.Contains(named, who) }) {
+			return RemoveManyResult{}, alsoReadByRefusal(item, also)
+		}
+		for _, who := range also {
+			if !slices.Contains(alsoLost, who) {
+				alsoLost = append(alsoLost, who)
+			}
+		}
+	}
 
 	ops, err := tx.removeMembers(items)
 	if err != nil {
@@ -88,11 +107,11 @@ func (tx *Tx) removeMany(ids []string) (RemoveManyResult, error) {
 	ops = append(ops, hookOps...)
 
 	lost := lostByMany(m, items, hooks, picked)
-	entry, err := tx.RecordMutation(manyLabel(items, hooks, lost), ops)
+	entry, err := tx.RecordMutation(manyLabel(items, hooks, lost, alsoLost), ops)
 	if err != nil {
 		return RemoveManyResult{}, err
 	}
-	return RemoveManyResult{Entry: entry.Ref(), Lost: nonNil(lost)}, nil
+	return RemoveManyResult{Entry: entry.Ref(), Lost: nonNil(lost), AlsoLost: alsoLost}, nil
 }
 
 // removeHooks removes the hooks with one edit per hook file, so the hook-removed ops of one file share its restore and
@@ -176,8 +195,9 @@ func lostByMany(m inventory.Members, items []inventory.Item, hooks []inventory.H
 }
 
 // manyLabel is the journal label: the single-path label for one item or one hook, otherwise the counts by kind (rows,
-// not members: a skill removed from two CLIs is one skill) and the CLIs that lost something.
-func manyLabel(items []inventory.Item, hooks []inventory.Hook, lost []string) string {
+// not members: a skill removed from two CLIs is one skill) and the CLIs that lost something, then who else lost it
+// (alsoLost: "Removed skill foo from Antigravity CLI and the Antigravity app and IDE").
+func manyLabel(items []inventory.Item, hooks []inventory.Hook, lost, alsoLost []string) string {
 	count := map[inventory.Kind]map[string]bool{inventory.KindSkill: {}, inventory.KindAgent: {}, inventory.KindHook: {}}
 	for _, item := range items {
 		count[item.Kind][item.Key()] = true
@@ -188,8 +208,8 @@ func manyLabel(items []inventory.Item, hooks []inventory.Hook, lost []string) st
 	total := len(count[inventory.KindSkill]) + len(count[inventory.KindAgent]) + len(count[inventory.KindHook])
 	// No CLI lost anything when every member removed was a second copy: the label says a copy went.
 	from, single := "", "Removed a copy of "
-	if len(lost) > 0 {
-		from, single = " from "+idLabels(lost), "Removed "
+	if who := whoLost(lost, alsoLost); who != "" {
+		from, single = " from "+who, "Removed "
 	}
 	if total == 1 && len(items) > 0 {
 		return single + string(items[0].Kind) + " " + hashes.Bare(items[0].Name) + from
@@ -212,4 +232,13 @@ func manyLabel(items []inventory.Item, hooks []inventory.Hook, lost []string) st
 		text = strings.Join(parts[:len(parts)-1], ", ") + " and " + parts[len(parts)-1]
 	}
 	return "Removed " + text + from
+}
+
+// whoLost is the labels of the CLIs that lost something, then who else did, joined with "and"; empty when nobody did.
+func whoLost(lost, alsoLost []string) string {
+	var parts []string
+	if len(lost) > 0 {
+		parts = append(parts, idLabels(lost))
+	}
+	return strings.Join(append(parts, alsoLost...), " and ")
 }

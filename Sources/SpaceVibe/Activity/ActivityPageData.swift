@@ -26,8 +26,11 @@ enum ActivityPhase: Equatable, Sendable {
 /// What the page reads from the store, the page state and the clock: every input of `ActivityPageData`, so a test or a shot
 /// can hand one over without a store.
 struct ActivityPageInput: Sendable {
-    /// The shown CLIs in registry order (`FrameWorld.clis`).
+    /// The shown CLIs: the pinned agents in their order (`FrameWorld.clis`).
     var clis: [CoreRegistryCLI]
+    /// The tracked agents that are not pinned (`FrameWorld.trackedNotPinned`): the `All CLIs` menu lists them after the pinned
+    /// ones, and picking one shows its sessions; All shows the pinned agents only (MC-R18, ND20).
+    var unpinned: [CoreRegistryCLI] = []
     /// `FrameWorld.sessions`: the report's sessions of the shown CLIs, ended ones included (the core keeps them 15 minutes).
     var sessions: [CoreActivitySession]
     /// The registry CLI of a session the core's `CoreCLI` cannot name, by session id (a shot's sessions of illustration CLIs,
@@ -265,11 +268,12 @@ struct ActivityPageData: Sendable {
         case (false, .failed(let reason)): phase = .unreadable(reason)
         case (false, _): phase = .reading
         }
-        let names = Dictionary(input.clis.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+        let reachable = input.clis + input.unpinned
+        let names = Dictionary(reachable.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         let name = { (cli: CoreCLI) in names[cli.rawValue] ?? cli.label }
-        // A CLI hidden in Settings › CLIs since it was picked reads as All CLIs, as the menu shows it.
-        let scope = input.clis.contains { $0.id == input.scope } ? input.scope : nil
-        let clis = input.clis.filter { scope == nil || $0.id == scope }
+        // An agent no longer tracked since it was picked reads as All CLIs, as the menu shows it.
+        let scope = reachable.contains { $0.id == input.scope } ? input.scope : nil
+        let clis = scope.map { id in reachable.filter { $0.id == id } } ?? input.clis
 
         let everyRow = input.sessions.map { session in
             let cliID = input.sessionCLIs[session.id] ?? session.cli.rawValue

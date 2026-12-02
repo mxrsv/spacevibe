@@ -44,8 +44,35 @@ final class EquipPageState {
             return EquipListModel.make(kind: kind, world: FrameWorld(snapshot: FrameSnapshot(), now: now), loading: [], failed: [],
                                        failure: nil, view: view, now: now)
         }
-        return EquipListModel.from(model.store, kind: kind, view: view, query: model.search.query, now: now)
+        let store = model.store
+        let built = store.stampedWorld(now: now)
+        var failure: String?
+        if case .failed(let message) = store.states[.loadout] { failure = message }
+        let key = ListKey(world: built.stamp, view: view, query: model.search.query, loading: store.loading, failed: store.failedEmpty,
+                          failure: failure)
+        if let cachedList, cachedList.key == key { return cachedList.list }
+        listBuilds += 1
+        let list = EquipListModel.make(kind: kind, world: built.world, loading: key.loading, failed: key.failed, failure: failure,
+                                       view: view, query: key.query, now: now)
+        cachedList = (key, list)
+        return list
     }
+
+    /// What one list derivation depends on beside the kind: the world it came from (`FrameStore.stampedWorld`), the view state,
+    /// the search and the store's loading and failed sources. The page's toolbar, list, panel and rows all ask for the list in one
+    /// render; while these hold it is built once.
+    private struct ListKey: Equatable {
+        let world: Int
+        let view: EquipViewState
+        let query: FrameSearchQuery
+        let loading: Set<FrameSource>
+        let failed: Set<FrameSource>
+        let failure: String?
+    }
+
+    @ObservationIgnored private var cachedList: (key: ListKey, list: EquipListModel)?
+    /// How many lists were built (the tests count the cache's misses).
+    @ObservationIgnored private(set) var listBuilds = 0
 
     var router: FrameRouter? { model?.router }
     var search: FrameSearch? { model?.search }
@@ -127,6 +154,22 @@ final class EquipPageState {
         }
     }
 
+    /// The Skills panel's "Add to" on a worth-adding row (RS-T7): copy the skill into each of `clis` that cannot read it, as the
+    /// per-agent Add does. One agent is exactly that press (`press`: `loadout.copyTo`, its toast and Undo); several are one
+    /// `loadout.copyTo` naming every target, so "All k agents" is one write with one toast and one Undo. An id whose tile would not
+    /// add (it reads the skill now, has no folder of its own for it, or is not a toggle) is left out, judged from the store's
+    /// world now. Nothing runs while a write on the row does.
+    @discardableResult
+    func add(_ drawn: EquipListRow, to clis: [String]) -> Task<Void, Never>? {
+        guard let model, !isRowBusy(drawn), !model.writes.isUndoing, let row = list().row(drawn.id) else { return nil }
+        let addable = row.toggles.filter { toggle in
+            clis.contains(toggle.cli.id) && EquipToggles.intent(toggle, row: row.row, readers: row.readers) == .add(cli: toggle.cli.id)
+        }
+        if addable.count == 1 { return press(addable[0], on: row, from: .tile) }
+        guard !addable.isEmpty else { return nil }
+        return run(.copyTo(row.row, targets: addable.map(\.cli.id), registry: model.store.snapshot.registry, control: EquipControl.addAll(row.id)))
+    }
+
     /// The confirmation's `Remove for N CLIs`, or with `copyFirst` its `Copy to …, then remove`: exactly the members it named,
     /// after the copy when there is one, as one press with one toast and one Undo (RD56, `FrameWrite.copyThenRemove`). The
     /// write is pending before this returns, so a second press in the same turn starts nothing.
@@ -144,6 +187,17 @@ final class EquipPageState {
         return run(copied.isEmpty
             ? .removeMembers([row.row], members: removal.members, registry: registry, control: control, shared: true)
             : .copyThenRemove(row.row, copyTo: copied, members: removal.members, registry: registry, control: control))
+    }
+
+    // MARK: Keep
+
+    /// The Skills panel's Keep (RS-T6): `findings.keep` through the frame's write path (the same call Inbox's Keep makes), so it
+    /// shows its toast with Undo and the skill stops counting as ready to decide once the store has re-read the Keep list. Not
+    /// while a write of the row runs or an Undo does.
+    @discardableResult
+    func keep(_ row: EquipListRow) -> Task<Void, Never>? {
+        guard let model, !isRowBusy(row), !model.writes.isUndoing else { return nil }
+        return run(.keep(findingID: row.id, label: SkillPanelWording.kept))
     }
 
     // MARK: The per-CLI sheet
@@ -189,6 +243,22 @@ final class EquipPageState {
         }
     }
 
+    /// The Skills review's Remove (RS-T9): the sheet's removal with every installed agent ticked, for `ids` (those that can be
+    /// written), as ONE write: one `loadout.removeMany` of exactly the folders `EquipSheet.removal` names (or, for rows without a
+    /// readers map, the per-row fallback), one toast, one Undo. The review panel is the confirmation, so no sheet opens. Nil when
+    /// nothing can be removed, a write on one of the rows runs, or an Undo does; else the write's task, true when the core answered
+    /// without a refusal. Pending before this returns, as every press (`FrameWrites.start`).
+    @discardableResult
+    func removeEverywhere(_ ids: [String]) -> Task<Bool, Never>? {
+        guard let model, !model.writes.isUndoing else { return nil }
+        let current = list()
+        let rows = ids.filter { current.row($0)?.isTickable == true }
+        guard !rows.isEmpty else { return nil }
+        let everyone = Set(model.store.snapshot.registry.map(\.id))
+        guard let write = sheetWrite(EquipSheetState(mode: .remove, rowIDs: rows, ticked: everyone)) else { return nil }
+        return model.writes.start(write)
+    }
+
     /// The rows the sheet acted on leave the selection either way (a refusal said so in its toast), and it closes.
     private func close(_ current: EquipSheetState) {
         view = EquipViewState(filter: view.filter, cli: view.cli, ticked: view.ticked.subtracting(current.rowIDs))
@@ -208,7 +278,8 @@ final class EquipPageState {
             return steps.isEmpty ? nil : .addEach(steps, registry: registry, control: control)
         case .remove:
             if let removal = EquipSheet.removal(current, rows: list.all) {
-                return removal.members.isEmpty ? nil : .removeMembers(removal.rows, members: removal.members, registry: registry, control: control)
+                return removal.members.isEmpty ? nil : .removeMembers(removal.rows, members: removal.members, alsoReadBy: removal.alsoReadBy,
+                                                                     registry: registry, control: control)
             }
             let steps = EquipSheet.removeFromEach(current, rows: list.all, order: order)
             return steps.isEmpty ? nil : .removeFromEach(steps, registry: registry, control: control)

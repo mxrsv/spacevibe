@@ -18,6 +18,25 @@ struct ItemReaders: Equatable, Sendable {
         /// The readers of the member's own folder entry and its owner, for via: a link folder is judged as spelled.
         let folderReadBy: [String]
         let folderOwner: String
+        /// The row the member belongs to (`CoreInventoryItem.key`; a Hook's own id) and the name that row shows.
+        let rowKey: String
+        let name: String
+        /// Why the core would refuse to remove this member (`removeMany` 403: a project's or a plugin's), nil when it may go.
+        let refusal: Refusal?
+        /// Who else reads the member's folder and is not an agent SpaceVibe knows (`CoreReadersFolder.alsoReadBy`, also of a
+        /// folder with the same real path): "the Antigravity app and IDE" for `~/.gemini/config/skills`. They lose the
+        /// skill when the member goes, so every surface that can remove it names them first.
+        var alsoReadBy: [String] = []
+
+        /// The two refusals `loadout.removeMany` makes before it writes: a member under a project folder, and a plugin's.
+        enum Refusal: Equatable, Sendable { case project, plugin }
+
+        /// `FrameRow.writableMembers`' rule: a member the app's writes may take is removable, or the user's own outside any
+        /// project (the Codex skills of `~/.agents/skills` are not `removable` only for the v5 methods).
+        static func refusalFor(removable: Bool, owner: String, scope: CoreInventoryScope, project: String?) -> Refusal? {
+            if removable || (!FrameRow.isPluginOwner(owner) && scope == .global && project == nil) { return nil }
+            return scope == .project ? .project : .plugin
+        }
     }
 
     /// In the row's order.
@@ -37,37 +56,92 @@ struct ItemReaders: Equatable, Sendable {
     /// answers are then unknown, never a guess. `loadoutItems` are every item of `loadout.rows` (`items` and `extraItems`),
     /// where the members of other rows that share a file with this one are found.
     init?(row: FrameRow, folders: [CoreReadersFolder], loadoutItems: [CoreInventoryItem] = []) {
-        let byPath = Dictionary(folders.map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first })
-        func readers(of folder: CoreReadersFolder) -> [String] {
-            var out: [String] = []
-            for other in folders where other.path == folder.path || other.realPath == folder.realPath {
-                for cli in other.readBy where !out.contains(cli) { out.append(cli) }
-            }
-            return out
-        }
+        self.init(row: row, index: Index(folders: folders, loadoutItems: loadoutItems))
+    }
+
+    /// The same answers from a table indexed once (`Index`): what `FrameWorld` uses, so a row costs its own members and the
+    /// items that share its files, not a walk of the whole table per row.
+    init?(row: FrameRow, index: Index) {
         var built: [Member] = []
         for item in row.items {
-            guard let path = item.folder, let realPath = item.realPath, let folder = byPath[path] else { return nil }
-            built.append(Member(id: item.id, folder: path, realPath: realPath, isLink: item.owner == "link", readBy: readers(of: folder),
-                                folderReadBy: folder.readBy, folderOwner: folder.ownedBy))
+            guard let path = item.folder, let realPath = item.realPath, let folder = index.folder(at: path) else { return nil }
+            built.append(Member(id: item.id, folder: path, realPath: realPath, isLink: item.owner == "link", readBy: index.readers(at: path),
+                                folderReadBy: folder.readBy, folderOwner: folder.ownedBy, rowKey: item.key, name: item.name,
+                                refusal: Member.refusalFor(removable: item.removable, owner: item.owner, scope: item.scope, project: item.project),
+                                alsoReadBy: index.alsoReadBy(at: path)))
         }
         for hook in row.hooks {
-            guard let path = hook.folder, let folder = byPath[path] else { return nil }
-            built.append(Member(id: hook.id, folder: path, realPath: "hook:\(hook.id)", isLink: false, readBy: readers(of: folder),
-                                folderReadBy: folder.readBy, folderOwner: folder.ownedBy))
+            guard let path = hook.folder, let folder = index.folder(at: path) else { return nil }
+            built.append(Member(id: hook.id, folder: path, realPath: "hook:\(hook.id)", isLink: false, readBy: index.readers(at: path),
+                                folderReadBy: folder.readBy, folderOwner: folder.ownedBy, rowKey: hook.key, name: hook.event,
+                                refusal: Member.refusalFor(removable: hook.removable, owner: hook.owner, scope: hook.scope, project: hook.project)))
         }
         guard !built.isEmpty else { return nil }
         let rowIDs = Set(row.items.map(\.id))
         let files = Set(row.items.filter { $0.owner != "link" }.compactMap(\.realPath))
         var others: [Member] = []
-        for item in loadoutItems where !rowIDs.contains(item.id) {
-            guard let realPath = item.realPath, files.contains(realPath) else { continue }
-            guard let path = item.folder, let folder = byPath[path] else { return nil }
-            others.append(Member(id: item.id, folder: path, realPath: realPath, isLink: item.owner == "link", readBy: readers(of: folder),
-                                 folderReadBy: folder.readBy, folderOwner: folder.ownedBy))
+        for item in index.items(sharing: files) where !rowIDs.contains(item.id) {
+            guard let realPath = item.realPath, let path = item.folder, let folder = index.folder(at: path) else { return nil }
+            others.append(Member(id: item.id, folder: path, realPath: realPath, isLink: item.owner == "link", readBy: index.readers(at: path),
+                                 folderReadBy: folder.readBy, folderOwner: folder.ownedBy, rowKey: item.key, name: item.name,
+                                 refusal: Member.refusalFor(removable: item.removable, owner: item.owner, scope: item.scope, project: item.project),
+                                 alsoReadBy: index.alsoReadBy(at: path)))
         }
         members = built
         elsewhere = others
+    }
+
+    /// `loadout.rows`' readers map and items, looked up by path. Built once per table: `FrameWorld` keeps one, so the per-row
+    /// answers (`ItemReaders(row:index:)`) do not rebuild the folder lookup or walk every item for each row.
+    struct Index: Sendable {
+        /// The first folder of the table at each path.
+        private let byPath: [String: CoreReadersFolder]
+        /// Each path's readers: those of every folder with that folder's path or real path, in table order.
+        private let readersByPath: [String: [String]]
+        /// Each path's readers beyond the registry (`alsoReadBy`), gathered the same way; absent when there are none.
+        private let alsoByPath: [String: [String]]
+        /// Every item with a real path, by that path, with its place in `loadoutItems`.
+        private let itemsByRealPath: [String: [(offset: Int, item: CoreInventoryItem)]]
+
+        init(folders: [CoreReadersFolder], loadoutItems: [CoreInventoryItem]) {
+            let byPath = Dictionary(folders.map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first })
+            var withPath: [String: [Int]] = [:], withRealPath: [String: [Int]] = [:]
+            for (offset, folder) in folders.enumerated() {
+                withPath[folder.path, default: []].append(offset)
+                withRealPath[folder.realPath, default: []].append(offset)
+            }
+            var readersByPath: [String: [String]] = [:], alsoByPath: [String: [String]] = [:]
+            for (path, folder) in byPath {
+                // The folders a walk of the table in order would meet: same path or same real path as this one.
+                let offsets = Set((withPath[folder.path] ?? []) + (withRealPath[folder.realPath] ?? [])).sorted()
+                var out: [String] = [], also: [String] = []
+                for offset in offsets {
+                    for cli in folders[offset].readBy where !out.contains(cli) { out.append(cli) }
+                    if let who = folders[offset].alsoReadBy, !who.isEmpty, !also.contains(who) { also.append(who) }
+                }
+                readersByPath[path] = out
+                if !also.isEmpty { alsoByPath[path] = also }
+            }
+            var items: [String: [(offset: Int, item: CoreInventoryItem)]] = [:]
+            for (offset, item) in loadoutItems.enumerated() {
+                if let realPath = item.realPath { items[realPath, default: []].append((offset, item)) }
+            }
+            self.byPath = byPath
+            self.readersByPath = readersByPath
+            self.alsoByPath = alsoByPath
+            itemsByRealPath = items
+        }
+
+        func folder(at path: String) -> CoreReadersFolder? { byPath[path] }
+
+        func readers(at path: String) -> [String] { readersByPath[path] ?? [] }
+
+        func alsoReadBy(at path: String) -> [String] { alsoByPath[path] ?? [] }
+
+        /// The items whose real path is one of `realPaths`, in the table's order.
+        func items(sharing realPaths: Set<String>) -> [CoreInventoryItem] {
+            realPaths.flatMap { itemsByRealPath[$0] ?? [] }.sorted { $0.offset < $1.offset }.map(\.item)
+        }
     }
 
     /// The members a CLI reads the row from. A CLI can read it from several folders: turning it off removes every one.
@@ -103,6 +177,21 @@ struct ItemReaders: Equatable, Sendable {
         let read = Set((members + elsewhere).filter { removed.contains($0.id) }.flatMap(\.readBy))
         return clis.filter(read.contains)
     }
+
+    /// Who beyond the agents loses the item when `removed` goes (pass it through `expand` first): the `alsoReadBy` of every
+    /// member it takes, each once, in the readers map's order. The removal names them before the press and passes them to
+    /// `loadout.removeMany`, which refuses it otherwise.
+    func alsoReadBy(removing removed: Set<String>) -> [String] {
+        var out: [String] = []
+        for member in members + elsewhere where removed.contains(member.id) {
+            for who in member.alsoReadBy where !out.contains(who) { out.append(who) }
+        }
+        return out
+    }
+
+    /// The members of other rows that `removed` takes along (pass it through `expand` first), in the readers map's order: the
+    /// skills a person did not pick that the same removal also deletes (a link to the picked folder under another name).
+    func reachedOtherRows(_ removed: Set<String>) -> [Member] { elsewhere.filter { removed.contains($0.id) } }
 
     /// The removal reaches members of other rows: `loadout.removeFrom` names CLIs of this row only, so such a removal is
     /// refused unless it goes through `loadout.removeMany` with those member ids too.

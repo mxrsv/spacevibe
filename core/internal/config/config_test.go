@@ -20,6 +20,7 @@ func TestLoadFrom(t *testing.T) {
 		{"home", map[string]string{"SPACEVIBE_HOME": "/tmp/x/"}, Config{Home: "/tmp/x"}, false},
 		{"cli folders", map[string]string{"HOME": "/h", "CLAUDE_CONFIG_DIR": "/c", "CODEX_HOME": "/x"}, Config{UserHome: "/h", ClaudeConfigDir: "/c", CodexHome: "/x"}, false},
 		{"proc fixture", map[string]string{"SPACEVIBE_PROC_FIXTURE": "/tmp/p.json"}, Config{ProcFixture: "/tmp/p.json"}, false},
+		{"path as given", map[string]string{"PATH": "/usr/bin:rel"}, Config{Path: "/usr/bin:rel"}, false},
 		{"relative home fails closed", map[string]string{"SPACEVIBE_HOME": "x"}, Config{}, true},
 		{"relative HOME fails closed", map[string]string{"HOME": "h"}, Config{}, true},
 		{"relative CLAUDE_CONFIG_DIR fails closed", map[string]string{"CLAUDE_CONFIG_DIR": "./c"}, Config{}, true},

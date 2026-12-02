@@ -46,7 +46,7 @@ struct EquipToolbarControls: View {
     var body: some View {
         @Bindable var state = state
         let list = state.list()
-        let options = list.clis.map { CLIMenuEntries.Option(cli: CLIIdentity(id: $0.id, name: $0.name), isSupported: $0.supports.supports(list.kind.kind)) }
+        let options = CLIMenuEntries.agentOptions(clis: list.clis, unpinned: list.unpinned, kind: list.kind.kind)
         let chosen = options.first { $0.cli.id == state.view.cli }?.cli
         HStack(spacing: SpaceRole.step8) {
             FrameSegmentedControl(segments: EquipFilter.allCases.map { FrameSegment(id: $0.rawValue, title: $0.title) },

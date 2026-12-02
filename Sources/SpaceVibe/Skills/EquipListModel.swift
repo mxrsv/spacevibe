@@ -76,8 +76,11 @@ struct EquipListModel: Sendable {
     let isScanning: Bool
     let figure: PageFigure
     let view: EquipViewState
-    /// The shown CLIs, in the fixed order (the strip's slots).
+    /// The pinned agents in their order (the strip's slots), and last the tracked agent the `All agents` menu picked when it
+    /// is not pinned (MC-R18).
     let clis: [CoreRegistryCLI]
+    /// The tracked agents that are not pinned, which the `All agents` menu lists below the pinned ones.
+    var unpinned: [CoreRegistryCLI] = []
     /// Every row of the kind, most sessions first (RD22, D33).
     let all: [EquipListRow]
     /// The rows the filters show, in the same order.
@@ -168,10 +171,13 @@ struct EquipListModel: Sendable {
         let snapshot = world.snapshot
         let scanning = snapshot.loadout?.usage == .scanning
         let figure = world.figure(for: kind.page, loading: loading, failed: failed)
-        let clis = world.clis
+        // A tracked agent that is not pinned, picked in the `All agents` menu, joins the strip and brings its own rows (MC-R18).
+        let extra = world.trackedNotPinned.first { $0.id == view.cli }
+        let clis = world.clis + (extra.map { [$0] } ?? [])
         let supporting = clis.filter { $0.supports.supports(kind.kind) }.map(\.id)
         let folders = snapshot.loadout?.folders ?? []
-        let built = world.rows(kind.kind).map { row -> EquipListRow in
+        let base = extra.map { world.rows(kind.kind, adding: $0) } ?? world.rows(kind.kind)
+        let built = base.map { row -> EquipListRow in
             let readers = RowReaders(readers: world.readers(of: row), registry: snapshot.registry, kind: kind.kind, folders: folders)
             let counted = supporting.compactMap { row.cell($0).count }
             let lastDays = supporting.compactMap { id -> Int? in
@@ -187,8 +193,9 @@ struct EquipListModel: Sendable {
         // Most sessions first; equal totals keep the core's order (RD22).
         let all = built.enumerated().sorted { a, b in a.element.total != b.element.total ? a.element.total > b.element.total : a.offset < b.offset }
             .map(\.element)
-        // A CLI hidden in Settings › CLIs since it was picked reads as All CLIs, as the menu shows it.
-        let inScope = all.filter { row in world.shownScope(view.cli).map { row.row.presence($0) == .on } ?? true }
+        // An agent no longer tracked since it was picked reads as All agents, as the menu shows it.
+        let scope = extra?.id ?? world.shownScope(view.cli)
+        let inScope = all.filter { row in scope.map { row.row.presence($0) == .on } ?? true }
         let visible = inScope.filter { (view.filter == .all || scanning || $0.isNeverRan) && query.matches($0.row.searchFields) }
         let suggestedIDs = world.suggested
         let suggested = inScope.filter { $0.isNeverRan && suggestedIDs.contains($0.id) && $0.isTickable && query.matches($0.row.searchFields) }
@@ -200,9 +207,9 @@ struct EquipListModel: Sendable {
         } else {
             phase = all.isEmpty ? .empty : .normal
         }
-        return EquipListModel(kind: kind, phase: phase, isScanning: scanning, figure: figure, view: view, clis: clis, all: all,
-                              visible: visible, suggested: suggested, unreadable: unreadable, roots: snapshot.loadout?.roots ?? [:],
-                              query: query)
+        return EquipListModel(kind: kind, phase: phase, isScanning: scanning, figure: figure, view: view, clis: clis,
+                              unpinned: world.trackedNotPinned, all: all, visible: visible, suggested: suggested,
+                              unreadable: unreadable, roots: snapshot.loadout?.roots ?? [:], query: query)
     }
 
     /// The quiet line under the name (the mock's `.nm i`): the project, the D63 "added …" note on a Never ran row once the scan

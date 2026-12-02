@@ -36,6 +36,8 @@ final class EquipFakeCore: UnservedCore, @unchecked Sendable {
     }
 
     override func clisRegistry() async throws -> CoreRegistryResult { CoreRegistryResult(clis: registry) }
+    /// The core's first-launch answer: every agent of the fake's registry found, tracked and pinned.
+    override func clisState() async throws -> CoreAgentsState { CoreAgentsState.firstLaunch(registry) }
     override func loadoutRows() async throws -> CoreLoadoutRows { rows }
     override func usageScan(progress: (@Sendable (CoreUsageProgress) -> Void)?) async throws -> CoreUsageResult {
         let cli = CoreCLITotals(skill: [:], agent: [:], hook: [:])
@@ -430,7 +432,11 @@ struct EquipWritesTests {
         let (_, model, _, _) = await setUp()
         for page in [FramePage.skills, .subagents] {
             let content = FramePageContent.region(page, model: model)
-            #expect(content.help == page.help && content.inspector != nil && content.primary != nil)
+            // RS-T4: Skills is its own region (its own `?` words); Subagents keeps the Equip one. Both fill the toolbar's one slot:
+            // Subagents with `Remove N…`, Skills (RS-T9) with Select / Done.
+            #expect(content.help == (page == .skills ? SkillsFrame.help : page.help) && content.inspector != nil)
+            #expect(content.primary != nil)
+            #expect((content.escape != nil) == (page == .skills))
             // The fake holds Skills only: Subagents is the empty state, which has no toolbar controls (the mock's `mid`).
             #expect((content.toolbarControls != nil) == (page == .skills))
         }

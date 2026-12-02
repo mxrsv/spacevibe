@@ -4,6 +4,8 @@ import Observation
 /// One engine reading the store holds. A write names the ones it touched, and only those are read again (AR2).
 enum FrameSource: Hashable, Sendable {
     case registry, inventory, loadout, limits, activity, journal
+    /// `clis.state`: found, tracked and pinned per agent, kept in `snapshot.agents` (MC-R18).
+    case agents
     case rules(FrameScope)
     /// `findings.kept`: the Keep list, kept in `facts.findings.kept`.
     case kept
@@ -18,7 +20,7 @@ enum FrameSourceState: Equatable, Sendable {
     case failed(String)
 }
 
-/// The redesign's one app-wide data store (plan AR2). It holds the latest `clis.registry`, `inventory.read`, `loadout.rows`,
+/// The redesign's one app-wide data store (plan AR2). It holds the latest `clis.registry`, `clis.state`, `inventory.read`, `loadout.rows`,
 /// `rules.snapshot` (global and both files of every known project), `limits.read`, the `activity.subscribe` reports,
 /// `journal.history` and `findings.kept`, and it is the only object of the new frame that talks to `CoreService`. Pages
 /// read `world(now:)`.
@@ -39,7 +41,16 @@ final class FrameStore {
     /// The same interval as the v5 `AgentsPage.refreshInterval`: activation and a return burst read once.
     static let refreshInterval: TimeInterval = 10
 
-    private(set) var snapshot = FrameSnapshot()
+    /// The latest readings. A reading equal to the one held is not stored again (`update`), so it redraws nothing and keeps the
+    /// cached world (`world(now:)`).
+    private(set) var snapshot: FrameSnapshot {
+        get { storedSnapshot }
+        set {
+            storedSnapshot = newValue
+            worldInputs &+= 1
+        }
+    }
+    private var storedSnapshot = FrameSnapshot()
     private(set) var states: [FrameSource: FrameSourceState] = [:]
     /// Sources with a read in flight, data or not: a page that re-reads on demand (Clean's Scan Again) shows it pending.
     private(set) var reading: Set<FrameSource> = []
@@ -47,9 +58,17 @@ final class FrameStore {
     /// The core's sentence when the last usage scan failed.
     private(set) var scanFailure: String?
     /// The derivations' other inputs (`FrameFacts`). The store fills `findings.kept` from each `findings.kept` and
-    /// `findings.hookErrorsLastWeek` from each `loadout.rows`; the rest are set by their owners or still empty. With
-    /// `cliPreferences`, `world` takes `hidden` and `findings.pinned` from Settings › CLIs instead of from here.
-    var facts = FrameFacts()
+    /// `findings.hookErrorsLastWeek` from each `loadout.rows`; the rest are set by their owners or still empty. Which agents
+    /// the pages show and Balance compares is `snapshot.agents` (`clis.state`), never a preference of the shell's.
+    var facts: FrameFacts {
+        get { storedFacts }
+        set {
+            guard newValue != storedFacts else { return }
+            storedFacts = newValue
+            worldInputs &+= 1
+        }
+    }
+    private var storedFacts = FrameFacts()
 
     /// Reads `clean.scan` (RB-R5 sets it). The scan walks every log of every CLI (the RB-E7 build-review), so it is never
     /// polled: the 10 s activation refresh skips it, and only `readClean()` runs it: once at `start()` (RD45), when Clean
@@ -57,8 +76,6 @@ final class FrameStore {
     /// core's `clean.scan`; nil (a test, a shot) reads nothing.
     @ObservationIgnored var cleanScanner: (@MainActor () async throws -> CoreCleanScan)?
 
-    /// Settings › CLIs (Show, Balance pins). Nil: `facts.hidden` and `facts.findings.pinned` stand as set (tests).
-    @ObservationIgnored let cliPreferences: CLIPreferences?
     @ObservationIgnored private let core: any CoreService
     @ObservationIgnored private var generations: [FrameSource: Int] = [:]
     @ObservationIgnored private var lastRefresh: Date?
@@ -72,21 +89,53 @@ final class FrameStore {
     /// The controls with a write running, shared by every `FrameWrites` over this store.
     @ObservationIgnored let writesPending = FrameWritesPending()
 
-    init(core: any CoreService, cliPreferences: CLIPreferences? = nil) {
+    init(core: any CoreService) {
         self.core = core
-        self.cliPreferences = cliPreferences
     }
 
-    func world(now: Date = Date()) -> FrameWorld { FrameWorld(snapshot: snapshot, facts: appliedFacts, now: now) }
+    /// How long after the clock a world was built with it is handed out again for the same readings and facts: one render asks
+    /// for the world from the sidebar, the page's parts and its rows, each with its own `Date()`, milliseconds apart. A clock
+    /// earlier than the build's, or this much later, builds a new one.
+    static let worldReuse: TimeInterval = 0.5
+    /// Bumped by every change of `snapshot` or `facts`: a cached world built before it is never handed out.
+    @ObservationIgnored private var worldInputs = 0
+    @ObservationIgnored private var cachedWorlds: (inputs: Int, built: [(now: Date, world: FrameWorld, stamp: Int)]) = (0, [])
+    /// How many worlds were built: each build's stamp (`stampedWorld`), and what the tests count.
+    @ObservationIgnored private(set) var worldBuilds = 0
 
-    /// `facts` with Settings › CLIs applied: the hidden CLIs and the Balance pins, both over the registry read.
-    var appliedFacts: FrameFacts {
-        guard let cliPreferences else { return facts }
-        var applied = facts
-        applied.hidden = cliPreferences.hidden(in: snapshot.registry)
-        applied.findings.pinned = cliPreferences.pins(in: snapshot.registry,
-                                                      installed: CLIPreferences.installedForBalance(snapshot.loadout?.folders))
-        return applied
+    /// The derivations of the readings and facts held now, at `now`. Built once per change of either and reused within
+    /// `worldReuse` of the clock it was built with, so one render builds it once instead of once per caller.
+    func world(now: Date = Date()) -> FrameWorld { stampedWorld(now: now).world }
+
+    /// `world(now:)` with the build it came from: equal stamps are the same world, so a page can keep what it derived from it.
+    func stampedWorld(now: Date = Date()) -> (world: FrameWorld, stamp: Int) {
+        // Read through the observed properties, so a view that asks is redrawn when either changes, cached or not.
+        let snapshot = snapshot, facts = facts
+        if cachedWorlds.inputs != worldInputs { cachedWorlds = (worldInputs, []) }
+        if let hit = cachedWorlds.built.first(where: { now >= $0.now && now.timeIntervalSince($0.now) < Self.worldReuse }) {
+            return (hit.world, hit.stamp)
+        }
+        worldBuilds += 1
+        let world = FrameWorld(snapshot: snapshot, facts: facts, now: now)
+        cachedWorlds.built.append((now, world, worldBuilds))
+        // A few clocks at once (a page that draws at a minute's start beside the sidebar's now), never an unbounded list.
+        if cachedWorlds.built.count > 4 { cachedWorlds.built.removeFirst() }
+        return (world, worldBuilds)
+    }
+
+    /// Stores a reading only when it differs from the one held: an equal one would redraw every page and rebuild the world for
+    /// nothing (the activation refresh re-reads every source).
+    private func update<Value: Equatable>(_ field: WritableKeyPath<FrameSnapshot, Value>, _ value: Value) {
+        if storedSnapshot[keyPath: field] != value { snapshot[keyPath: field] = value }
+    }
+
+    private func setState(_ source: FrameSource, _ state: FrameSourceState?) {
+        if states[source] != state { states[source] = state }
+    }
+
+    private func markReading(_ source: FrameSource, _ isReading: Bool) {
+        guard reading.contains(source) != isReading else { return }
+        if isReading { reading.insert(source) } else { reading.remove(source) }
     }
 
     /// A write service over this store's core and `toasts`: what a window beside the frame (the Journal window) writes
@@ -176,17 +225,17 @@ final class FrameStore {
         defer { cleanRead = nil }
         guard let cleanScanner else { return false }
         let generation = begin(.clean)
-        defer { if isLatest(.clean, generation) { reading.remove(.clean) } }
+        defer { if isLatest(.clean, generation) { markReading(.clean, false) } }
         do {
             let scan = try await cleanScanner()
             guard isLatest(.clean, generation) else { return false }
-            snapshot.clean = scan
-            states[.clean] = .ready
+            update(\.clean, scan)
+            setState(.clean, .ready)
             return true
         } catch is CancellationError {
             return false
         } catch {
-            if isLatest(.clean, generation) { states[.clean] = .failed(AppEnvironment.message(error)) }
+            if isLatest(.clean, generation) { setState(.clean, .failed(AppEnvironment.message(error))) }
             return false
         }
     }
@@ -205,7 +254,7 @@ final class FrameStore {
     }
 
     private func readEverything(refreshProjects: Bool) async {
-        var sources: Set<FrameSource> = [.registry, .inventory, .loadout, .limits, .journal, .kept]
+        var sources: Set<FrameSource> = [.registry, .agents, .inventory, .loadout, .limits, .journal, .kept]
         if subscription == nil { sources.insert(.activity) }
         sources.formUnion(snapshot.rules.keys.filter { $0 != .global }.map(FrameSource.rules))
         await withTaskGroup(of: Void.self) { group in
@@ -218,6 +267,7 @@ final class FrameStore {
     private func hasData(_ source: FrameSource) -> Bool {
         switch source {
         case .registry: !snapshot.registry.isEmpty
+        case .agents: snapshot.agents != nil
         case .inventory: snapshot.inventory != nil
         case .loadout: snapshot.loadout != nil
         case .limits: snapshot.limits != nil
@@ -232,8 +282,8 @@ final class FrameStore {
     private func begin(_ source: FrameSource) -> Int {
         let next = (generations[source] ?? 0) + 1
         generations[source] = next
-        if !hasData(source) { states[source] = .loading }
-        reading.insert(source)
+        if !hasData(source) { setState(source, .loading) }
+        markReading(source, true)
         return next
     }
 
@@ -243,29 +293,33 @@ final class FrameStore {
     /// again and again; the next refresh scans.
     private func read(_ source: FrameSource, refreshProjects: Bool, mayRestartScan: Bool = true) async {
         let generation = begin(source)
-        defer { if isLatest(source, generation) { reading.remove(source) } }
+        defer { if isLatest(source, generation) { markReading(source, false) } }
         do {
             switch source {
             case .registry:
                 let value = try await core.clisRegistry().clis
-                if isLatest(source, generation) { snapshot.registry = value }
+                if isLatest(source, generation) { update(\.registry, value) }
+            case .agents:
+                // A list the core cannot read is refused, never read as empty: the last one read stays.
+                let value = try await core.clisState()
+                if isLatest(source, generation) { update(\.agents, value) }
             case .inventory:
                 let value = try await core.inventoryRead()
-                if isLatest(source, generation) { snapshot.inventory = value }
+                if isLatest(source, generation) { update(\.inventory, value) }
             case .loadout:
                 let value = try await core.loadoutRows()
                 guard isLatest(source, generation) else { return }
-                snapshot.loadout = value
+                update(\.loadout, value)
                 facts.findings.hookErrorsLastWeek = FindingFacts.hookErrorsLastWeek(in: value)
                 // A restarted core has no scan result: it answers `scanning` until someone scans.
                 if mayRestartScan, value.usage == .scanning, !isScanning, scanFailure == nil {
-                    states[source] = .ready
+                    setState(source, .ready)
                     await scan()
                     return
                 }
             case .limits:
                 let value = try await core.limitsRead()
-                if isLatest(source, generation) { snapshot.limits = value }
+                if isLatest(source, generation) { update(\.limits, value) }
             case .activity:
                 // The subscription keeps Activity current; a read would race its pushes. A write that touched Activity (Stop)
                 // asks it for a report now instead of waiting for the next slow poll.
@@ -274,10 +328,10 @@ final class FrameStore {
                     return
                 }
                 let value = try await core.activityRead()
-                if isLatest(source, generation) { snapshot.activity = value }
+                if isLatest(source, generation) { update(\.activity, value) }
             case .journal:
                 let value = try await core.journalHistory()
-                if isLatest(source, generation) { snapshot.journal = value }
+                if isLatest(source, generation) { update(\.journal, value) }
             case .kept:
                 // A list the core cannot read is refused, never read as empty: the last one read stays.
                 let value = try await core.findingsKept()
@@ -292,14 +346,14 @@ final class FrameStore {
             case .rules(let file):
                 let value = try await core.rulesSnapshot(scope: file.scope, dir: file.dir, refreshProjects: refreshProjects && file == .global)
                 guard isLatest(source, generation) else { return }
-                snapshot.rules[file] = value
+                update(\.rules[file], value)
                 if file == .global { await followProjects(value.projectDirs) }
             }
-            if isLatest(source, generation) { states[source] = .ready }
+            if isLatest(source, generation) { setState(source, .ready) }
         } catch is CancellationError {
             return
         } catch {
-            if isLatest(source, generation) { states[source] = .failed(AppEnvironment.message(error)) }
+            if isLatest(source, generation) { setState(source, .failed(AppEnvironment.message(error))) }
         }
     }
 
@@ -314,7 +368,7 @@ final class FrameStore {
             snapshot.rules[file] = nil
             states[.rules(file)] = nil
             generations[.rules(file), default: 0] += 1
-            reading.remove(.rules(file))
+            markReading(.rules(file), false)
         }
         let fresh = wanted.filter { snapshot.rules[$0] == nil && states[.rules($0)] != .loading }
         await withTaskGroup(of: Void.self) { group in
@@ -325,35 +379,37 @@ final class FrameStore {
     /// One `usage.scan` at a time, then `loadout.rows` again: the core attaches the finished scan to the rows it sends next.
     private func scan() async {
         guard !isScanning else { return }
-        isScanning = true
+        if !isScanning { isScanning = true }
         do {
             let result = try await core.usageScan(progress: nil)
             // The scan's problems (an unreadable usage archive: the logs Clean moved are not counted) are shown, not dropped.
-            snapshot.usageProblems = result.problems ?? []
-            scanFailure = nil
+            update(\.usageProblems, result.problems ?? [])
+            update(\.usageWindows, result.windows)
+            if scanFailure != nil { scanFailure = nil }
         } catch is CancellationError {
             // The next refresh scans again.
         } catch {
-            scanFailure = AppEnvironment.message(error)
+            let failure = AppEnvironment.message(error)
+            if scanFailure != failure { scanFailure = failure }
         }
-        isScanning = false
+        if isScanning { isScanning = false }
         await read(.loadout, refreshProjects: false, mayRestartScan: false)
     }
 
     private func subscribe() {
-        if snapshot.activity == nil { states[.activity] = .loading }
+        if snapshot.activity == nil { setState(.activity, .loading) }
         let stream = core.activitySubscribe()
         subscription = Task { [weak self] in
             do {
                 for try await report in stream {
                     guard let self else { return }
-                    self.snapshot.activity = report
-                    self.states[.activity] = .ready
+                    self.update(\.activity, report)
+                    self.setState(.activity, .ready)
                 }
             } catch is CancellationError {
                 return
             } catch {
-                self?.states[.activity] = .failed(AppEnvironment.message(error))
+                self?.setState(.activity, .failed(AppEnvironment.message(error)))
             }
             self?.subscription = nil
         }

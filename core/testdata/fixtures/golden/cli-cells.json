@@ -2,6 +2,9 @@
   "now": 1793620800000,
   "ready": {
     "agent:$HOME/work/spacevibe-bench:migration-reviewer": {
+      "antigravity": {
+        "state": "notSupported"
+      },
       "claude": {
         "days": [],
         "last": null,
@@ -10,9 +13,18 @@
       },
       "codex": {
         "state": "missing"
+      },
+      "cursor": {
+        "state": "notSupported"
+      },
+      "opencode": {
+        "state": "notSupported"
       }
     },
     "agent::architect": {
+      "antigravity": {
+        "state": "notSupported"
+      },
       "claude": {
         "days": [],
         "last": null,
@@ -21,9 +33,18 @@
       },
       "codex": {
         "state": "missing"
+      },
+      "cursor": {
+        "state": "notSupported"
+      },
+      "opencode": {
+        "state": "notSupported"
       }
     },
     "agent::database-reviewer": {
+      "antigravity": {
+        "state": "notSupported"
+      },
       "claude": {
         "days": [
           "2026-10-27",
@@ -39,9 +60,18 @@
       },
       "codex": {
         "state": "missing"
+      },
+      "cursor": {
+        "state": "notSupported"
+      },
+      "opencode": {
+        "state": "notSupported"
       }
     },
     "agent::react-reviewer": {
+      "antigravity": {
+        "state": "notSupported"
+      },
       "claude": {
         "days": [
           "2026-10-14",
@@ -70,9 +100,18 @@
       },
       "codex": {
         "state": "missing"
+      },
+      "cursor": {
+        "state": "notSupported"
+      },
+      "opencode": {
+        "state": "notSupported"
       }
     },
     "agent::security-reviewer": {
+      "antigravity": {
+        "state": "notSupported"
+      },
       "claude": {
         "days": [
           "2026-10-30",
@@ -90,9 +129,18 @@
         "last": "2026-11-01",
         "sessions": 1,
         "state": "counted"
+      },
+      "cursor": {
+        "state": "notSupported"
+      },
+      "opencode": {
+        "state": "notSupported"
       }
     },
     "agent::typescript-reviewer": {
+      "antigravity": {
+        "state": "notSupported"
+      },
       "claude": {
         "days": [
           "2026-10-05",
@@ -130,9 +178,18 @@
       },
       "codex": {
         "state": "missing"
+      },
+      "cursor": {
+        "state": "notSupported"
+      },
+      "opencode": {
+        "state": "notSupported"
       }
     },
     "hook:$HOME/work/spacevibe-bench:ef38d6cf6c4b": {
+      "antigravity": {
+        "state": "notSupported"
+      },
       "claude": {
         "errors": 0,
         "errorsLast7Days": 0,
@@ -179,107 +236,18 @@
       },
       "codex": {
         "state": "missing"
-      }
-    },
-    "hook::b30cb257a118": {
-      "claude": {
-        "errors": 0,
-        "errorsLast7Days": 0,
-        "last": null,
-        "last7Days": [
-          {
-            "day": "2026-10-27",
-            "errors": 0,
-            "runs": 0
-          },
-          {
-            "day": "2026-10-28",
-            "errors": 0,
-            "runs": 0
-          },
-          {
-            "day": "2026-10-29",
-            "errors": 0,
-            "runs": 0
-          },
-          {
-            "day": "2026-10-30",
-            "errors": 0,
-            "runs": 0
-          },
-          {
-            "day": "2026-10-31",
-            "errors": 0,
-            "runs": 0
-          },
-          {
-            "day": "2026-11-01",
-            "errors": 0,
-            "runs": 0
-          },
-          {
-            "day": "2026-11-02",
-            "errors": 0,
-            "runs": 0
-          }
-        ],
-        "runs": 0,
-        "state": "counted"
       },
-      "codex": {
-        "state": "missing"
-      }
-    },
-    "hook::a59355ec0f46": {
-      "claude": {
-        "errors": 0,
-        "errorsLast7Days": 0,
-        "last": "2026-11-01",
-        "last7Days": [
-          {
-            "day": "2026-10-27",
-            "errors": 0,
-            "runs": 15
-          },
-          {
-            "day": "2026-10-28",
-            "errors": 0,
-            "runs": 15
-          },
-          {
-            "day": "2026-10-29",
-            "errors": 0,
-            "runs": 15
-          },
-          {
-            "day": "2026-10-30",
-            "errors": 0,
-            "runs": 15
-          },
-          {
-            "day": "2026-10-31",
-            "errors": 0,
-            "runs": 17
-          },
-          {
-            "day": "2026-11-01",
-            "errors": 0,
-            "runs": 17
-          },
-          {
-            "day": "2026-11-02",
-            "errors": 0,
-            "runs": 0
-          }
-        ],
-        "runs": 412,
-        "state": "counted"
+      "cursor": {
+        "state": "notSupported"
       },
-      "codex": {
-        "state": "missing"
+      "opencode": {
+        "state": "notSupported"
       }
     },
     "hook::38b59e17c361": {
+      "antigravity": {
+        "state": "notSupported"
+      },
       "claude": {
         "errors": 0,
         "errorsLast7Days": 0,
@@ -326,9 +294,18 @@
       },
       "codex": {
         "state": "missing"
+      },
+      "cursor": {
+        "state": "notSupported"
+      },
+      "opencode": {
+        "state": "notSupported"
       }
     },
     "hook::6b8d44c09b19": {
+      "antigravity": {
+        "state": "notSupported"
+      },
       "claude": {
         "errors": 17,
         "errorsLast7Days": 6,
@@ -375,58 +352,18 @@
       },
       "codex": {
         "state": "missing"
-      }
-    },
-    "hook::f9c7d0df581b": {
-      "claude": {
-        "errors": 0,
-        "errorsLast7Days": 0,
-        "last": null,
-        "last7Days": [
-          {
-            "day": "2026-10-27",
-            "errors": 0,
-            "runs": 0
-          },
-          {
-            "day": "2026-10-28",
-            "errors": 0,
-            "runs": 0
-          },
-          {
-            "day": "2026-10-29",
-            "errors": 0,
-            "runs": 0
-          },
-          {
-            "day": "2026-10-30",
-            "errors": 0,
-            "runs": 0
-          },
-          {
-            "day": "2026-10-31",
-            "errors": 0,
-            "runs": 0
-          },
-          {
-            "day": "2026-11-01",
-            "errors": 0,
-            "runs": 0
-          },
-          {
-            "day": "2026-11-02",
-            "errors": 0,
-            "runs": 0
-          }
-        ],
-        "runs": 0,
-        "state": "counted"
       },
-      "codex": {
-        "state": "missing"
+      "cursor": {
+        "state": "notSupported"
+      },
+      "opencode": {
+        "state": "notSupported"
       }
     },
     "hook::a152e3085b89": {
+      "antigravity": {
+        "state": "notSupported"
+      },
       "claude": {
         "errors": 0,
         "errorsLast7Days": 0,
@@ -474,9 +411,134 @@
       "codex": {
         "reason": "Codex does not log hook runs",
         "state": "unmeasurable"
+      },
+      "cursor": {
+        "state": "notSupported"
+      },
+      "opencode": {
+        "state": "notSupported"
+      }
+    },
+    "hook::a59355ec0f46": {
+      "antigravity": {
+        "state": "notSupported"
+      },
+      "claude": {
+        "errors": 0,
+        "errorsLast7Days": 0,
+        "last": "2026-11-01",
+        "last7Days": [
+          {
+            "day": "2026-10-27",
+            "errors": 0,
+            "runs": 15
+          },
+          {
+            "day": "2026-10-28",
+            "errors": 0,
+            "runs": 15
+          },
+          {
+            "day": "2026-10-29",
+            "errors": 0,
+            "runs": 15
+          },
+          {
+            "day": "2026-10-30",
+            "errors": 0,
+            "runs": 15
+          },
+          {
+            "day": "2026-10-31",
+            "errors": 0,
+            "runs": 17
+          },
+          {
+            "day": "2026-11-01",
+            "errors": 0,
+            "runs": 17
+          },
+          {
+            "day": "2026-11-02",
+            "errors": 0,
+            "runs": 0
+          }
+        ],
+        "runs": 412,
+        "state": "counted"
+      },
+      "codex": {
+        "state": "missing"
+      },
+      "cursor": {
+        "state": "notSupported"
+      },
+      "opencode": {
+        "state": "notSupported"
+      }
+    },
+    "hook::b30cb257a118": {
+      "antigravity": {
+        "state": "notSupported"
+      },
+      "claude": {
+        "errors": 0,
+        "errorsLast7Days": 0,
+        "last": null,
+        "last7Days": [
+          {
+            "day": "2026-10-27",
+            "errors": 0,
+            "runs": 0
+          },
+          {
+            "day": "2026-10-28",
+            "errors": 0,
+            "runs": 0
+          },
+          {
+            "day": "2026-10-29",
+            "errors": 0,
+            "runs": 0
+          },
+          {
+            "day": "2026-10-30",
+            "errors": 0,
+            "runs": 0
+          },
+          {
+            "day": "2026-10-31",
+            "errors": 0,
+            "runs": 0
+          },
+          {
+            "day": "2026-11-01",
+            "errors": 0,
+            "runs": 0
+          },
+          {
+            "day": "2026-11-02",
+            "errors": 0,
+            "runs": 0
+          }
+        ],
+        "runs": 0,
+        "state": "counted"
+      },
+      "codex": {
+        "state": "missing"
+      },
+      "cursor": {
+        "state": "notSupported"
+      },
+      "opencode": {
+        "state": "notSupported"
       }
     },
     "hook::d9395b0046ea": {
+      "antigravity": {
+        "state": "notSupported"
+      },
       "claude": {
         "errors": 3,
         "errorsLast7Days": 3,
@@ -523,9 +585,76 @@
       },
       "codex": {
         "state": "missing"
+      },
+      "cursor": {
+        "state": "notSupported"
+      },
+      "opencode": {
+        "state": "notSupported"
+      }
+    },
+    "hook::f9c7d0df581b": {
+      "antigravity": {
+        "state": "notSupported"
+      },
+      "claude": {
+        "errors": 0,
+        "errorsLast7Days": 0,
+        "last": null,
+        "last7Days": [
+          {
+            "day": "2026-10-27",
+            "errors": 0,
+            "runs": 0
+          },
+          {
+            "day": "2026-10-28",
+            "errors": 0,
+            "runs": 0
+          },
+          {
+            "day": "2026-10-29",
+            "errors": 0,
+            "runs": 0
+          },
+          {
+            "day": "2026-10-30",
+            "errors": 0,
+            "runs": 0
+          },
+          {
+            "day": "2026-10-31",
+            "errors": 0,
+            "runs": 0
+          },
+          {
+            "day": "2026-11-01",
+            "errors": 0,
+            "runs": 0
+          },
+          {
+            "day": "2026-11-02",
+            "errors": 0,
+            "runs": 0
+          }
+        ],
+        "runs": 0,
+        "state": "counted"
+      },
+      "codex": {
+        "state": "missing"
+      },
+      "cursor": {
+        "state": "notSupported"
+      },
+      "opencode": {
+        "state": "notSupported"
       }
     },
     "skill:$HOME/work/spacevibe-bench:bench-checklist": {
+      "antigravity": {
+        "state": "missing"
+      },
       "claude": {
         "days": [],
         "last": null,
@@ -534,9 +663,18 @@
       },
       "codex": {
         "state": "missing"
+      },
+      "cursor": {
+        "state": "missing"
+      },
+      "opencode": {
+        "state": "missing"
       }
     },
     "skill::diagnosing-bugs": {
+      "antigravity": {
+        "state": "missing"
+      },
       "claude": {
         "days": [
           "2026-10-10",
@@ -569,9 +707,18 @@
       },
       "codex": {
         "state": "missing"
+      },
+      "cursor": {
+        "state": "missing"
+      },
+      "opencode": {
+        "state": "missing"
       }
     },
     "skill::explain": {
+      "antigravity": {
+        "state": "missing"
+      },
       "claude": {
         "days": [
           "2026-10-16",
@@ -608,9 +755,18 @@
         "last": "2026-11-01",
         "sessions": 6,
         "state": "counted"
+      },
+      "cursor": {
+        "state": "missing"
+      },
+      "opencode": {
+        "state": "missing"
       }
     },
     "skill::impeccable": {
+      "antigravity": {
+        "state": "missing"
+      },
       "claude": {
         "days": [
           "2026-10-05",
@@ -677,9 +833,18 @@
         "last": "2026-11-01",
         "sessions": 31,
         "state": "counted"
+      },
+      "cursor": {
+        "state": "missing"
+      },
+      "opencode": {
+        "state": "missing"
       }
     },
     "skill::kyant-kanban": {
+      "antigravity": {
+        "state": "missing"
+      },
       "claude": {
         "days": [
           "2026-10-24",
@@ -704,9 +869,18 @@
         "last": "2026-11-01",
         "sessions": 2,
         "state": "counted"
+      },
+      "cursor": {
+        "state": "missing"
+      },
+      "opencode": {
+        "state": "missing"
       }
     },
     "skill::neon-postgres": {
+      "antigravity": {
+        "state": "missing"
+      },
       "claude": {
         "days": [
           "2026-10-22",
@@ -727,9 +901,18 @@
       },
       "codex": {
         "state": "missing"
+      },
+      "cursor": {
+        "state": "missing"
+      },
+      "opencode": {
+        "state": "missing"
       }
     },
     "skill::ponytail": {
+      "antigravity": {
+        "state": "missing"
+      },
       "claude": {
         "days": [
           "2026-10-05",
@@ -767,9 +950,18 @@
       },
       "codex": {
         "state": "missing"
+      },
+      "cursor": {
+        "state": "missing"
+      },
+      "opencode": {
+        "state": "missing"
       }
     },
     "skill::review-change": {
+      "antigravity": {
+        "state": "missing"
+      },
       "claude": {
         "days": [],
         "last": null,
@@ -778,9 +970,18 @@
       },
       "codex": {
         "state": "missing"
+      },
+      "cursor": {
+        "state": "missing"
+      },
+      "opencode": {
+        "state": "missing"
       }
     },
     "skill::skill-creator": {
+      "antigravity": {
+        "state": "missing"
+      },
       "claude": {
         "days": [],
         "last": null,
@@ -790,9 +991,18 @@
       },
       "codex": {
         "state": "missing"
+      },
+      "cursor": {
+        "state": "missing"
+      },
+      "opencode": {
+        "state": "missing"
       }
     },
     "skill::tdd": {
+      "antigravity": {
+        "state": "missing"
+      },
       "claude": {
         "days": [
           "2026-10-29",
@@ -806,9 +1016,18 @@
       },
       "codex": {
         "state": "missing"
+      },
+      "cursor": {
+        "state": "missing"
+      },
+      "opencode": {
+        "state": "missing"
       }
     },
     "skill::webapp-testing": {
+      "antigravity": {
+        "state": "missing"
+      },
       "claude": {
         "days": [],
         "last": null,
@@ -820,6 +1039,12 @@
         "last": null,
         "sessions": 0,
         "state": "counted"
+      },
+      "cursor": {
+        "state": "missing"
+      },
+      "opencode": {
+        "state": "missing"
       }
     }
   },
@@ -848,209 +1073,470 @@
           "rule": true,
           "skill": true
         }
+      },
+      {
+        "id": "opencode",
+        "name": "OpenCode",
+        "supports": {
+          "agent": false,
+          "hook": false,
+          "limits": false,
+          "logs": false,
+          "rule": false,
+          "skill": true
+        }
+      },
+      {
+        "id": "cursor",
+        "name": "Cursor CLI",
+        "supports": {
+          "agent": false,
+          "hook": false,
+          "limits": false,
+          "logs": false,
+          "rule": false,
+          "skill": true
+        }
+      },
+      {
+        "id": "antigravity",
+        "name": "Antigravity CLI",
+        "supports": {
+          "agent": false,
+          "hook": false,
+          "limits": false,
+          "logs": false,
+          "rule": false,
+          "skill": true
+        }
       }
     ]
   },
   "scanning": {
     "agent:$HOME/work/spacevibe-bench:migration-reviewer": {
+      "antigravity": {
+        "state": "notSupported"
+      },
       "claude": {
         "state": "scanning"
       },
       "codex": {
         "state": "missing"
+      },
+      "cursor": {
+        "state": "notSupported"
+      },
+      "opencode": {
+        "state": "notSupported"
       }
     },
     "agent::architect": {
+      "antigravity": {
+        "state": "notSupported"
+      },
       "claude": {
         "state": "scanning"
       },
       "codex": {
         "state": "missing"
+      },
+      "cursor": {
+        "state": "notSupported"
+      },
+      "opencode": {
+        "state": "notSupported"
       }
     },
     "agent::database-reviewer": {
+      "antigravity": {
+        "state": "notSupported"
+      },
       "claude": {
         "state": "scanning"
       },
       "codex": {
         "state": "missing"
+      },
+      "cursor": {
+        "state": "notSupported"
+      },
+      "opencode": {
+        "state": "notSupported"
       }
     },
     "agent::react-reviewer": {
+      "antigravity": {
+        "state": "notSupported"
+      },
       "claude": {
         "state": "scanning"
       },
       "codex": {
         "state": "missing"
+      },
+      "cursor": {
+        "state": "notSupported"
+      },
+      "opencode": {
+        "state": "notSupported"
       }
     },
     "agent::security-reviewer": {
+      "antigravity": {
+        "state": "notSupported"
+      },
       "claude": {
         "state": "scanning"
       },
       "codex": {
         "state": "scanning"
+      },
+      "cursor": {
+        "state": "notSupported"
+      },
+      "opencode": {
+        "state": "notSupported"
       }
     },
     "agent::typescript-reviewer": {
+      "antigravity": {
+        "state": "notSupported"
+      },
       "claude": {
         "state": "scanning"
       },
       "codex": {
         "state": "missing"
+      },
+      "cursor": {
+        "state": "notSupported"
+      },
+      "opencode": {
+        "state": "notSupported"
       }
     },
     "hook:$HOME/work/spacevibe-bench:ef38d6cf6c4b": {
+      "antigravity": {
+        "state": "notSupported"
+      },
       "claude": {
         "state": "scanning"
       },
       "codex": {
         "state": "missing"
-      }
-    },
-    "hook::b30cb257a118": {
-      "claude": {
-        "state": "scanning"
       },
-      "codex": {
-        "state": "missing"
-      }
-    },
-    "hook::a59355ec0f46": {
-      "claude": {
-        "state": "scanning"
+      "cursor": {
+        "state": "notSupported"
       },
-      "codex": {
-        "state": "missing"
+      "opencode": {
+        "state": "notSupported"
       }
     },
     "hook::38b59e17c361": {
+      "antigravity": {
+        "state": "notSupported"
+      },
       "claude": {
         "state": "scanning"
       },
       "codex": {
         "state": "missing"
+      },
+      "cursor": {
+        "state": "notSupported"
+      },
+      "opencode": {
+        "state": "notSupported"
       }
     },
     "hook::6b8d44c09b19": {
+      "antigravity": {
+        "state": "notSupported"
+      },
       "claude": {
         "state": "scanning"
       },
       "codex": {
         "state": "missing"
-      }
-    },
-    "hook::f9c7d0df581b": {
-      "claude": {
-        "state": "scanning"
       },
-      "codex": {
-        "state": "missing"
+      "cursor": {
+        "state": "notSupported"
+      },
+      "opencode": {
+        "state": "notSupported"
       }
     },
     "hook::a152e3085b89": {
+      "antigravity": {
+        "state": "notSupported"
+      },
       "claude": {
         "state": "scanning"
       },
       "codex": {
         "reason": "Codex does not log hook runs",
         "state": "unmeasurable"
+      },
+      "cursor": {
+        "state": "notSupported"
+      },
+      "opencode": {
+        "state": "notSupported"
       }
     },
-    "hook::d9395b0046ea": {
+    "hook::a59355ec0f46": {
+      "antigravity": {
+        "state": "notSupported"
+      },
       "claude": {
         "state": "scanning"
       },
       "codex": {
         "state": "missing"
+      },
+      "cursor": {
+        "state": "notSupported"
+      },
+      "opencode": {
+        "state": "notSupported"
       }
     },
-    "skill:$HOME/work/spacevibe-bench:bench-checklist": {
+    "hook::b30cb257a118": {
+      "antigravity": {
+        "state": "notSupported"
+      },
       "claude": {
         "state": "scanning"
       },
       "codex": {
+        "state": "missing"
+      },
+      "cursor": {
+        "state": "notSupported"
+      },
+      "opencode": {
+        "state": "notSupported"
+      }
+    },
+    "hook::d9395b0046ea": {
+      "antigravity": {
+        "state": "notSupported"
+      },
+      "claude": {
+        "state": "scanning"
+      },
+      "codex": {
+        "state": "missing"
+      },
+      "cursor": {
+        "state": "notSupported"
+      },
+      "opencode": {
+        "state": "notSupported"
+      }
+    },
+    "hook::f9c7d0df581b": {
+      "antigravity": {
+        "state": "notSupported"
+      },
+      "claude": {
+        "state": "scanning"
+      },
+      "codex": {
+        "state": "missing"
+      },
+      "cursor": {
+        "state": "notSupported"
+      },
+      "opencode": {
+        "state": "notSupported"
+      }
+    },
+    "skill:$HOME/work/spacevibe-bench:bench-checklist": {
+      "antigravity": {
+        "state": "missing"
+      },
+      "claude": {
+        "state": "scanning"
+      },
+      "codex": {
+        "state": "missing"
+      },
+      "cursor": {
+        "state": "missing"
+      },
+      "opencode": {
         "state": "missing"
       }
     },
     "skill::diagnosing-bugs": {
+      "antigravity": {
+        "state": "missing"
+      },
       "claude": {
         "state": "scanning"
       },
       "codex": {
+        "state": "missing"
+      },
+      "cursor": {
+        "state": "missing"
+      },
+      "opencode": {
         "state": "missing"
       }
     },
     "skill::explain": {
+      "antigravity": {
+        "state": "missing"
+      },
       "claude": {
         "state": "scanning"
       },
       "codex": {
         "state": "scanning"
+      },
+      "cursor": {
+        "state": "missing"
+      },
+      "opencode": {
+        "state": "missing"
       }
     },
     "skill::impeccable": {
+      "antigravity": {
+        "state": "missing"
+      },
       "claude": {
         "state": "scanning"
       },
       "codex": {
         "state": "scanning"
+      },
+      "cursor": {
+        "state": "missing"
+      },
+      "opencode": {
+        "state": "missing"
       }
     },
     "skill::kyant-kanban": {
+      "antigravity": {
+        "state": "missing"
+      },
       "claude": {
         "state": "scanning"
       },
       "codex": {
         "state": "scanning"
+      },
+      "cursor": {
+        "state": "missing"
+      },
+      "opencode": {
+        "state": "missing"
       }
     },
     "skill::neon-postgres": {
+      "antigravity": {
+        "state": "missing"
+      },
       "claude": {
         "state": "scanning"
       },
       "codex": {
+        "state": "missing"
+      },
+      "cursor": {
+        "state": "missing"
+      },
+      "opencode": {
         "state": "missing"
       }
     },
     "skill::ponytail": {
+      "antigravity": {
+        "state": "missing"
+      },
       "claude": {
         "state": "scanning"
       },
       "codex": {
+        "state": "missing"
+      },
+      "cursor": {
+        "state": "missing"
+      },
+      "opencode": {
         "state": "missing"
       }
     },
     "skill::review-change": {
+      "antigravity": {
+        "state": "missing"
+      },
       "claude": {
         "state": "scanning"
       },
       "codex": {
+        "state": "missing"
+      },
+      "cursor": {
+        "state": "missing"
+      },
+      "opencode": {
         "state": "missing"
       }
     },
     "skill::skill-creator": {
+      "antigravity": {
+        "state": "missing"
+      },
       "claude": {
         "state": "scanning"
       },
       "codex": {
+        "state": "missing"
+      },
+      "cursor": {
+        "state": "missing"
+      },
+      "opencode": {
         "state": "missing"
       }
     },
     "skill::tdd": {
+      "antigravity": {
+        "state": "missing"
+      },
       "claude": {
         "state": "scanning"
       },
       "codex": {
         "state": "missing"
+      },
+      "cursor": {
+        "state": "missing"
+      },
+      "opencode": {
+        "state": "missing"
       }
     },
     "skill::webapp-testing": {
+      "antigravity": {
+        "state": "missing"
+      },
       "claude": {
         "state": "scanning"
       },
       "codex": {
         "state": "scanning"
+      },
+      "cursor": {
+        "state": "missing"
+      },
+      "opencode": {
+        "state": "missing"
       }
     }
   }

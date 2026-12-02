@@ -44,6 +44,14 @@ func newContainment(r roots.Roots) *containment {
 	if r.AgentsSkills != "" {
 		c.managed = append(c.managed, spellings(r.AgentsSkills)...)
 	}
+	// The skills folders of the skills-only agents (roots.SkillsAgent): only those folders, never the rest of the
+	// agent's configuration.
+	for _, agent := range r.SkillsAgents {
+		c.managed = append(c.managed, spellings(agent.Skills)...)
+		for _, extra := range agent.Extra {
+			c.managed = append(c.managed, spellings(extra.Path)...)
+		}
+	}
 	c.trash = spellings(trashDir(r))
 	for _, p := range []string{r.Claude.HookFile, r.Codex.HookFile, filepath.Join(r.Codex.Root, "config.toml")} {
 		c.configs = append(c.configs, roots.ResolvedPath(p))

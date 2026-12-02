@@ -17,6 +17,7 @@ import (
 	"spacevibe.dev/core/internal/roots"
 	"spacevibe.dev/core/internal/rpc"
 	"spacevibe.dev/core/internal/rules"
+	"spacevibe.dev/core/internal/tracking"
 	"spacevibe.dev/core/internal/usage"
 )
 
@@ -31,6 +32,7 @@ type Services struct {
 	mutate    *mutate.Service
 	rules     *rules.Service
 	findings  *findings.Service
+	tracking  *tracking.Service
 	clean     *clean.Service
 	// now is the clock; tests may replace it before Register.
 	now func() time.Time
@@ -56,7 +58,7 @@ func New(cfg config.Config, r roots.Roots, adapter proc.Adapter, log io.Writer) 
 	act := activity.NewService(r, adapter, activity.DefaultOptions(), nil)
 	s := &Services{
 		cfg: cfg, roots: r, inventory: inv, usage: scanner, activity: act,
-		mutate: mutate.NewService(r), rules: rs, findings: findings.NewService(r),
+		mutate: mutate.NewService(r), rules: rs, findings: findings.NewService(r), tracking: tracking.NewService(cfg, r),
 		clean: clean.NewService(r, scanner, act.Read, processLister(adapter), adapter.Measurable()), now: time.Now, log: log,
 	}
 	s.handlers = s.buildHandlers()

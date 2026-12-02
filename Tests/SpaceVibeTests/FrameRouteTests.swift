@@ -6,15 +6,17 @@ import Testing
 @Suite("Frame route")
 @MainActor
 struct FrameRouteTests {
-    @Test("⌘1 to ⌘8 open the pages in sidebar order: 1 Inbox, 2 Clean, 7 Limits, 8 Activity (RD39)")
+    @Test("⌘1 to ⌘9 open the pages in sidebar order: 1 Inbox, 2 Skills, 6 Clean, 7 Limits, 8 Activity, 9 Agents (RD39, MC-R4)")
     func shortcuts() {
-        #expect((1...8).compactMap(FrameRoute.page(forShortcut:)) == FramePage.allCases)
-        #expect(FrameRoute.page(forShortcut: 1) == .inbox && FrameRoute.page(forShortcut: 2) == .clean)
+        #expect((1...9).compactMap(FrameRoute.page(forShortcut:)) == FramePage.allCases)
+        #expect(FrameRoute.page(forShortcut: 1) == .inbox && FrameRoute.page(forShortcut: 2) == .skills)
         #expect(FrameRoute.page(forShortcut: 7) == .limits && FrameRoute.page(forShortcut: 8) == .activity)
-        #expect(FrameRoute.page(forShortcut: 0) == nil && FrameRoute.page(forShortcut: 9) == nil)
+        #expect(FrameRoute.page(forShortcut: 9) == .agents)
+        #expect(FrameRoute.page(forShortcut: 0) == nil && FrameRoute.page(forShortcut: 10) == nil)
         let router = FrameRouter()
-        #expect(router.open(shortcut: 6) && router.route.page == .rules)
-        #expect(!router.open(shortcut: 9) && router.route.page == .rules)
+        #expect(router.open(shortcut: 5) && router.route.page == .rules)
+        #expect(router.open(shortcut: 6) && router.route.page == .clean)
+        #expect(!router.open(shortcut: 10) && router.route.page == .clean)
     }
 
     @Test("selecting a row never changes the page; another page starts with nothing selected and keeps the scope")
@@ -81,8 +83,7 @@ struct FrameRouteTests {
     @Test("the widget's session is revealed: Sessions tab, a CLI menu that hides it and the search cleared, then it stays selected")
     func widgetRevealsSession() async {
         let core = FrameFakeCore()
-        let model = FrameModel(core: core, toasts: ToastCenter(announce: false), route: FrameRoute(page: .activity),
-                               cliPreferences: CLIPreferences(defaults: nil))
+        let model = FrameModel(core: core, toasts: ToastCenter(announce: false), route: FrameRoute(page: .activity))
         await model.store.start()
         core.push(FrameTestData.activity([FrameTestData.session("s1", cli: .claude, state: .running),
                                           FrameTestData.session("s2", cli: .codex, state: .waiting)]))
@@ -138,7 +139,7 @@ struct FrameRouteTests {
         let store = FrameStore(core: client)
         await store.start()
         defer { store.stop() }
-        #expect(store.snapshot.registry.map(\.id) == ["claude", "codex"])
+        #expect(store.snapshot.registry.map(\.id) == ["claude", "codex", "opencode", "cursor", "antigravity"])
         let loadout = try #require(store.snapshot.loadout)
         #expect(loadout.usage == .ready)
         let world = store.world()

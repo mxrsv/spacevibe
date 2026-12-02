@@ -191,13 +191,19 @@ struct RulesListModel: Equatable {
         self.query = query
         let snapshot = world.snapshot
         let global = snapshot.rules[.global]
-        let supported = world.clis.filter(\.supports.rule)
-        cliOptions = world.clis.map { cli in
-            CLIMenuEntries.Option(cli: CLIIdentity(id: cli.id, name: cli.name), isSupported: cli.supports.rule, isReadOnly: cli.id != Self.editableCLI)
+        // The pinned agents, then the tracked ones that are not pinned: the picker reaches those too (MC-R18).
+        let reachable = world.clis + world.trackedNotPinned
+        let supported = reachable.filter(\.supports.rule)
+        let pinned = Set(world.clis.map(\.id))
+        cliOptions = reachable.map { cli in
+            CLIMenuEntries.Option(cli: CLIIdentity(id: cli.id, name: cli.name), isSupported: cli.supports.rule, isReadOnly: cli.id != Self.editableCLI,
+                                  isPinned: pinned.contains(cli.id))
         }
         let claude = world.clis.first { $0.id == Self.editableCLI }
             ?? CoreRegistryCLI(id: Self.editableCLI, name: "Claude Code", supports: CoreRegistrySupports(skill: true, agent: true, hook: true, rule: true, logs: true, limits: true))
-        cli = supported.first { $0.id == view.cli } ?? claude
+        // The pick, else the first pinned agent with rules, else the first pinned agent (the page then says it has none): an
+        // agent that is not pinned is never shown by default (ND20). Claude Code stands in only for a world with no agents.
+        cli = supported.first { $0.id == view.cli } ?? world.clis.first(where: \.supports.rule) ?? world.clis.first ?? claude
         others = supported.filter { $0.id != Self.editableCLI }.map { RulesReadOnlyPage.of($0, global: global, state: states[.rules(.global)]) }
 
         projects = RulesScopes.projects(from: global?.projectDirs ?? [])

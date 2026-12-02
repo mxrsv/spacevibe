@@ -373,7 +373,18 @@ function limitsSection(ctx) {
 }
 
 // Order matters: config first (logs name its hook commands), logs after. Feature agents append here.
-const SECTIONS = [configSection, claudeLogsSection, codexLogsSection, loadoutProjectSection, rulesSection, activitySection, limitsSection];
+// The three skills-only agents of pass one (docs/specs/2026-11-19-multi-cli.md, MC-R17). OpenCode and Cursor CLI also
+// read ~/.claude/skills, so they have every Claude Code skill without a file here; Antigravity CLI reads only its own
+// folders, so most skills are missing there. Synthetic names only.
+function skillsAgentsSection(ctx) {
+  const { dir } = ctx;
+  writeSkill(ctx, join(dir, '.config/opencode/skills'), 'release-checklist', 'Walk a release checklist before tagging');
+  mkdirSync(join(dir, '.cursor/skills'), { recursive: true });
+  writeSkill(ctx, join(dir, '.gemini/antigravity-cli/skills'), 'explain', 'Explain a concept in Vietnamese');
+  writeSkill(ctx, join(dir, '.gemini/config/skills'), 'impeccable', 'Design, critique and polish a frontend interface');
+}
+
+const SECTIONS = [configSection, claudeLogsSection, codexLogsSection, loadoutProjectSection, rulesSection, activitySection, limitsSection, skillsAgentsSection];
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const dir = process.argv[2];

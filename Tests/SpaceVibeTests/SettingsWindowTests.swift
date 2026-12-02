@@ -2,128 +2,24 @@ import Foundation
 import Testing
 @testable import SpaceVibe
 
-/// RB-R8, the redesign's Settings window: Show and Balance pins (and their feed into the store's facts), Open at login, the
-/// Limits pane's snapshot line, the Data pane's folders, the Journal window and the window's states.
+/// RB-R8, the redesign's Settings window: Open at login, the Limits pane's snapshot line, the Data pane's folders, the Journal
+/// window and the window's states. Agents are managed on the Agents page, not here (ND32).
 @Suite("Settings window")
 @MainActor
 struct SettingsWindowTests {
-    private let two = FrameTestData.registry
-    private let ten = SettingsWindowShots.registry(count: 10)
 
     private func suite() -> (UserDefaults, String) {
         let name = "dev.spacevibe.tests.settings-window.\(UUID().uuidString)"
         return (UserDefaults(suiteName: name)!, name)
     }
 
-    // MARK: Show and Balance pins
+    // MARK: Stores shared with v5
 
-    @Test("before any choice the first two CLIs that hold Skills or Subagents are pinned; ineligible and fourth pins are refused")
-    func pins() {
-        let prefs = CLIPreferences(defaults: nil)
-        #expect(prefs.pins(in: two) == ["claude", "codex"])
-        #expect(prefs.pins(in: []) == [])
-        #expect(prefs.changePin(true, for: "aider", in: ten).refusal == .cannotBalance, "Aider holds neither")
-        #expect(prefs.changePin(true, for: "cursor", in: ten).refusal == nil)
-        #expect(prefs.pins(in: ten) == ["claude", "codex", "cursor"])
-        #expect(prefs.changePin(true, for: "kiro", in: ten).refusal == .pinsFull)
-        #expect(prefs.pins(in: ten) == ["claude", "codex", "cursor"], "a refused pin changes nothing")
-        #expect(prefs.changePin(false, for: "codex", in: ten).refusal == nil)
-        #expect(prefs.changePin(true, for: "qwen", in: ten).refusal == nil, "Qwen Code holds Subagents only: it can be compared")
-        #expect(prefs.pins(in: ten) == ["claude", "cursor", "qwen"], "registry order, not click order")
-        #expect(prefs.changePin(false, for: "claude", in: ten).refusal == nil)
-        #expect(prefs.pins(in: ten) == ["cursor", "qwen"])
-    }
-
-    @Test("RD55: pins are none, two or three, never one: unpinning one of two turns Balance off, pinning from none pins a partner")
-    func pinsNeverOne() {
-        let prefs = CLIPreferences(defaults: nil)
-        #expect(prefs.changePin(false, for: "codex", in: two) == .alsoUnpinned("claude"))
-        #expect(prefs.pins(in: two).isEmpty, "none: Balance is off")
-        #expect(prefs.changePin(true, for: "codex", in: two) == .alsoPinned("claude"))
-        #expect(prefs.pins(in: two) == ["claude", "codex"])
-        #expect(prefs.changePin(true, for: "cursor", in: ten) == .changed && prefs.changePin(false, for: "cursor", in: ten) == .changed)
-        // The partner is an installed CLI that can be compared; with none, the pin is refused and nothing changes.
-        let off = CLIPreferences(defaults: nil, pins: [])
-        #expect(off.changePin(true, for: "cursor", in: ten, installed: ["cursor"]) == .refused(.noPartner))
-        #expect(off.pins(in: ten).isEmpty)
-        #expect(off.changePin(true, for: "cursor", in: ten, installed: ["cursor", "qwen"]) == .alsoPinned("qwen"))
-        // An older stored single pin reads as none.
-        #expect(CLIPreferences(defaults: nil, pins: ["codex"]).pins(in: two).isEmpty)
-        // The pane says when a second switch moved.
-        #expect(SettingsCLIRow.pinNote(.alsoUnpinned("claude"), registry: two) == "Balance needs two CLIs, so it is off.")
-        #expect(SettingsCLIRow.pinNote(.alsoPinned("claude"), registry: two) == "Pinned Claude too: Balance compares two CLIs.")
-        #expect(SettingsCLIRow.pinNote(.changed, registry: two) == nil)
-    }
-
-    @Test("at least one CLI stays shown, also when an older stored value hides every one")
-    func showGuard() {
-        let prefs = CLIPreferences(defaults: nil)
-        #expect(prefs.setShown(false, for: "codex", in: two) == nil)
-        #expect(prefs.setShown(false, for: "claude", in: two) == .lastShown)
-        #expect(prefs.hidden(in: two) == ["codex"])
-        #expect(prefs.setShown(true, for: "codex", in: two) == nil && prefs.hidden(in: two).isEmpty)
-        let stale = CLIPreferences(defaults: nil, hidden: ["claude", "codex", "gone"])
-        #expect(stale.hidden(in: two) == ["codex"], "the first registry CLI is shown again; an unknown id is ignored")
-    }
-
-    @Test("Show and pins are saved under new keys and read back; the stores shared with v5 keep their keys")
-    func persistence() {
-        let (defaults, name) = suite()
-        defer { defaults.removePersistentDomain(forName: name) }
-        let prefs = CLIPreferences(defaults: defaults)
-        prefs.setShown(false, for: "codex", in: two)
-        prefs.changePin(true, for: "cursor", in: ten)
-        let again = CLIPreferences(defaults: defaults)
-        #expect(again.hidden(in: two) == ["codex"])
-        #expect(again.pins(in: ten) == ["claude", "codex", "cursor"])
-        #expect(defaults.array(forKey: "spacevibe.hiddenCLIs") as? [String] == ["codex"])
-        #expect(defaults.array(forKey: "spacevibe.balancePins") as? [String] == ["claude", "codex", "cursor"])
-        // Theme, Session widget and Weekly lead: one stored value each, read by both shells.
+    @Test("theme, Session widget and Weekly lead keep one stored value each, under the keys both shells read")
+    func sharedKeys() {
         #expect(AppearanceStore.defaultsKey == "spacevibe.appearance")
         #expect(GlancePreferences.enabledKey == "spacevibe.glanceWidgetEnabled")
         #expect(LimitsCountdownPreferences.weeklyLeadKey == "spacevibe.weeklyCountdownLead")
-        let new = [CLIPreferences.hiddenKey, CLIPreferences.pinsKey]
-        #expect(Set(new).isDisjoint(with: [AppearanceStore.defaultsKey, AppearanceStore.fontSizeKey, GlancePreferences.enabledKey,
-                                           GlancePreferences.placementKey, LimitsCountdownPreferences.weeklyLeadKey]))
-    }
-
-    @Test("the CLIs pane rows at 2 and 10 CLIs: the last shown cannot be hidden, a full set disables the unpinned switches")
-    func cliRows() {
-        let prefs = CLIPreferences(defaults: nil, pins: ["claude", "codex", "cursor"])
-        let rows = SettingsCLIRow.rows(registry: ten, preferences: prefs)
-        #expect(rows.map(\.id) == ten.map(\.id))
-        #expect(rows.filter(\.isPinned).map(\.id) == ["claude", "codex", "cursor"])
-        #expect(rows.filter(\.canChangePin).map(\.id) == ["claude", "codex", "cursor"], "three pinned: only unpinning is offered")
-        #expect(rows.first { $0.id == "aider" }?.supports == "Nothing SpaceVibe can show")
-        #expect(rows.first { $0.id == "cursor" }?.supports == "Skills · Subagents · Hooks · Rules")
-        #expect(rows.allSatisfy { $0.isShown && $0.canChangeShow })
-        #expect(SettingsCLIRow.footnote(pinCount: 3).hasSuffix("Three are pinned; unpin one to pin another."))
-        #expect(!SettingsCLIRow.footnote(pinCount: 2).contains("Three are pinned"))
-
-        let alone = CLIPreferences(defaults: nil, hidden: ["codex"])
-        let small = SettingsCLIRow.rows(registry: two, preferences: alone)
-        #expect(small.map(\.isShown) == [true, false])
-        #expect(small.map(\.canChangeShow) == [false, true], "Claude Code is the only one shown")
-        #expect(small.map(\.canChangePin) == [true, true], "two pinned of three possible")
-    }
-
-    @Test("the store's world takes hidden CLIs and pins from Settings; without preferences the facts stand as set")
-    func storeFacts() async {
-        let prefs = CLIPreferences(defaults: nil, hidden: ["codex"])
-        let store = FrameStore(core: FrameFakeCore(), cliPreferences: prefs)
-        await store.reread([.registry])
-        #expect(store.world().clis.map(\.id) == ["claude"])
-        #expect(store.world().facts.findings.pinned == ["claude", "codex"], "a hidden CLI stays pinned; Findings compares shown pins only")
-        prefs.setShown(true, for: "codex", in: store.snapshot.registry)
-        prefs.changePin(false, for: "codex", in: store.snapshot.registry)
-        #expect(store.world().clis.map(\.id) == ["claude", "codex"], "a change shows at once")
-        #expect(store.world().facts.findings.pinned.isEmpty, "one of two unpinned turns Balance off (RD55)")
-
-        let plain = FrameStore(core: FrameFakeCore())
-        plain.facts.hidden = ["claude"]
-        await plain.reread([.registry])
-        #expect(plain.world().clis.map(\.id) == ["codex"])
-        #expect(plain.world().facts.findings.pinned.isEmpty)
     }
 
     // MARK: Open at login
@@ -276,16 +172,12 @@ struct SettingsWindowTests {
 
     // MARK: States
 
-    @Test("each state opens the pane it changes, from synthetic data at 2 and 10 CLIs")
+    @Test("each state opens the pane it changes, from synthetic data; there is no CLIs pane (ND32)")
     func states() {
         #expect(SettingsWindowState.empty.openingPane == .limits && SettingsWindowState.error.openingPane == .limits)
-        #expect(SettingsWindowState.worst.openingPane == .clis && SettingsWindowState.dialog.openingPane == .clis)
         #expect(SettingsWindowState.normal.openingPane == nil && SettingsWindowState.refused.openingPane == nil)
+        #expect(SettingsPane.allCases.map(\.title) == ["General", "Limits", "Data", "Updates"])
         let glance = GlancePreferences(defaults: UserDefaults(suiteName: "dev.spacevibe.tests.glance.\(UUID().uuidString)")!)
-        let worst = SettingsWindowShots.preview(.worst, glance: glance)
-        #expect(worst.facts.registry.count == 10 && worst.cli.hidden(in: worst.facts.registry) == ["opencode", "aider"])
-        let dialog = SettingsWindowShots.preview(.dialog, glance: glance)
-        #expect(dialog.cli.pins(in: dialog.facts.registry).count == CLIPreferences.maxPins)
         #expect(SettingsWindowShots.preview(.empty, glance: glance).facts.statuslineAt == nil)
         #expect(SettingsWindowShots.preview(.refused, glance: glance).refusal?.hasSuffix("Nothing changed.") == true)
         #expect(SettingsWindowShots.preview(.normal, glance: glance).refusal == nil)

@@ -48,6 +48,9 @@ struct RoleContrastTests {
     static let canvas = ground("canvas", V.canvasSurface)
     static let group = ground("group", V.groupSurface)
     static let side = ground("side (Solid sidebar)", V.sidebarSurface)
+    static let raised = ground("raised surface (chosen pill, selected ranked row, rank tile)", V.raisedSurface)
+    static let selectedRankTile = ground("selected row's rank tile", V.faint)
+    static let hoveredCanvas = ground("hovered pill on canvas", V.canvasSurface, (V.hoverFill, nil))
     static let zebraRow = ground("zebra row", V.groupSurface, (V.zebraFill, nil))
     static let hoveredRow = ground("hovered row", V.groupSurface, (V.hoverFill, nil))
     static let selectedRow = ground("selected row", V.groupSurface, (V.selectionFill, nil))
@@ -94,6 +97,15 @@ struct RoleContrastTests {
         all += text("stateOk", V.stateOk, on: surfaces) + text("stateAttention", V.stateAttention, on: surfaces)
             + text("stateCritical", V.stateCritical, on: surfaces)
         all += text("link", V.link, on: [canvas, group])
+        // The ranked Skills list: text on the raised surface (the chosen pill, the selected row, a rank tile from 4), the pill's
+        // label on the hover fill, the selected row's rank tile, the medals' inks on their fills, and the usage meters' greens.
+        all += text("ink", V.ink, on: [raised, selectedRankTile]) + text("ink2", V.ink2, on: [raised, hoveredCanvas])
+            + text("ink3", V.ink3, on: [raised])
+        for (name, fill, ink) in [("rankGoldInk", V.rankGold, V.rankGoldInk), ("rankSilverInk", V.rankSilver, V.rankSilverInk),
+                                  ("rankBronzeInk", V.rankBronze, V.rankBronzeInk)] {
+            all += text(name, ink, on: [ground("medal \(name)", fill)])
+        }
+        all += marks("usageBar", V.usageBar, on: [group, raised]) + marks("usageBarDim", V.usageBarDim, on: [group, raised])
         all += text("criticalInk", V.criticalInk, on: [destructiveOnGroup, destructiveHovered, destructiveOnCanvas])
         // The primary button's label at rest, hovered and pressed.
         all += text("onPrimaryAction", V.onPrimaryAction, on: [
@@ -207,18 +219,18 @@ struct RoleContrastTests {
         }
     }
 
-    @Test("the IC data steps and faint span the measured range on group (DS-R1 acceptance: dark 3.55 to 13.79, light 3.21 to 15.17)")
+    @Test("the IC data steps and faint span the measured range on group (DS-R1 acceptance: dark 3.34 to 12.97, light 3.21 to 15.17)")
     func increasedContrastRange() {
         let steps = [V.faint, V.data1, V.data2, V.data3, V.data4, V.dataBar]
-        for (variant, low, high) in [(ColorRoleVariant.darkIncreased, 3.55, 13.79), (.lightIncreased, 3.21, 15.17)] {
+        for (variant, low, high) in [(ColorRoleVariant.darkIncreased, 3.34, 12.97), (.lightIncreased, 3.21, 15.17)] {
             let ratios = steps.map { ColorMath.contrast(RGB(hex: $0.swatch(variant).hex), RGB(hex: V.groupSurface.swatch(variant).hex)) }
             #expect(abs(ratios.min()! - low) < 0.01 && abs(ratios.max()! - high) < 0.01, "\(variant): \(ratios)")
         }
     }
 
-    @Test("white on the primary reads 4.76:1 (RD-R9)")
+    @Test("white on the primary reads 4.80:1 (RD-R9)")
     func primaryLabel() {
         let ratio = ColorMath.contrast(RGB(hex: 0xFFFFFF), RGB(hex: V.primaryAction.dark.hex))
-        #expect(abs(ratio - 4.76) < 0.01)
+        #expect(abs(ratio - 4.80) < 0.01)
     }
 }

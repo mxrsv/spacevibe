@@ -9,6 +9,9 @@ struct CleanRequest: Equatable, Sendable {
     /// Their member ids: every member of a Skill or Subagent, a Hook's Claude Code members only (D25), with every member
     /// that shares a file with them, other rows' links included (`RowRemoval.members`), or the engine refuses.
     let members: [String]
+    /// Who beyond the agents loses a removed row ("the Antigravity app and IDE", `RowRemoval.alsoReadBy`): the confirmation
+    /// names them, and `loadout.removeMany` takes a skill from a folder they read only when they are passed.
+    var alsoReadBy: [String] = []
     /// Log buckets and cache ids: `clean.move` into the macOS Trash (CL-R5, one Journal entry).
     let logs: [CoreCleanLogPick]
     let caches: [String]
@@ -128,7 +131,7 @@ extension FrameWrite {
                                      core: any CoreService) async throws -> FrameWriteOutcome {
         var entries: [CoreJournalEntry] = []
         if !request.members.isEmpty {
-            entries.append(try await core.loadoutRemoveMany(ids: request.members).entry)
+            entries.append(try await core.loadoutRemoveMany(ids: request.members, alsoReadBy: request.alsoReadBy).entry)
         }
         guard request.movesFiles else {
             return .entries(entries, label: CleanWording.done(what: what, moved: nil, editsSettings: editsSettings), isPartial: false)

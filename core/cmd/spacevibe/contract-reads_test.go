@@ -130,7 +130,10 @@ func readCases(t *testing.T) {
 			if len(r.Cells) != 2 || r.Cells["claude"] == nil || r.Cells["codex"] == nil {
 				t.Fatalf("%s: cells %v", r.ID, r.Cells)
 			}
-			if len(r.CLICells) != 2 || r.CLICells["claude"].State == "" || r.CLICells["codex"].State == "" {
+			// Five registry ids since pass one (MC-R17): the fixture home has none of the three new agents' folders, so
+			// a row is missing there, never counted.
+			if len(r.CLICells) != 5 || r.CLICells["claude"].State == "" || r.CLICells["codex"].State == "" ||
+				r.CLICells["opencode"].State == "" || r.CLICells["cursor"].State == "" || r.CLICells["antigravity"].State == "" {
 				t.Fatalf("%s: cliCells %v, want one per registry id", r.ID, r.CLICells)
 			}
 		}
@@ -158,7 +161,7 @@ func readCases(t *testing.T) {
 				t.Errorf("%s supports %v, want the six concepts", cli.ID, cli.Supports)
 			}
 		}
-		if !slices.Equal(order, []string{"claude", "codex"}) {
+		if !slices.Equal(order, []string{"claude", "codex", "opencode", "cursor", "antigravity"}) {
 			t.Fatalf("order %v", order)
 		}
 		c.wantError(c.call("2", "clis.registry", `{"all":true}`), -32602)

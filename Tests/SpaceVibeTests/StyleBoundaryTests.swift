@@ -318,11 +318,11 @@ extension StyleBoundaryTests {
     ]
 
     /// In a new-frame screen file the type comes from `TypeRole` only: no weight, design or digit style of its own (RD23 keeps
-    /// 600 for sidebar labels, RD6 keeps Rounded for figures).
+    /// 600 for sidebar labels, RD6 keeps figures on their own face).
     ///
     /// RB-F3: no motion or line spacing of its own (`MotionRole` and `TypeRole` belong to blocks), no arithmetic inside a
     /// layout modifier (a computed metric is a token or a block's function), and a figure goes through `FigureText`, never
-    /// `.typeRole(<role>.figures)`, which would round no digit (RD51).
+    /// `.typeRole(<role>.figures)`, which would set no digit apart (RD51).
     static let newFrameScreenOnly: [(name: String, pattern: String)] = [
         ("font styling", #"\.(fontWeight|fontDesign|fontWidth|monospacedDigit|bold|italic)\("#),
         ("motion or line spacing", #"\.(offset|scaleEffect|blur|rotationEffect|lineSpacing)\("#),

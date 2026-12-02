@@ -79,13 +79,18 @@ func (tx *Tx) copyTo(id string, targetIDs []string) (CopyToResult, error) {
 	if !item.Removable {
 		return CopyToResult{}, fail("This one belongs to a plugin, so SpaceVibe does not copy it. Install the plugin in the other CLI instead.", coreerr.StatusForbidden)
 	}
-	targets, err := writableCLIs(targetIDs)
+	targets, err := tx.targetCLIs(targetIDs, item.Kind)
 	if err != nil {
 		return CopyToResult{}, err
 	}
 	row := m.Row(item)
 	bare := hashes.Bare(item.Name)
 	for _, target := range targets {
+		// A copy the target would not load is not made (Cursor: the name in SKILL.md must be the folder's name). Checked
+		// before "already has": such a skill in a folder the target reads is one it does not load either.
+		if agent, ok := tx.r.SkillsAgent(cliregistry.ID(target)); ok && agent.NameMustMatchFolder && item.Kind == inventory.KindSkill && bare != item.Entry {
+			return CopyToResult{}, fail(label(target)+" only loads a skill whose name is its folder's name, and "+bare+" is in the folder \""+item.Entry+"\", so nothing was copied. Rename one of them first.", coreerr.StatusConflict)
+		}
 		if len(readBy(m, row, string(target))) > 0 {
 			return CopyToResult{}, fail(label(target)+" already has "+bare+", so nothing was copied.", coreerr.StatusConflict)
 		}
@@ -211,7 +216,7 @@ func (tx *Tx) removeFrom(id string, cliIDs []string) (RemoveFromResult, error) {
 	if err := requireRemovable(item.Removable, item.Scope); err != nil {
 		return RemoveFromResult{}, err
 	}
-	clis, err := writableCLIs(cliIDs)
+	clis, err := tx.namedCLIs(cliIDs)
 	if err != nil {
 		return RemoveFromResult{}, err
 	}
@@ -230,6 +235,14 @@ func (tx *Tx) removeFrom(id string, cliIDs []string) (RemoveFromResult, error) {
 	for _, member := range going {
 		if err := requireMemberRemovable(member); err != nil {
 			return RemoveFromResult{}, err
+		}
+	}
+	// A folder that something SpaceVibe does not know also reads (the Antigravity app and IDE read
+	// ~/.gemini/config/skills): one press on an agent never takes a skill out of it. loadout.removeMany can, once the
+	// shell has named them and passes them in its alsoReadBy param.
+	for _, member := range going {
+		if also := m.AlsoReadBy(member.Folder); len(also) > 0 {
+			return RemoveFromResult{}, alsoReadByRefusal(member, also)
 		}
 	}
 	named := make([]string, len(clis))

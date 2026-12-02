@@ -7,7 +7,6 @@ import SwiftUI
 struct SettingsPaneContext {
     let facts: SettingsFacts
     let now: Date
-    let cli: CLIPreferences
     let glance: GlancePreferences
     let countdown: LimitsCountdownPreferences
     let loginItem: LoginItem
@@ -26,7 +25,6 @@ struct SettingsPaneBody: View {
         VStack(alignment: .leading, spacing: SpaceRole.step20) {
             switch pane {
             case .general: SettingsGeneralPane(context: context)
-            case .clis: SettingsCLIsPane(context: context)
             case .limits: SettingsLimitsPane(context: context)
             case .data: SettingsDataPane(context: context)
             case .updates: SettingsUpdatesPane(context: context)
@@ -85,58 +83,6 @@ private struct SettingsGeneralPane: View {
         case .off, .on: LoginItemWording.detail
         case .needsApproval: LoginItemWording.needsApproval
         case .unavailable(let reason): reason
-        }
-    }
-}
-
-// MARK: CLIs
-
-/// Show and Balance per CLI (RB-R8, "Pinning", "Show guard"), in registry order, then the footnote.
-private struct SettingsCLIsPane: View {
-    let context: SettingsPaneContext
-
-    var body: some View {
-        let registry = context.facts.registry
-        let rows = SettingsCLIRow.rows(registry: registry, preferences: context.cli, installed: context.facts.installedForBalance)
-        if rows.isEmpty {
-            StatusBanner(.problem(.attention), title: "No CLIs yet", detail: "SpaceVibe lists the CLIs once the main window has read them.")
-        } else {
-            RowGroup {
-                ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                    SettingsCLIRowView(row: row, index: index, registry: registry, context: context)
-                }
-            }
-        }
-        SettingsFootnote(SettingsCLIRow.footnote(pinCount: context.cli.pins(in: registry, installed: context.facts.installedForBalance).count))
-    }
-}
-
-private struct SettingsCLIRowView: View {
-    let row: SettingsCLIRow
-    let index: Int
-    let registry: [CoreRegistryCLI]
-    let context: SettingsPaneContext
-
-    var body: some View {
-        SettingsRow(row.cli.name, detail: row.supports, index: index, lead: { CLILogo(row.cli) }) {
-            Text("Show").typeRole(.quiet).foregroundStyle(ColorRole.ink3).accessibilityHidden(true)
-            FrameSwitch("Show \(row.cli.name)", isOn: row.isShown) {
-                if let refusal = context.cli.setShown(!row.isShown, for: row.id, in: registry) {
-                    context.toast(SettingsCLIRow.refusal(refusal, name: row.cli.name), .danger)
-                }
-            }
-            .disabled(!row.canChangeShow)
-            Text("Balance").typeRole(.quiet).foregroundStyle(ColorRole.ink3).accessibilityHidden(true)
-            FrameSwitch("Compare \(row.cli.name) in Balance", isOn: row.isPinned) {
-                let change = context.cli.changePin(!row.isPinned, for: row.id, in: registry, installed: context.facts.installedForBalance)
-                if let refusal = change.refusal {
-                    context.toast(SettingsCLIRow.refusal(refusal, name: row.cli.name), .danger)
-                } else if let note = SettingsCLIRow.pinNote(change, registry: registry) {
-                    // A second switch moved with this one (RD55): said in place, so the change is never silent.
-                    context.toast(note, .info)
-                }
-            }
-            .disabled(!row.canChangePin)
         }
     }
 }

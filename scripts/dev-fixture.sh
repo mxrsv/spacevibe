@@ -6,7 +6,7 @@
 #   scripts/dev-fixture.sh --prepare          build and print the environment, do not start the app
 #
 # SPACEVIBE_BUILD_PATH overrides the build scratch path. SPACEVIBE_SHOT_SCREEN selects
-# shell (default: every page, then the gallery), inbox, clean, skills, subagents, hooks, rules, activity, limits (the page
+# shell (default: every page, then the gallery), inbox, skills, subagents, hooks, rules, clean, limits, activity, agents (the page
 # keys draw the frame), settings (the Settings window), gallery or glance.
 # SPACEVIBE_FIXTURE_ACTIVITY=empty|loading and SPACEVIBE_FIXTURE_LIMITS=typical|edge select synthetic states.
 # Screenshot runs draw the frame's pages from the synthetic home or from in-memory page states.

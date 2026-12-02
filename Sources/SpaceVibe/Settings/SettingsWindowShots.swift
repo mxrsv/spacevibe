@@ -62,19 +62,15 @@ enum SettingsWindowShots {
         }
     }
 
-    /// The window in `state` from synthetic data: 2 CLIs (10 for worst, three pinned for dialog), a snapshot 12 minutes old
-    /// (none for empty, a failed read for error), Open at login waiting for approval, refused for refused.
+    /// The window in `state` from synthetic data: a snapshot 12 minutes old (none for empty, a failed read for error), Open at
+    /// login waiting for approval, refused for refused.
     static func preview(_ state: SettingsWindowState, glance: GlancePreferences) -> SettingsWindowPreview {
-        let registry = registry(count: state == .worst || state == .dialog ? 10 : 2)
         let limits: FrameSourceState = state == .error ? .failed("The limits could not be read.") : .ready
-        let facts = SettingsFacts(registry: registry, statuslineAt: state == .empty || state == .error ? nil : now.addingTimeInterval(-720),
+        let facts = SettingsFacts(statuslineAt: state == .empty || state == .error ? nil : now.addingTimeInterval(-720),
                                   limits: limits)
-        let pins: [String]? = state == .dialog ? ["claude", "codex", "cursor"] : nil
-        let hidden: Set<String> = state == .worst ? ["opencode", "aider"] : []
         let login = StandInLoginItem(status: state == .refused ? .off : .needsApproval)
         return SettingsWindowPreview(
             state: state, facts: facts, now: now,
-            cli: CLIPreferences(defaults: nil, hidden: hidden, pins: pins),
             glance: glance,
             countdown: LimitsCountdownPreferences(defaults: nil),
             loginItem: LoginItem(service: login), dataFolder: SettingsDataWording.dataFolder(environment: [:]),
@@ -103,19 +99,5 @@ enum SettingsWindowShots {
             ("error", SettingsFacts(journalState: .failed("The Journal could not be read: ~/.spacevibe/journal.json is not valid JSON."))),
             ("pending", SettingsFacts(journalState: .loading)),
         ]
-    }
-
-    /// The reference mock's CLIs (`CLIS_BY_N`, `SUPPORT` in `src/a-core.js`), synthetic beyond the two read today.
-    static func registry(count: Int) -> [CoreRegistryCLI] {
-        let all: [(String, String, [Bool])] = [
-            ("claude", "Claude Code", [true, true, true, true, true, true]), ("codex", "Codex", [true, true, true, true, true, true]),
-            ("cursor", "Cursor CLI", [true, true, true, true, false, false]), ("copilot", "Copilot CLI", [true, true, true, false, true, true]),
-            ("opencode", "opencode", [true, true, false, true, false, false]), ("amp", "Amp", [true, false, false, true, false, false]),
-            ("antigravity", "Antigravity CLI", [true, true, true, false, false, false]), ("kiro", "Kiro", [true, true, true, true, false, false]),
-            ("qwen", "Qwen Code", [false, true, false, false, false, false]), ("aider", "Aider", [false, false, false, false, false, false]),
-        ]
-        return all.prefix(count).map { id, name, s in
-            CoreRegistryCLI(id: id, name: name, supports: CoreRegistrySupports(skill: s[0], agent: s[1], hook: s[2], rule: s[3], logs: s[4], limits: s[5]))
-        }
     }
 }

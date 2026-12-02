@@ -21,6 +21,15 @@ struct PerCLISheet: View {
                     .frame(maxWidth: .infinity)
                     .padding(.top, SpaceRole.step4)
                 lines
+                if let warning = model.alsoRemovesWarning {
+                    HStack(alignment: .firstTextBaseline, spacing: SpaceRole.step6) {
+                        FrameGlyph(.warningFill, side: SizeRole.icon12, ink: ColorRole.stateAttention, label: "Needs attention")
+                        Text(verbatim: warning)
+                            .typeRole(.quiet)
+                            .foregroundStyle(ColorRole.ink2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
                 if let warning = model.sharedWarning {
                     HStack(alignment: .firstTextBaseline, spacing: SpaceRole.step6) {
                         FrameGlyph(.warningFill, side: SizeRole.icon12, ink: ColorRole.stateAttention, label: "Needs attention")

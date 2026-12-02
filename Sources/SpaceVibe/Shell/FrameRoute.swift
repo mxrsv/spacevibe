@@ -29,7 +29,7 @@ struct FrameRoute: Equatable, Sendable {
     /// Another file on Rules: the old selection named a rule of the old file.
     func scoped(_ next: FrameScope) -> FrameRoute { FrameRoute(page: page, selection: next == scope ? selection : nil, scope: next) }
 
-    /// ⌘1 to ⌘8 in sidebar order (RD39): 1 is Inbox, 7 Limits, 8 Activity. Nil outside 1...8.
+    /// ⌘1 to ⌘9 in sidebar order (RD39): 1 is Inbox, 7 Limits, 8 Activity, 9 Agents. Nil outside 1...9.
     static func page(forShortcut number: Int) -> FramePage? {
         let pages = FramePage.allCases
         return (1...pages.count).contains(number) ? pages[number - 1] : nil
@@ -43,9 +43,9 @@ struct FrameRoute: Equatable, Sendable {
 }
 
 /// The holder of the one route value, for everything that sets it from outside a page: the sidebar, the menu bar and its
-/// ⌘1 to ⌘8, the glance widget and the countdown pill.
+/// ⌘1 to ⌘9, the glance widget and the countdown pill.
 ///
-/// Wired: the sidebar (`AppFrame`), the menu bar with ⌘1 to ⌘8 (`FrameCommands`), and the glance widget with its
+/// Wired: the sidebar (`AppFrame`), the menu bar with ⌘1 to ⌘9 (`FrameCommands`), and the glance widget with its
 /// countdown pill (`GlanceController.frame`, set by `SpaceVibeApp` at launch), which call `go(to:)` with `FrameRoute.session` or `FrameRoute.window`.
 ///
 /// Two steps run before the route changes, so the new page's first-row rule (RD44) never judges with what the old page
@@ -72,7 +72,7 @@ final class FrameRouter {
 
     func open(_ page: FramePage) { change(to: route.opening(page)) }
 
-    /// False for a number outside 1...8.
+    /// False for a number outside 1...9.
     @discardableResult
     func open(shortcut number: Int) -> Bool {
         guard let page = FrameRoute.page(forShortcut: number) else { return false }

@@ -120,6 +120,22 @@ func attachUsage(inv Snapshot, in *usage.Input, now time.Time, firstSeen map[str
 		add(groups, hook.Key(), hook.CLI, row, hook.Project == nil)
 		add(allGroups, hook.Key(), hook.CLI, row, hook.Project == nil)
 	}
+	// A CLI has a skill when it can read it (ND25): one that loads another CLI's global folder is a member of every row
+	// in that folder, unless it has a copy of its own. Only the skills-only agents read other folders, and their cells
+	// never count sessions (Supports.Logs is false), so nothing here changes what Claude Code or Codex read.
+	readers := readersOfFolders(inv.folders)
+	for _, list := range [][]Item{inv.shared, inv.Items} {
+		for _, item := range list {
+			if item.Kind != KindSkill || item.Project != nil {
+				continue
+			}
+			for _, id := range readers[parentOf(item.Path)] {
+				if _, has := allGroups[item.Key()].members[CLI(id)]; !has {
+					add(allGroups, item.Key(), CLI(id), itemRow(item), true)
+				}
+			}
+		}
+	}
 	type mtime struct {
 		ms *float64
 	}

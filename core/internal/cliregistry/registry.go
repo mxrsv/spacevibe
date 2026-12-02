@@ -3,10 +3,10 @@
 // of the `clis.registry` method and the set of keys of every `cliCells` map in `loadout.rows`
 // (docs/internals/core-protocol.md).
 //
-// The engine reads Claude Code and Codex only, so the registry lists those two. Another CLI joins by adding
-// an entry here together with its readers (the folders it reads, inventory/readers-map.go; spec
-// 2026-11-20-spacevibe-redesign "Out of scope"); the shape of
-// the wire already allows any number of entries and any string id. The package has no imports, so every
+// The engine reads Claude Code and Codex at full depth, and OpenCode, Cursor CLI and Antigravity CLI for skills only
+// (docs/specs/2026-11-19-multi-cli.md, MC-R17: pass one). Another CLI joins by adding an entry here together with
+// its folders (roots.SkillsAgent) and its readers (inventory/readers-map.go); the shape of the wire allows any
+// number of entries and any string id. The package has no imports, so every
 // other package can use it.
 package cliregistry
 
@@ -18,6 +18,11 @@ type ID string
 const (
 	Claude ID = "claude"
 	Codex  ID = "codex"
+	// The three below are read for skills only (pass one). Their sessions are not counted: Logs is false, so an
+	// installed skill reads Unmeasurable, never 0.
+	OpenCode    ID = "opencode"
+	Cursor      ID = "cursor"
+	Antigravity ID = "antigravity"
 )
 
 // Supports says which concepts a CLI has. False means "Not supported": the CLI has no such concept, which is
@@ -45,6 +50,9 @@ type CLI struct {
 	ID       ID       `json:"id"`
 	Name     string   `json:"name"`
 	Supports Supports `json:"supports"`
+	// Binary is the name of the agent's command. The agent counts as found when its configuration folder exists or a
+	// file of this name is on PATH (MC8, internal/tracking). It is never run (S-R4, D-4), and it is not on the wire.
+	Binary string `json:"-"`
 }
 
 // Result is the `clis.registry` result: every CLI, in the fixed order.
@@ -53,9 +61,14 @@ type Result struct {
 }
 
 // all is the registry in the fixed order. Never handed out: All returns a copy.
+// The binaries were read from each vendor's install page on 2026-11-28: Cursor's current page names the command `agent`,
+// too common a name to say Cursor CLI is here, so only its older name `cursor-agent` counts; Antigravity CLI installs `agy`.
 var all = [...]CLI{
-	{ID: Claude, Name: "Claude Code", Supports: Supports{Skill: true, Agent: true, Hook: true, Rule: true, Logs: true, Limits: true}},
-	{ID: Codex, Name: "Codex", Supports: Supports{Skill: true, Agent: true, Hook: true, Rule: true, Logs: true, Limits: true}},
+	{ID: Claude, Name: "Claude Code", Binary: "claude", Supports: Supports{Skill: true, Agent: true, Hook: true, Rule: true, Logs: true, Limits: true}},
+	{ID: Codex, Name: "Codex", Binary: "codex", Supports: Supports{Skill: true, Agent: true, Hook: true, Rule: true, Logs: true, Limits: true}},
+	{ID: OpenCode, Name: "OpenCode", Binary: "opencode", Supports: Supports{Skill: true}},
+	{ID: Cursor, Name: "Cursor CLI", Binary: "cursor-agent", Supports: Supports{Skill: true}},
+	{ID: Antigravity, Name: "Antigravity CLI", Binary: "agy", Supports: Supports{Skill: true}},
 }
 
 // All is every CLI in the fixed order, as a new slice the caller may change.

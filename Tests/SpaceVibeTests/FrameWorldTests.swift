@@ -41,7 +41,10 @@ struct FrameWorldTests {
             #expect(Set(w.clean.agentRows.map(\.id)) == Set(w.candidates.map(\.id)))
             #expect(!w.candidates.contains { $0.id == "skill::used" || $0.id == "hook::busy@claude" })
             #expect(!w.candidates.contains { $0.id == "skill::unread" }, "an unknown cell never makes an item Never ran")
-            #expect(w.suggested == ["skill::never", "agent::agent-never", "hook::dead@claude", "hook::quiet@claude"])
+            // ND38: where a CLI that keeps no countable log holds the Skills and Subagents, none of them is known to be
+            // unused, so only the Hooks are suggested.
+            let blind = registry.dropFirst(2).contains { $0.supports.skill && !$0.supports.logs }
+            #expect(w.suggested == (blind ? ["hook::dead@claude", "hook::quiet@claude"] : ["skill::never", "agent::agent-never", "hook::dead@claude", "hook::quiet@claude"]), "N=\(registry.count)")
         }
     }
 
@@ -101,22 +104,31 @@ struct FrameWorldTests {
             for cli in registry.dropFirst(2) where !cli.supports.skill {
                 #expect(w.rows(.skill).allSatisfy { $0.presence(cli.id) == .notSupported })
             }
-            // A CLI with no logs reads Unmeasurable: it never makes an item Never ran on its own (consistency: no counted cell).
-            #expect(w.rows(.skill).filter { $0.status == .neverRan }.map(\.id).sorted() == ["skill:/p:proj", "skill::fresh", "skill::never", "skill::plug"])
+            // A CLI with no logs reads Unmeasurable. Where one holds the Skills, none is Never ran: what it did with them is
+            // not known (ND38).
+            let blind = registry.dropFirst(2).contains { $0.supports.skill && !$0.supports.logs }
+            #expect(w.rows(.skill).filter { $0.status == .neverRan }.map(\.id).sorted() == (blind ? [] : ["skill:/p:proj", "skill::fresh", "skill::never", "skill::plug"]), "N=\(n)")
         }
     }
 
-    @Test("Show guard: a hidden CLI's rows and sessions leave the lists; at least one CLI stays shown")
+    @Test("pinned (MC-R18, ND20): rows and sessions follow the pinned agents in their order; a tracked agent not pinned is only in the menu")
     func show() {
         var snapshot = D.snapshot(D.loadout([D.item("codex-only", cli: .codex, cells: ["claude": .missing, "codex": D.sessions(1)])]))
         snapshot.activity = D.activity([D.session("w", cli: .codex, state: .waiting)])
-        var facts = FrameFacts()
-        facts.hidden = ["codex"]
-        let w = FrameWorld(snapshot: snapshot, facts: facts, now: D.now)
-        #expect(w.clis.map(\.id) == ["claude"] && w.rows.isEmpty && w.sessions.isEmpty)
-        #expect(Set(w.clean.locks.logs.keys) == ["codex"], "a hidden CLI's sessions still lock its logs (RD27)")
-        facts.hidden = ["claude", "codex"]
-        #expect(FrameWorld(snapshot: snapshot, facts: facts, now: D.now).clis.map(\.id) == ["claude"])
+        #expect(FrameWorld(snapshot: snapshot, now: D.now).clis.map(\.id) == ["claude", "codex"], "before clis.state: every registry agent")
+        snapshot.agents = CoreAgentsState.firstLaunch(snapshot.registry, pinned: ["codex", "claude"])
+        #expect(FrameWorld(snapshot: snapshot, now: D.now).clis.map(\.id) == ["codex", "claude"], "the pinned order, not the registry's")
+        snapshot.agents = CoreAgentsState.firstLaunch(snapshot.registry, pinned: ["claude"])
+        var w = FrameWorld(snapshot: snapshot, now: D.now)
+        #expect(w.clis.map(\.id) == ["claude"] && w.rows.isEmpty && w.sessions.isEmpty, "codex is tracked, not pinned: it leaves the pages")
+        #expect(w.trackedNotPinned.map(\.id) == ["codex"], "the All agents menu still reaches it")
+        let codex = try! #require(snapshot.agents?.agents.firstIndex { $0.id == "codex" })
+        snapshot.agents?.agents[codex].tracked = false
+        w = FrameWorld(snapshot: snapshot, now: D.now)
+        #expect(w.trackedNotPinned.isEmpty, "not tracked: it leaves the menu too")
+        #expect(Set(w.clean.locks.logs.keys) == ["codex"], "an untracked agent's sessions still lock its logs (RD27)")
+        snapshot.agents = CoreAgentsState.firstLaunch(snapshot.registry, pinned: [])
+        #expect(FrameWorld(snapshot: snapshot, now: D.now).clis.isEmpty, "nothing pinned: no agent shown (no Show guard since ND20)")
     }
 
     @Test("a bulk removal takes only ticked rows that are shown and writable; it counts rows, not copies")

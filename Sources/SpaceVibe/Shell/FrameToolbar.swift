@@ -131,28 +131,39 @@ struct FrameInspector: View {
     let content: AnyView
     let overlayActions: AnyView?
     let isOverlay: Bool
+    /// The page lays the inspector out itself (`FramePageContent.inspectorOwnsLayout`): no scroll view, no padding, and no
+    /// overlay header, since the page draws its own close control.
+    var ownsLayout = false
     let close: () -> Void
 
     var body: some View {
-        SpaceVibeScrollView {
-            VStack(alignment: .leading, spacing: SpaceRole.step16) {
-                if isOverlay {
-                    HStack(spacing: SpaceRole.step8) {
-                        if let overlayActions { overlayActions }
-                        Spacer(minLength: 0)
-                        Button(action: close) { SpaceVibeIcon(frame: .x, size: .control) }
-                            .buttonStyle(PushButtonStyle(.icon, size: .small))
-                            .focusEffectDisabled()
-                            .help("Close Inspector (Esc)")
-                            .accessibilityLabel("Close Inspector (Esc)")
+        Group {
+            if ownsLayout {
+                content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            } else {
+                SpaceVibeScrollView {
+                    VStack(alignment: .leading, spacing: SpaceRole.step16) {
+                        if isOverlay { overlayHeader }
+                        content
                     }
+                    .padding(SpaceRole.step16)
                 }
-                content
             }
-            .padding(SpaceRole.step16)
         }
         .frameInspectorSurface(overlay: isOverlay)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Inspector")
+    }
+
+    private var overlayHeader: some View {
+        HStack(spacing: SpaceRole.step8) {
+            if let overlayActions { overlayActions }
+            Spacer(minLength: 0)
+            Button(action: close) { SpaceVibeIcon(frame: .x, size: .control) }
+                .buttonStyle(PushButtonStyle(.icon, size: .small))
+                .focusEffectDisabled()
+                .help("Close Inspector (Esc)")
+                .accessibilityLabel("Close Inspector (Esc)")
+        }
     }
 }

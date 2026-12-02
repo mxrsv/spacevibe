@@ -15,6 +15,8 @@ enum BlockRole {
     static let tileLogoDisc: CGFloat = 24
     /// The amber Never ran dot (`.nvd`) on a logo toggle and on a tile.
     static let neverRanDot: CGFloat = 5
+    /// The dot before Found or Not found on the Agents page (the mock's `.dot`, 7 px).
+    static let presenceDot: CGFloat = 7
     /// The height of the Not supported dash in a logo toggle's cell (`.tgl .dash`).
     static let notSupportedDash: CGFloat = 2
     /// The `?` disc of an unreadable CLI's logo (`.tgl .qm`).
@@ -22,6 +24,29 @@ enum BlockRole {
     /// The lock, link or `?` glyph at a logo toggle's corner. The mock draws it 9 × 9 (`.tgl .lk .ic`); 12 is DS-R6's smallest
     /// icon size.
     static let toggleBadgeGlyph = SizeRole.icon12
+    /// A rank tile (the mock's `.rank .num`: 24 × 22, radius 6).
+    static let rankTileWidth: CGFloat = 24
+    static let rankTileHeight: CGFloat = 22
+    /// The gap between the logos of an agent strip, and the glyph beside a ranked row's name (lock, clock).
+    static let agentStripGap = SpaceRole.step4
+    /// A caret that points to the right: the down caret turned a quarter, for a link row's end (`PanelLinkRow`).
+    static let caretTowardEnd = Angle.degrees(-90)
+    /// The narrowest a stat tile may be in a row of four (`StatTileGrid`): its padding, the icon and the longest label ("Worth
+    /// adding") on one line, and a note that wraps to two lines at most ("20+ sessions, missing somewhere"). Narrower, the tiles
+    /// stand two by two rather than cut a word.
+    static let statTileMinWidth: CGFloat = 134
+    /// The Skills panel's agent row (RS-T6; the mock's `.ag` rows): the row's height, the agent's name column, the meter and the
+    /// count of its own sessions, and the action slot (a trash button) after them. The Add button takes the room of the meter,
+    /// the count and the slot together, so every row's last column ends at one edge.
+    static let panelAgentRow: CGFloat = 38
+    static let panelAgentName: CGFloat = 104
+    static let panelMeter: CGFloat = 48
+    static let panelCount: CGFloat = 36
+    static let panelAction = SizeRole.controlSmall
+    /// The sessions and action columns together: what the Add button may take.
+    static let panelTrailing = panelMeter + SpaceRole.step8 + panelCount + SpaceRole.step8 + panelAction
+    /// The "Sessions" head sits over the count, so it keeps the action slot and its gap clear.
+    static let panelHeadInset = SpaceRole.step8 + panelAction
     /// Logo toggles per line in a row before they wrap (RD-R11).
     static let togglesPerLine = 5
 

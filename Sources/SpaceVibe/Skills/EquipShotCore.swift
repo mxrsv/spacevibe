@@ -31,14 +31,25 @@ final class EquipShotCore: CoreService, @unchecked Sendable {
     private var removed: Set<String> = []
     private var added: [String: [String]] = [:]
 
-    init(_ scenario: Scenario, kind: CoreKind, now: Date = Date()) {
+    /// The Agents page's shots (`AgentsFrameShots`): another registry and another `clis.state` answer, or a refusal of it. Nil
+    /// keeps the scenario's registry and the core's first-launch answer (every agent found, the first five pinned).
+    let agentsRegistry: [CoreRegistryCLI]?
+    let agents: CoreAgentsState?
+    let agentsFailure: String?
+
+    init(_ scenario: Scenario, kind: CoreKind, now: Date = Date(), agentsRegistry: [CoreRegistryCLI]? = nil,
+         agents: CoreAgentsState? = nil, agentsFailure: String? = nil) {
         self.scenario = scenario
         self.kind = kind
         self.now = now
+        self.agentsRegistry = agentsRegistry
+        self.agents = agents
+        self.agentsFailure = agentsFailure
     }
 
     var registry: [CoreRegistryCLI] {
-        switch scenario {
+        if let agentsRegistry { return agentsRegistry }
+        return switch scenario {
         case .six: EquipShotData.registry(count: 6)
         case .ten, .worst: EquipShotData.registry(count: 10)
         default: EquipShotData.registry(count: 2)
@@ -59,6 +70,19 @@ final class EquipShotCore: CoreService, @unchecked Sendable {
 
     func initialize() async throws -> CoreInitializeResult { throw refuse("initialize") }
     func clisRegistry() async throws -> CoreRegistryResult { CoreRegistryResult(clis: registry) }
+    func clisState() async throws -> CoreAgentsState {
+        if let agentsFailure { throw CoreError(agentsFailure, status: 409) }
+        if let agents { return agents }
+        // The 6 and 10 agent illustrations (RD13, RD28, RD42) draw every agent: they illustrate a registry past five, so they pin
+        // all of them, beyond the five-pin limit the app enforces (ND20).
+        guard [.six, .ten, .worst].contains(scenario) else { return CoreAgentsState.firstLaunch(registry) }
+        var state = CoreAgentsState.firstLaunch(registry, pinned: registry.map(\.id))
+        state.maxPinned = registry.count
+        return state
+    }
+    func clisTrack(cli: String, tracked: Bool) async throws -> CoreEntryResult { throw refuse("clis.track") }
+    func clisPin(cli: String, pinned: Bool, replaces: String?) async throws -> CoreEntryResult { throw refuse("clis.pin") }
+    func clisReorder(pinned: [String]) async throws -> CoreEntryResult { throw refuse("clis.reorder") }
 
     func inventoryRead() async throws -> CoreInventorySnapshot {
         CoreInventorySnapshot(items: [], hooks: [], problems: [], events: [:], roots: ["claude": "~/.claude", "codex": "~/.codex"])
@@ -67,9 +91,12 @@ final class EquipShotCore: CoreService, @unchecked Sendable {
     func usageScan(progress: (@Sendable (CoreUsageProgress) -> Void)?) async throws -> CoreUsageResult {
         if scenario == .scanning { try await Task.sleep(for: .seconds(3600)) }
         let cli = CoreCLITotals(skill: [:], agent: [:], hook: [:])
-        let window = CoreLogWindow(files: 0, oldest: nil, newest: nil)
+        // The shot's logs reach back 24 days in Claude Code and 9 in Codex: the list says the longest ("Sessions · last 24 days").
+        let now = Date()
+        let claude = CoreLogWindow(files: 0, oldest: EquipShotData.usageDay(now.addingTimeInterval(-24 * 86_400)), newest: nil)
+        let codex = CoreLogWindow(files: 0, oldest: EquipShotData.usageDay(now.addingTimeInterval(-9 * 86_400)), newest: nil)
         return CoreUsageResult(totals: CoreUsageTotals(claude: cli, codex: cli), sessions: CoreUsageSessions(claude: 0, codex: 0),
-                               windows: CoreUsageWindows(claude: window, codex: window), files: 0)
+                               windows: CoreUsageWindows(claude: claude, codex: codex), files: 0)
     }
 
     func loadoutRows() async throws -> CoreLoadoutRows {

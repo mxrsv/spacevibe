@@ -34,6 +34,11 @@ type Folder struct {
 	// CopyTarget: loadout.copyToOther writes a copy into OwnedBy here (the CLI's own skills or agents folder, or its
 	// hook file). False for the shared ~/.agents/skills, plugin and project folders.
 	CopyTarget bool `json:"copyTarget"`
+	// AlsoReadBy names who else reads this folder and is not an agent SpaceVibe knows, in words the shell shows as they
+	// are ("the Antigravity app and IDE" for ~/.gemini/config/skills; roots.ExtraSkills.AlsoReadBy). Omitted when empty.
+	// A removal that takes a skill from such a folder names them first: loadout.removeFrom refuses it, and
+	// loadout.removeMany takes it only when its alsoReadBy param names them.
+	AlsoReadBy string `json:"alsoReadBy,omitempty"`
 }
 
 // ownFolders are a CLI's own global skills folder, agents folder and hook file, read by that CLI alone.
@@ -67,6 +72,49 @@ func sharedSkills(items []Item) []Item {
 	return out
 }
 
+// extraSkills are the skills of a skills-only agent (roots.SkillsAgent) as extra items: not removable through the v5
+// writes, like sharedSkills. A tag replaces "local" in the id, so a skill of one of the agent's extra folders never
+// shares an id with the same entry in its own folder. It returns new items (C1).
+func extraSkills(items []Item, cli CLI, tag string) []Item {
+	out := make([]Item, len(items))
+	for i, item := range items {
+		if tag != "" {
+			item.ID = string(cli) + ":skill:" + tag + ":" + item.Entry
+		}
+		item.Removable = false
+		out[i] = item
+	}
+	return out
+}
+
+// hasFolder reports whether the table lists the skills folder at path.
+func hasFolder(folders []Folder, path string) bool {
+	return slices.ContainsFunc(folders, func(f Folder) bool { return f.Kind == KindSkill && f.Path == trimSlash(path) })
+}
+
+// withReader adds id to the readers of the skills folder at path, when the table lists it. It returns a new table
+// with a new ReadBy for that folder (C1); the order of ReadBy is set by readersMap.
+func withReader(folders []Folder, path, id string) []Folder {
+	out := slices.Clone(folders)
+	for i := range out {
+		if out[i].Kind == KindSkill && out[i].Path == trimSlash(path) && !slices.Contains(out[i].ReadBy, id) {
+			out[i].ReadBy = append(slices.Clone(out[i].ReadBy), id)
+		}
+	}
+	return out
+}
+
+// readersOfFolders is who reads each global skills folder of the table, by path.
+func readersOfFolders(folders []Folder) map[string][]string {
+	out := map[string][]string{}
+	for _, f := range folders {
+		if f.Kind == KindSkill {
+			out[f.Path] = f.ReadBy
+		}
+	}
+	return out
+}
+
 // mapped is one loadout.rows answer's readers map: the folder table, and copies of the v5 items, the extra items and
 // the hooks with Folder (and for items RealPath) set.
 type mapped struct {
@@ -94,7 +142,8 @@ func readersMap(global []Folder, items, extra []Item, hooks []Hook, registry []c
 	}
 	for _, f := range global {
 		byPath[f.Path] = len(folders)
-		folders = append(folders, Folder{Path: f.Path, Kind: f.Kind, ReadBy: slices.Clone(f.ReadBy), OwnedBy: f.OwnedBy, CopyTarget: f.CopyTarget})
+		folders = append(folders, Folder{Path: f.Path, Kind: f.Kind, ReadBy: slices.Clone(f.ReadBy), OwnedBy: f.OwnedBy, CopyTarget: f.CopyTarget,
+			AlsoReadBy: f.AlsoReadBy})
 	}
 	withFolders := func(list []Item) []Item {
 		if list == nil {

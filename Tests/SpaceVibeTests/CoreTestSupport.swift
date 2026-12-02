@@ -8,6 +8,10 @@ class UnservedCore: CoreService, @unchecked Sendable {
 
     func initialize() async throws -> CoreInitializeResult { throw unserved() }
     func clisRegistry() async throws -> CoreRegistryResult { throw unserved() }
+    func clisState() async throws -> CoreAgentsState { throw unserved() }
+    func clisTrack(cli: String, tracked: Bool) async throws -> CoreEntryResult { throw unserved() }
+    func clisPin(cli: String, pinned: Bool, replaces: String?) async throws -> CoreEntryResult { throw unserved() }
+    func clisReorder(pinned: [String]) async throws -> CoreEntryResult { throw unserved() }
     func inventoryRead() async throws -> CoreInventorySnapshot { throw unserved() }
     func usageScan(progress: (@Sendable (CoreUsageProgress) -> Void)?) async throws -> CoreUsageResult { throw unserved() }
     func loadoutRows() async throws -> CoreLoadoutRows { throw unserved() }

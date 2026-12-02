@@ -19,7 +19,7 @@ struct FrameSidebarItem: View {
 
     let title: String
     let icon: FrameIcon
-    /// The category tone of an Agents page's icon (Skills, Subagents, Hooks, Rules); nil keeps the item's ink.
+    /// The category tone of an Equipment page's icon (Skills, Subagents, Hooks, Rules); nil keeps the item's ink.
     var iconTone: Color?
     var value: String?
     var mark: Mark?
@@ -40,7 +40,7 @@ struct FrameSidebarItem: View {
                 Spacer(minLength: 0)
                 if value != nil || mark != nil {
                     HStack(spacing: SpaceRole.step6) {
-                        // DS-R2: sidebar values are figures, in SF Pro Rounded (the mock's `.nv .tv`).
+                        // DS-R2: sidebar values are figures, in Inter with tabular digits (the mock's `.nv .tv`).
                         if let value { FigureText(value, role: .quiet).lineLimit(1) }
                         if let mark { FrameSeverityMark(mark: mark) }
                     }
@@ -95,7 +95,7 @@ private struct FrameSidebarItemStyle: ButtonStyle {
     }
 }
 
-/// A sidebar group head (Triage, Agents, Watch): quiet medium, ink3 (DS2).
+/// A sidebar group head (Equipment, Upkeep): quiet medium, ink3 (DS2).
 struct FrameSidebarGroupHead: View {
     let title: String
 

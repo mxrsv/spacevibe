@@ -95,6 +95,10 @@ struct FrameRow: Identifiable, Equatable, Sendable {
         let counted = all.compactMap(\.count)
         if counted.contains(where: { $0 > 0 }) { return .ran }
         if all.contains(.unknown) { return .unknown }
+        // A Skill or Subagent that a CLI SpaceVibe cannot count also holds (Cursor CLI, OpenCode, Antigravity CLI, or a
+        // CLI with no logs scanned) is not known to be unused: zero counted sessions elsewhere say nothing about that CLI.
+        // So it is never Never ran, and never suggested for removal (ND38; MC1: no guess).
+        if kind != .hook, all.contains(where: { if case .unmeasurable = $0 { true } else { false } }) { return .unmeasurable }
         if !counted.isEmpty { return .neverRan }
         if all.contains(.scanning) { return .pending }
         return .unmeasurable

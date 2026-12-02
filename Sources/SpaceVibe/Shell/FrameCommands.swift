@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The frame's menu-bar shortcuts, in one place so the reserved list (`FrameShortcut.reserved`) and the menus cannot differ.
 enum FrameCommandMap {
-    /// ⌘1 to ⌘8 open the pages in sidebar order (RD39), through `FrameRoute.page(forShortcut:)`.
+    /// ⌘1 to ⌘9 open the pages in sidebar order (RD39), through `FrameRoute.page(forShortcut:)`.
     static let pageShortcuts: [(page: FramePage, shortcut: FrameShortcut)] = (1...FramePage.allCases.count).compactMap { number in
         guard let page = FrameRoute.page(forShortcut: number), let key = String(number).first else { return nil }
         return (page, FrameShortcut(key))
@@ -45,7 +45,7 @@ extension FocusedValues {
     }
 }
 
-/// The redesign's menu-bar commands, installed by `SpaceVibeApp`: Settings (⌘,), Undo and Redo, Find (⌘F), the eight pages (⌘1 to ⌘8), the inspector (⌘I), Refresh (⌘R)
+/// The redesign's menu-bar commands, installed by `SpaceVibeApp`: Settings (⌘,), Undo and Redo, Find (⌘F), the nine pages (⌘1 to ⌘9), the inspector (⌘I), Refresh (⌘R)
 /// and the Item menu with the selected row's actions (`frameSelectedRowActions`). Every one is also reachable by VoiceOver
 /// and Full Keyboard Access through the menu bar.
 struct FrameCommands: Commands {
