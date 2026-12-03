@@ -4,15 +4,22 @@
 
 SpaceVibe is a native macOS app that shows and edits what Claude Code and Codex are equipped with. Two parts, named the same everywhere ([GLOSSARY.md](GLOSSARY.md)): the **core** is the Go engine in `core/` (binary `spacevibe`), the **shell** is the SwiftUI app in `Sources/SpaceVibe`.
 
-## Read before work
+## Map
 
-Always: [PRODUCT.md](PRODUCT.md) (purpose, jobs in priority order, colour meanings; wins any UI or copy conflict) and [GLOSSARY.md](GLOSSARY.md) (one word, one meaning; use these terms in comments, labels and docs). Read the rest only when the task touches it; the [docs map](docs/README.md) names the one current document per topic and holds the spec and plan templates:
+Where to go for a task. The [docs map](docs/README.md) names the one current page per topic.
 
-- UI of any page: [design language](docs/DESIGN-LANGUAGE.md), then the spec and plan of that page. The design language is this repo's `DESIGN.md` under the owner's global FE-rules (`~/.claude/rules/frontend.md`): where it or [PRODUCT.md](PRODUCT.md) differs from them, this repo wins (the icon sets are one such case, D72).
-- A decision or its wording: the [interface and vocabulary decisions](docs/specs/2026-11-06-spacevibe-linear-identity-decisions.md) (ids `D1` onward) and the [core and SpaceVibe identity decisions](docs/specs/2026-11-07-core-port-and-spacevibe-identity-decisions.md) (ids `SV1` to `SV18`: the Go core, the rename, distribution, the licence). Cite the id; never narrow one (W20).
-- An engine subsystem (the Go core under `core/`): its page in the [internals index](docs/internals/README.md).
-
-A change to a documented responsibility, interface, state transition, path or failure behavior updates the owning page in the same PR. A refactor that keeps the contract needs no prose change. Each fact lives in one page; link to it, do not copy it.
+- Always: [PRODUCT.md](PRODUCT.md) (purpose, jobs in priority order, colour meanings; wins any UI or copy conflict) and [GLOSSARY.md](GLOSSARY.md) (use its terms in comments, labels and docs).
+- App UI: [design language](docs/DESIGN-LANGUAGE.md), then the [redesign spec](docs/specs/2026-11-20-spacevibe-redesign.md) and [shell-data-flow.md](docs/internals/shell-data-flow.md). The design language is this repo's `DESIGN.md` under the owner's global `~/.claude/rules/frontend.md`; where it or PRODUCT.md differs, this repo wins (D72 is one case).
+- Go core: [overview.md](docs/internals/overview.md), then the subsystem's page in the [internals index](docs/internals/README.md); the shell-to-core wire is [core-protocol.md](docs/internals/core-protocol.md).
+- Site: [site/README.md](site/README.md) (build, redirects, Vercel deploy); never deploy before the [landing spec's gates](docs/specs/2026-11-05-spacevibe-landing.md#deploy-gates).
+- Release or update key: the [release runbook](docs/operations/release.md), with B8 and B9 below.
+- A decision or its wording: `D<n>` in the [interface ledger](docs/specs/2026-11-06-spacevibe-linear-identity-decisions.md), `SV<n>` in the [SV ledger](docs/specs/2026-11-07-core-port-and-spacevibe-identity-decisions.md), other ids in the [id table](docs/README.md#id-namespaces). Cite the id; never narrow one (W20).
+- Specs: [docs/specs/](docs/specs/), plus legacy plans in [docs/plans/](docs/plans/) that still hold handoffs; each record's own `Status` line is the truth, and the [specs and plans table](docs/README.md#specs-and-plans) says which are active. Shipped backlog items are ticked in [BACKLOG.md](docs/BACKLOG.md) (B10).
+- Code: [core/](core/) (Go engine: `cmd/spacevibe`, `internal/<subsystem>`), [Sources/SpaceVibe](Sources/SpaceVibe) (SwiftUI shell, the window in `Shell/`), [Tests/SpaceVibeTests](Tests/SpaceVibeTests), [site/](site/), [scripts/](scripts/).
+- Done check: [scripts/test.sh](scripts/test.sh) (Go, then Swift; never bare `swift test`, B2); site: `cd site && npm run build && node --test tests/*.test.mjs`; UI by eye on synthetic data: [scripts/dev-fixture.sh](scripts/dev-fixture.sh).
+- Traps: [Known traps](#known-traps), the [Swift-to-Go traps](docs/internals/overview.md#swift-to-go-traps), and the "Rules that are easy to get wrong" section of each internals page.
+- Sibling repos: none is called at run time. Until the landing gates pass, `spacevibe.dev` is served by `spacevibe-hub`; `/live` belongs to `spacevibe-active` (SV16).
+- Docs follow code: a change to a documented responsibility, interface, state transition, path or failure behavior updates the owning page in the same PR; a refactor that keeps the contract needs none. Each fact lives in one page; link to it.
 
 ## App: SwiftUI shell over the Go core
 
