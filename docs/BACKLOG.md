@@ -367,17 +367,17 @@ Built on 2026-11-23: the owner approved the before/after review of this section 
 - [x] **BL-LAND-1** Page does not scroll sideways at 768 px · `P1` `bug` · from M1
   - [site-header.tsx](../site/components/landing/site-header.tsx) overflows its frame from 768 to about 860 px; at 768 the page is 813 px wide (`LP-A3` covers only 1440 and 390). → Show the desktop nav from `lg:`.
 - [x] **BL-LAND-2** Narrow bands keep the reason column · `P1` `bug` · from M1
-  - In the Limits and Activity bands of [cli-bands.tsx](../site/components/landing/cli-bands.tsx) the third `Ledger` column is 0 px wide at 768 to 820 px (Limits) and 768 to 900 px (Activity), so the reason is drawn one word per line and spills out of the panel over the capture (Limits at 768: 440 px tall, 89 px past its column). Limits is 9 px at 860 and 49 px at 900; at 960 the two are 109 and 44 px. → Split those bands in two columns from `lg:`. At 1024 the reason column is then 173 px (Limits) and 108 px (Activity): check it reads before closing.
+  - Since the redesign (spec L21–L39, 2026-11-27) the bands are in [bands.tsx](../site/components/landing/bands.tsx), which has no Limits or Activity band (L39) and stacks every band below `xl:`; what follows describes the removed `cli-bands.tsx`. In the Limits and Activity bands of `cli-bands.tsx` the third `Ledger` column is 0 px wide at 768 to 820 px (Limits) and 768 to 900 px (Activity), so the reason is drawn one word per line and spills out of the panel over the capture (Limits at 768: 440 px tall, 89 px past its column). Limits is 9 px at 860 and 49 px at 900; at 960 the two are 109 and 44 px. → Split those bands in two columns from `lg:`. At 1024 the reason column is then 173 px (Limits) and 108 px (Activity): check it reads before closing.
 - [x] **BL-LAND-3** Header button stays inside the gutter at 320 px · `P2` `ui` · from M1
   - The download button runs 16 px past the frame at 320 px; the page does not scroll. → Shorten the label or the padding on phones.
 - [x] **BL-LAND-4** Hero reading labels have room at 320 px · `P2` `ui` · from M1
   - The label column of layout B in [hero.tsx](../site/components/landing/hero.tsx) is 62 px wide at 320 px. → Give the row a phone layout.
 - [x] **BL-LAND-5** One breakpoint · `P2` `refactor` · from M1
-  - Media queries use `720 px` ([scene.tsx](../site/components/landing/scene.tsx)), `760 px` ([globals.css](../site/app/globals.css), [scene.css](../site/app/scene.css)) and `768 px` (Tailwind `md:`). → Align on `768 px`, with a tablet `--gutter: 28px`.
+  - Media queries use `720 px` (`scene.tsx`), `760 px` ([globals.css](../site/app/globals.css), `scene.css`) and `768 px` (Tailwind `md:`). → Align on `768 px`, with a tablet `--gutter: 28px`. The redesign (spec L21–L39, 2026-11-27) removed `scene.tsx` and `scene.css` with the planet scene; the media queries of [globals.css](../site/app/globals.css) break at `1024 px` (the `28px` gutter) and `768 px` only.
 - [x] **BL-LAND-6** FAQ question has vertical padding · `P2` `ui` · from M1
   - `<summary>` in [faq-section.tsx](../site/components/landing/faq-section.tsx) has a minimum height and no vertical padding. At 320 px two questions wrap to two lines and sit 6 px from the row's edges, where a one-line question has 18 px; no question wraps to three lines today. → Add `py-3.5`.
 - [x] **BL-LAND-7** Phone shows the part of a screen that matters · `P2` `ui` `decision` (landing spec, "Inferred, not decided") · from M4
-  - [app-window.tsx](../site/components/landing/app-window.tsx) shows a capture at `190%` width on phones and cuts its right 47%: byte totals, session bars, the `Allow / Ask / Deny` pickers and the action buttons of `clean.webp`, `skills.webp` and `rules.webp`. → Owner call: horizontal pan (`max-md:overflow-x-auto`, a right-edge fade, "Swipe to inspect · demo data"), or dedicated `srcMobile` crops.
+  - `app-window.tsx` shows a capture at `190%` width on phones and cuts its right 47%: byte totals, session bars, the `Allow / Ask / Deny` pickers and the action buttons of `clean.webp`, `skills.webp` and `rules.webp`. → Owner call: horizontal pan (`max-md:overflow-x-auto`, a right-edge fade, "Swipe to inspect · demo data"), or dedicated `srcMobile` crops. The redesign (spec L21–L39, 2026-11-27) removed `app-window.tsx` and the captures; [stage-window.tsx](../site/components/landing/app-stage/stage-window.tsx) draws each screen at 1x and pans it sideways where the page is narrower, with a right-edge fade below `md:`.
 
 ### Colour and focus
 
@@ -386,7 +386,7 @@ Built on 2026-11-23: the owner approved the before/after review of this section 
 - [x] **BL-LAND-9** Focus outline reaches 3:1 · `P1` `a11y` · from M1
   - `:focus-visible` in [globals.css](../site/app/globals.css) is the accent at 75%, 2.57 to 2.73:1 on the page's surfaces (WCAG 1.4.11), and sets a radius on every element that has none. → A 3:1 outline that keeps each element's own corner.
 - [x] **BL-LAND-10** Accent is the app's primary · `P2` `ui` · from M1
-  - The page uses the v5 blue `#4164ed`; the redesigned app in the captures uses `primaryAction` `#0B6FE4`. → Adopt the redesign value. Four places copy the blue as a raw `rgb(65 100 237)` and a token change misses them: `::selection` and `:focus-visible` in [globals.css](../site/app/globals.css), `--scene-core-shadow` and `--scene-orbit-wash` in [scene.css](../site/app/scene.css).
+  - The page uses the v5 blue `#4164ed`; the redesigned app in the captures uses `primaryAction` `#0B6FE4`. → Adopt the redesign value. Four places copy the blue as a raw `rgb(65 100 237)` and a token change misses them: `::selection` and `:focus-visible` in [globals.css](../site/app/globals.css), `--scene-core-shadow` and `--scene-orbit-wash` in `scene.css`. The redesign (spec L21–L39, 2026-11-27) removed `scene.css`, made the accent the new app's violet `#7256F6` (L35), and has `::selection` and `:focus-visible` in [globals.css](../site/app/globals.css) read `--color-accent` instead of a raw copy.
 - [x] **BL-LAND-11** Surfaces are Graphite, no hue cast (`RD9`) · `P2` `ui` · from M1
   - The page's surfaces are cool-tinted (`#0d0f12`, `#111318`, `#15181d`); the app's are `canvasSurface` `#111214`, `groupSurface` `#191A1D`, `sidebarSurface` `#141518`. → Take the values from `DS-R1`. The old bundle proposed four hex values; only `#111214` is an app token. `--color-glass` in [globals.css](../site/app/globals.css) and the header background in [site-header.tsx](../site/components/landing/site-header.tsx) copy `--color-s1` as a raw `rgb(13 15 18)`, and `themeColor` in [layout.tsx](../site/app/layout.tsx) copies `--color-bg`: change them with the tokens.
 
@@ -401,7 +401,7 @@ Built on 2026-11-23: the owner approved the before/after review of this section 
 - [x] **BL-LAND-15** Whole-page Activity capture (`LP-R4`) · `P2` `ui` `blocked` (the redesigned Activity page does not render in a headless capture) · from M2
   - Obsolete: the redesign (spec L21–L39, 2026-11-27) removed the Activity band and its capture; the page shows Skills, Subagents, Hooks and Rules (L39).
 - [x] **BL-LAND-16** Activity `alt` describes what the image shows · `P1` `a11y` · from M2
-  - The `alt` in [shots.ts](../site/components/landing/shots.ts) names `Show Terminal` and `Copy Session Id`, which the image does not show. → Describe the image as it is, until BL-LAND-15.
+  - The `alt` in `shots.ts` names `Show Terminal` and `Copy Session Id`, which the image does not show. → Describe the image as it is, until BL-LAND-15. The redesign (spec L21–L39, 2026-11-27) removed `shots.ts`, the Activity band and `activity.webp` (L39), as BL-LAND-15 records.
 - [x] **BL-LAND-17** Hero `77%` has the app's colour · `P1` `bug` · from M2
   - Layout B shows "77% left in the Codex 5-hour window" in green (`tone: "ok"` in [content.ts](../site/components/landing/content.ts)); `limits.webp` shows that window's bar in amber. → Match the app. The meter fill in [hero.tsx](../site/components/landing/hero.tsx) is `bg-ok` whatever the tone, so the tone alone does not recolour the bar.
 - [x] **BL-LAND-18** Hero icons carry no state colour · `P2` `ui` · from M2
@@ -429,11 +429,11 @@ Built on 2026-11-23: the owner approved the before/after review of this section 
 ### Scene and bands
 
 - [x] **BL-LAND-27** Idle loops in the scene · `P2` `ui` `decision` (`FE-M1` against `L2`; landing spec, "Inferred, not decided") · from M5
-  - [scene.css](../site/app/scene.css) runs 5 infinite animations while the page is idle (`scene-drift`, `star-drift`, `star-twinkle`, `orbit-run`, `scene-breathe` over blurred circles). → Owner call: static, or subtle motion; the audit proposed dropping `scene-breathe` and `scene-drift`.
+  - `scene.css` runs 5 infinite animations while the page is idle (`scene-drift`, `star-drift`, `star-twinkle`, `orbit-run`, `scene-breathe` over blurred circles). → Owner call: static, or subtle motion; the audit proposed dropping `scene-breathe` and `scene-drift`. The redesign (spec L21–L39, 2026-11-27) removed the scene and `scene.css` (L24); each effect of [motion.tsx](../site/components/landing/motion.tsx) runs once and nothing moves while the page is idle (L26).
 - [x] **BL-LAND-28** Planet fades into the first band · `P2` `ui` · from M5
   - The hero's planet arc is cut hard at the bottom edge of `#top`. → Add a 140 px bottom fade from `.scene[data-variant="hero"]` into `--color-bg`.
 - [x] **BL-LAND-29** Download band has a centred backdrop · `P2` `ui` · from M5
-  - [download-band.tsx](../site/components/landing/download-band.tsx) draws a dot grid and a veil biased to the left behind centred copy. → Remove the dot grid and use a centred radial veil.
+  - `download-band.tsx` draws a dot grid and a veil biased to the left behind centred copy. → Remove the dot grid and use a centred radial veil. The redesign (spec L21–L39, 2026-11-27) replaced the download band with the two ending cards of [ending.tsx](../site/components/landing/ending.tsx) (L29), on the reference's dot grid (L24).
 - [x] **BL-LAND-30** Band icons are SpaceVibe's own page icons (`RD23`) · `P2` `ui` · from M5
   - `band-icon.ts` used Lucide icons; it is now [band-icon.tsx](../site/components/landing/band-icon.tsx). → Inline the 5 Bold page icons from [PageIcons.json](../Resources/PageIcons.json).
 - [x] **BL-LAND-31** Ledger rows carry the CLI marks · `P2` `ui` · from M5
@@ -450,7 +450,7 @@ Built on 2026-11-23: the owner approved the before/after review of this section 
 - [x] **BL-LAND-35** "Codex", not "Codex CLI" · `P2` `copy` · from M6
   - The lede and the FAQ say "Codex CLI"; the glossary names the CLI "Codex". On `/` only the FAQ shows it: the long lede is drawn by layout `now` alone, on `/hero-lab`. → Use the glossary name.
 - [x] **BL-LAND-36** No "dead" in an `alt` · `P2` `copy` · from M6
-  - The Clean `alt` in [shots.ts](../site/components/landing/shots.ts) says "never-ran or dead skills"; the glossary avoids "dead". → Reword it.
+  - The Clean `alt` in `shots.ts` says "never-ran or dead skills"; the glossary avoids "dead". → Reword it. The redesign (spec L21–L39, 2026-11-27) removed `shots.ts`, the captures and the Clean band (L39).
 - [ ] **BL-LAND-37** Clean ledger says what differs per CLI · `P2` `copy` · from M6
   - The Codex row now reads "Moved, .jsonl.zst too", the one difference [clean.md](internals/clean.md) backs: only Codex keeps compressed logs. Keeping the usage totals and locking the logs of a running session hold for both CLIs, so neither tells the rows apart. → Find a second true per-CLI difference for the Claude Code row, which still reads "Moved, with Undo", or close the item as it stands.
 - [x] **BL-LAND-38** Limits ledger says what differs per CLI · `P2` `copy` · from M6
@@ -498,7 +498,7 @@ Built on 2026-11-23: the owner approved the before/after review of this section 
 ### Dead code
 
 - [x] **BL-LAND-57** Remove the unused `AppWindow` props · `P4` `refactor` · from housekeeping
-  - No caller passes `style` to `AppWindow` in [app-window.tsx](../site/components/landing/app-window.tsx). Since BL-LAND-22 took the windows out of the hero, none passes `lights`, `priority`, `bleed` or `className` either: [cli-bands.tsx](../site/components/landing/cli-bands.tsx) passes `shot` and `caption` only. → Remove the five props, the `LIGHTS` list they drew and the three `--color-light-*` tokens only it reads. `phoneShift` in [shots.ts](../site/components/landing/shots.ts) is `0` for every capture that has it since BL-LAND-22, so it only flags a capture that pans: make it a flag and drop the `--phone-offset` shift.
+  - Done 2026-11-27 with the redesign (`6633a16`): `app-window.tsx`, `cli-bands.tsx` and `shots.ts` went with the captures, and with them `AppWindow`, its unused props, the `LIGHTS` list, `phoneShift` and the `--phone-offset` shift. The three `--color-light-*` tokens in [globals.css](../site/app/globals.css) stay: the title bar of [stage-window.tsx](../site/components/landing/app-stage/stage-window.tsx) and [app-stage.css](../site/components/landing/app-stage/app-stage.css) read them.
 - [x] **BL-LAND-58** Remove unused tokens · `P4` `refactor` · from housekeeping
   - Done 2026-11-27 with the redesign: removed `--font-mono`, `--color-danger`, `--color-claude`, `--color-codex`, `--radius-card` and `--color-stage-inset` (with its `--inset`) from [globals.css](../site/app/globals.css), and the "two CLI identities" sentence of the token comment. `--shadow-lift`, `--color-accent-text` and `--text-h1` stay: the redesign reads them.
 - [ ] **BL-LAND-59** Tidy the header markup · `P4` `refactor` · from housekeeping
