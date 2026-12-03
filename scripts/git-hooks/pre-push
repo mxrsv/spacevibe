@@ -1,0 +1,6 @@
+#!/bin/sh
+# Blocks a push that adds dead links to living docs. The logic lives in ~/.claude/scripts/pre-push-docs-anchors.sh
+# (rules/core/workflow.md, Done check); machines without it skip the check.
+s="$HOME/.claude/scripts/pre-push-docs-anchors.sh"
+[ -f "$s" ] || exit 0
+exec bash "$s" "$@"
