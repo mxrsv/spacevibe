@@ -21,6 +21,9 @@ type CompressedOptions struct {
 	MaxBytes int64
 	// MaxLineBytes: longer lines are skipped. 0 or less means DefaultMaxLineBytes.
 	MaxLineBytes int
+	// OnDropped, when set, gets each object line that falls out of MaxBytes, in order, before the kept lines are passed
+	// on (the line is valid only during the call). A reader that must know what came before its window reads it here.
+	OnDropped func(line []byte)
 }
 
 // CompressedLogReader is the same Read for a `.zst` log. It cannot seek or be appended to, so it reads the whole file
@@ -30,6 +33,7 @@ type CompressedLogReader struct {
 	path         string
 	maxBytes     int64
 	maxLineBytes int
+	onDropped    func(line []byte)
 
 	invalidLines  int
 	stamp         fileStamp
@@ -50,7 +54,7 @@ func NewCompressedLogReader(path string, opts CompressedOptions) *CompressedLogR
 	if maxBytes <= 0 {
 		maxBytes = int64(^uint64(0) >> 1)
 	}
-	return &CompressedLogReader{path: path, maxBytes: maxBytes, maxLineBytes: maxLine}
+	return &CompressedLogReader{path: path, maxBytes: maxBytes, maxLineBytes: maxLine, onDropped: opts.OnDropped}
 }
 
 // InvalidLines counts lines skipped as not-an-object over all full reads.
@@ -86,6 +90,7 @@ func (r *CompressedLogReader) Read(onLine func([]byte), onReset func()) (ReadRes
 	}
 
 	tail := newLineTail(r.maxBytes)
+	tail.onDrop = r.onDropped
 	invalid := 0
 	oversized, err := ForEachLine(r.path, r.maxLineBytes, func(line []byte) error {
 		first, last := trimmedEnds(line)
@@ -127,6 +132,7 @@ type lineTail struct {
 	head       int
 	bytes      int64
 	dropped    bool
+	onDrop     func(line []byte)
 	peakStored int // the most slots storage ever held, evicted ones included: what a test asserts to show memory stayed bounded
 }
 
@@ -140,6 +146,9 @@ func (t *lineTail) append(line []byte) {
 	t.bytes += int64(len(line))
 	for t.bytes > t.maxBytes && t.count() > 1 {
 		t.bytes -= int64(len(t.storage[t.head]))
+		if t.onDrop != nil {
+			t.onDrop(t.storage[t.head])
+		}
 		t.storage[t.head] = nil
 		t.head++
 		t.dropped = true

@@ -2,6 +2,7 @@ package activity
 
 import (
 	"context"
+	"io"
 	"sort"
 	"sync"
 	"time"
@@ -44,13 +45,23 @@ func NewEngine() *Engine { return &Engine{cache: map[string]*cacheEntry{}} }
 func (e *Engine) advance(f logFile, maxBytes int64, nowMs float64) (entry *cacheEntry, unreadable bool) {
 	entry, ok := e.cache[f.path]
 	if !ok {
-		var reader logs.LogReader
-		if logs.IsCompressed(f.path) {
-			reader = logs.NewCompressedLogReader(f.path, logs.CompressedOptions{MaxBytes: maxBytes})
-		} else {
-			reader = logs.NewTailReader(f.path, logs.TailOptions{MaxBytes: maxBytes, AnyLineShape: true})
+		entry = &cacheEntry{state: newLogState(f.cli)}
+		// A Codex read that starts inside the log must learn whether it starts inside a fork's copy of its parent
+		// (logs.CodexForkCopy): a compressed log is decompressed whole anyway, so the lines before the window go through
+		// the copy's sorting unfolded; a plain one is probed at its head.
+		var onTruncate func(io.ReaderAt, int64, int64)
+		var onDropped func([]byte)
+		if f.cli == CLICodex {
+			onTruncate = func(file io.ReaderAt, size, start int64) {
+				entry.state.forkCopy.StartInside(logs.CodexForkCopyCovers(file, size, start))
+			}
+			onDropped = func(line []byte) { entry.state.forkCopy.Feed(line, func([]byte, bool) {}) }
 		}
-		entry = &cacheEntry{reader: reader, state: newLogState(f.cli)}
+		if logs.IsCompressed(f.path) {
+			entry.reader = logs.NewCompressedLogReader(f.path, logs.CompressedOptions{MaxBytes: maxBytes, OnDropped: onDropped})
+		} else {
+			entry.reader = logs.NewTailReader(f.path, logs.TailOptions{MaxBytes: maxBytes, AnyLineShape: true, OnTruncate: onTruncate})
+		}
 		e.cache[f.path] = entry
 	}
 	result, err := entry.reader.Read(

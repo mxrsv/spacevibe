@@ -71,6 +71,9 @@ type TailOptions struct {
 	MaxLineBytes int
 	// AnyLineShape passes every non-blank line, not only those that look like a JSON object.
 	AnyLineShape bool
+	// OnTruncate, when set, is called when a read starts late because of MaxBytes, before the first line of that read
+	// (and again after a reset that starts late). It gets the open file, its size and the offset reading starts at.
+	OnTruncate func(file io.ReaderAt, size, start int64)
 }
 
 // TailReader is an incremental, read-only line reader for plain `.jsonl` logs. It remembers its byte offset, so a
@@ -86,6 +89,7 @@ type TailReader struct {
 	maxBytes     int64
 	maxLineBytes int
 	shapeCheck   bool
+	onTruncate   func(file io.ReaderAt, size, start int64)
 
 	offset         int64
 	invalidLines   int
@@ -107,7 +111,7 @@ func NewTailReader(path string, opts TailOptions) *TailReader {
 	if maxBytes <= 0 {
 		maxBytes = int64(^uint64(0) >> 1)
 	}
-	return &TailReader{path: path, maxBytes: maxBytes, maxLineBytes: maxLine, shapeCheck: !opts.AnyLineShape}
+	return &TailReader{path: path, maxBytes: maxBytes, maxLineBytes: maxLine, shapeCheck: !opts.AnyLineShape, onTruncate: opts.OnTruncate}
 }
 
 // Path is the file this reader follows.
@@ -162,6 +166,9 @@ func (r *TailReader) Read(onLine func([]byte), onReset func()) (ReadResult, erro
 		r.offset = size - r.maxBytes
 		r.skipping = true
 		r.truncated = true
+		if r.onTruncate != nil {
+			r.onTruncate(f, size, r.offset)
+		}
 	}
 
 	invalidBefore, oversizedBefore := r.invalidLines, r.oversizedLines

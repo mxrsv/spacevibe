@@ -33,7 +33,7 @@ var (
 //
 // A copy opens only when the first line given is a session_meta with a non-empty forked_from_id and the next object
 // line is the parent's own session_meta (its id is that forked_from_id), which heads every copied rollout. A fork that
-// copied nothing, or a read that starts inside the file, has no copy.
+// copied nothing has no copy; a read that starts inside the file says so first with StartInside.
 //
 // The copy lasts while lines come less than CodexForkCopyGapMs apart. Lines after a thread_settings_applied inside that
 // burst are held: the copy ends with the child's own thread_settings_applied, so a turn the child started at once
