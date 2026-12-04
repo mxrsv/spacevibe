@@ -70,9 +70,9 @@ struct FrameOverlaySpecimens: View {
                 VStack(alignment: .leading, spacing: SpaceRole.step12) {
                     MenuPanel(entries: CLIMenuEntries.picker(options, chosen: "claude"), pick: { _ in }, close: {})
                     MenuPanel(entries: CLIMenuEntries.projects([
-                        .init(name: "payments-web", path: "~/Development/payments-web"),
-                        .init(name: "ledger-api", path: "~/Development/ledger-api"),
-                        .init(name: FrameSpecimenData.longName, path: FrameSpecimenData.longPath),
+                        .init(id: "payments-web", name: "payments-web", path: "~/Development/payments-web"),
+                        .init(id: "ledger-api", name: "ledger-api", path: "~/Development/ledger-api"),
+                        .init(id: "long", name: FrameSpecimenData.longName, path: FrameSpecimenData.longPath),
                     ], chosen: "payments-web"), width: BlockRole.menuWidth + BlockRole.menuDetailMaxWidth, pick: { _ in }, close: {})
                 }
             }

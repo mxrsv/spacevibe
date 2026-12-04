@@ -30,7 +30,12 @@ final class ActivityPageState {
 
     /// What finds the GUI app that hosts a session (RD36: `HostAppResolver`, no process started, no Automation permission),
     /// and what brings it forward. A test replaces both.
-    @ObservationIgnored var hostApp: (Int) -> HostApp? = { HostAppResolver.hostApp(of: pid_t(clamping: $0)) }
+    @ObservationIgnored var hostApp: (Int) -> HostApp? = { HostAppResolver.hostApp(of: pid_t(clamping: $0)) } {
+        didSet { hosts = [:] }
+    }
+    /// The host app found for each pid since the report on screen arrived: every live row's menu asks on every draw (RD36:
+    /// Show Terminal is disabled without one), and the walk up the process table is made once per pid per report.
+    @ObservationIgnored private var hosts: [Int: HostApp?] = [:]
     @ObservationIgnored var activateHost: (HostApp) -> Bool = { HostAppResolver.activate($0) }
     @ObservationIgnored var copyToPasteboard: (String) -> Void = { text in
         NSPasteboard.general.clearContents()
@@ -59,6 +64,7 @@ final class ActivityPageState {
         if report != seenReport {
             seenReport = report
             seenAt = now
+            hosts = [:]
         }
         return max(0, now.timeIntervalSince(seenAt) * 1000)
     }
@@ -170,7 +176,11 @@ final class ActivityPageState {
 
     /// RD36: the app that runs the session, or nil (tmux, screen, ssh, a dead parent), which disables the button.
     func host(of row: ActivitySessionRow) -> HostApp? {
-        row.isLive ? hostApp(row.session.pid) : nil
+        guard row.isLive else { return nil }
+        if let known = hosts[row.session.pid] { return known }
+        let found = hostApp(row.session.pid)
+        hosts[row.session.pid] = found
+        return found
     }
 
     func showTerminal(_ row: ActivitySessionRow, toasts: ToastCenter) {

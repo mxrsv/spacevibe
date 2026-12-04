@@ -28,6 +28,12 @@ struct EquipList: View {
         // RD44: the first shown row is selected on opening and whenever the filter, the CLI menu or the search hides the
         // selected one.
         .frameFirstRowSelection(page: list.kind.page, rows: list.visible.map(\.id), router: state.router ?? FrameRouter()) { state.select($0) }
+        // Space ticks the selected row, as on Inbox and Clean.
+        .onKeyPress(.space) {
+            guard let id = list.spaceTicks(state.router?.route.selection) else { return .ignored }
+            state.toggle(id)
+            return .handled
+        }
         .onDisappear { state.closeOverlays() }
     }
 
@@ -111,6 +117,9 @@ struct EquipList: View {
         let picked = list.picked
         if !picked.isEmpty {
             GroupHead("\(NumberWording.count(picked.count)) selected") {
+                // The way back from `Select N Suggested` and from any ticks: this head replaces the Never ran head while a
+                // row is ticked, so the pick's `Clear Selection` sits here.
+                ClearSelectionButton { state.clearSelection() }
                 Button("Add to…") { state.openSheet(.add, rows: picked.map(\.id)) }
                     .buttonStyle(PushButtonStyle(.control, size: .small))
                     .focusEffectDisabled()
@@ -120,12 +129,9 @@ struct EquipList: View {
             }
         } else if list.showsNeverRanHead {
             GroupHead("Never ran", count: list.neverRan.count, severity: list.neverRanSeverity) {
+                // Shown only while nothing is ticked (a tick turns the head into `N selected`), so it is always the pick.
                 if !list.suggested.isEmpty {
-                    if list.allSuggestedTicked {
-                        ClearSelectionButton { state.selectSuggested() }
-                    } else {
-                        SelectSuggestedButton(count: list.suggested.count) { state.selectSuggested() }
-                    }
+                    SelectSuggestedButton(count: list.suggested.count) { state.selectSuggested() }
                 }
             }
         }

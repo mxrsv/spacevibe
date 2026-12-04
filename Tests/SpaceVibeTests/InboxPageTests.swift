@@ -642,4 +642,20 @@ struct InboxBuildReviewTests {
         let fixed = InboxInputs(world: world, figure: world.figure(for: .inbox, loading: [], failed: []), now: S.now)
         #expect(FramePageContent.inbox(model: model, fixed: fixed, host: InboxShots.host(shot.state), state: state).dialog != nil)
     }
+
+    @Test("a removal hands the selection to the next row that stays, never back to the first row")
+    func selectionAfterRemoval() {
+        let order = ["a", "b", "b:fail", "c", "bal:b", "d"]
+        // The selected row is removed: the next row that stays, past the removed item's own other findings.
+        #expect(InboxActions.selectionAfterRemoval(of: ["b"], selection: "b", order: order) == "c")
+        // Several removed at once (Remove N): past all of them.
+        #expect(InboxActions.selectionAfterRemoval(of: ["b", "c"], selection: "b", order: order) == "d")
+        // The last row removed: the one before it.
+        #expect(InboxActions.selectionAfterRemoval(of: ["d"], selection: "d", order: order) == "bal:b")
+        // The only row: nothing is selected.
+        #expect(InboxActions.selectionAfterRemoval(of: ["a"], selection: "a", order: ["a"]) == nil)
+        // Another row is selected, or none: the selection stays as it is.
+        #expect(InboxActions.selectionAfterRemoval(of: ["b"], selection: "a", order: order) == "a")
+        #expect(InboxActions.selectionAfterRemoval(of: ["b"], selection: nil, order: order) == nil)
+    }
 }

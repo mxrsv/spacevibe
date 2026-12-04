@@ -163,7 +163,7 @@ struct ActivitySessionRow: Identifiable, Equatable, Sendable {
     }
 
     /// The Current tool section: the call on two lines, or why there is none.
-    var toolBlock: String? { session.currentTool.map { "\($0.name)\n\($0.target)" } }
+    var toolBlock: String? { session.currentTool.map { $0.target.isEmpty ? $0.name : "\($0.name)\n\($0.target)" } }
     var noToolNote: String {
         session.state == .unmeasurable ? "Unmeasurable: this CLI logs nothing while a tool runs." : "None running."
     }
@@ -336,6 +336,12 @@ struct ActivityPageData: Sendable {
 
     /// The rows a checkbox ticks: shown, live and stoppable (RD40: checkboxes exist because Stop is a bulk action).
     var stoppableIDs: [String] { sessionRows.filter(\.canStop).map(\.id) }
+
+    /// The row Space ticks: the selected session while Sessions shows it and it can be stopped, as its checkbox would.
+    func spaceTicks(_ selection: String?) -> String? {
+        guard input.tab == .sessions, let selection, stoppableIDs.contains(selection) else { return nil }
+        return selection
+    }
 
     /// The ticked rows Stop takes: only the ones shown and stoppable, so a tick hidden by the CLI menu never stops a session.
     var picks: [ActivitySessionRow] { sessionRows.filter { $0.canStop && input.ticked.contains($0.id) } }

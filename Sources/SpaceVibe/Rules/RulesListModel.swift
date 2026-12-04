@@ -162,6 +162,11 @@ struct RulesListModel: Equatable {
 
     func row(_ id: String?) -> RulesRuleRow? { rows.first { $0.id == id } }
 
+    /// The rule Space ticks: the selected one while it is shown and the file can be changed here, as its checkbox would.
+    func spaceTicks(_ selection: String?) -> String? {
+        isWritable ? rows.first { $0.id == selection }?.id : nil
+    }
+
     /// The rule table's zebra, as the mock's group draws it (`.tr:nth-child(odd)`, `style.css:142`): the head row is the
     /// group's first child, so the second rule, the fourth and so on carry the stripe.
     static func isStriped(_ index: Int) -> Bool { !index.isMultiple(of: 2) }

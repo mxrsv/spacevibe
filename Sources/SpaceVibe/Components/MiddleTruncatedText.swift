@@ -9,14 +9,19 @@ import SwiftUI
 /// `.font` and `.foregroundStyle` reach it through the environment, so it carries whatever tokens the screen composes.
 struct MiddleTruncatedText: View {
     let text: String
+    /// The tooltip when it is more than the line drawn (a Hook's whole command behind its script's name); the text otherwise.
+    var help: String?
 
-    init(_ text: String) { self.text = text }
+    init(_ text: String, help: String? = nil) {
+        self.text = text
+        self.help = help
+    }
 
     var body: some View {
         Text(verbatim: Self.shown(text))
             .lineLimit(1)
             .truncationMode(.middle)
-            .help(text)
+            .help(help ?? text)
             .accessibilityLabel(Text(verbatim: text))
     }
 

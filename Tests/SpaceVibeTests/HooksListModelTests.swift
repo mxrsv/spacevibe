@@ -96,6 +96,52 @@ struct HooksListModelTests {
         #expect(byEvent["Notification"]?.spoken == "Notification: 0 Hooks")
     }
 
+    @Test("under a CLI pick each node counts that CLI's Hooks, the rows a press on it shows; the events drawn stay the same")
+    func stripFollowsTheCLIPick() {
+        let all = Self.model()
+        let codex = Self.model(view: HooksViewState(cli: "codex"))
+        #expect(codex.nodes.map(\.event) == all.nodes.map(\.event), "the strip keeps its shape (FE-L1)")
+        let byEvent = Dictionary(uniqueKeysWithValues: codex.nodes.map { ($0.event, $0) })
+        // PreToolUse holds two Claude Code Hooks (one dead) and one of Codex: Codex's node is 1 and not critical.
+        #expect(byEvent["PreToolUse"]?.count == 1 && byEvent["PreToolUse"]?.mark == .plain)
+        #expect(byEvent["PostToolUse"]?.count == 0 && byEvent["PostToolUse"]?.mark == .empty)
+        for node in codex.nodes {
+            let shown = Self.model(view: HooksViewState(event: node.event, cli: "codex"))
+            #expect(shown.visible.count == node.count, "\(node.event): the node's number is the rows shown (FE-D3)")
+        }
+    }
+
+    @Test("an event and CLI pick that leave no row say so in the table; rows, a search miss and no pick draw no such line")
+    func emptyPick() {
+        #expect(Self.model().noMatch == nil)
+        #expect(Self.model(view: HooksViewState(event: "Notification")).noMatch == "No Hook fires on Notification.")
+        #expect(Self.model(view: HooksViewState(event: "Stop", cli: "codex")).noMatch == "No Codex Hook fires on Stop.")
+        #expect(Self.model(view: HooksViewState(event: "Stop")).noMatch == nil, "Stop has a Hook")
+        let claudeOnly = Self.sample.filter { $0.cli == .claude }
+        #expect(Self.model(claudeOnly, view: HooksViewState(cli: "codex")).noMatch == "Codex has no Hooks.")
+    }
+
+    @Test("Space ticks the selected Hook while it is shown and the page may write it; never a Codex or project Hook")
+    func spaceTicks() {
+        let list = Self.model()
+        #expect(list.spaceTicks("hook::lint@claude") == "hook::lint@claude")
+        #expect(list.spaceTicks("hook::cx-guard@codex") == nil, "SpaceVibe writes Hooks only into Claude Code")
+        #expect(list.spaceTicks(nil) == nil)
+        let stop = Self.model(view: HooksViewState(event: "Stop"))
+        #expect(stop.spaceTicks("hook::lint@claude") == nil, "a row the strip hides is never ticked")
+    }
+
+    @Test("a dead Hook reads Script missing even with errors in the last 7 days: the missing script is why it fails")
+    func deadBeforeFailing() {
+        let hooks = [Self.hook("gone", dead: true, cells: ["claude": Self.runs(12, errors: 5, week: [1, 1, 1, 0, 0, 1, 1]), "codex": .missing])]
+        let list = Self.model(hooks)
+        let row = list.row("hook::gone@claude")
+        #expect(row?.errorsLastWeek == 5)
+        #expect(row?.statusLine == HooksStatusLine(tone: .critical, text: "Script missing"))
+        #expect(row?.subLine(foldsStatus: true) == "Script missing")
+        #expect(list.nodes.first { $0.event == "PreToolUse" }?.mark == .critical)
+    }
+
     // MARK: Hero and rows
 
     @Test("the hero equals the dead or never ran rows, the group head and the sidebar value")

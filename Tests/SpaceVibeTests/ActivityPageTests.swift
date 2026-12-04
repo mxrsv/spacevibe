@@ -194,15 +194,83 @@ struct ActivityPageTests {
     @Test("the row action is Stop…, destructive, on S, and off for an ended row or one the core cannot name again")
     func rowActions() {
         let model = FrameModel(core: StopFakeCore(), toasts: ToastCenter(announce: false))
-        let context = ActivityPageContext(model: model, state: ActivityPageState())
+        let state = ActivityPageState()
+        state.hostApp = { _ in nil }
+        let context = ActivityPageContext(model: model, state: state)
         let rows = ActivityPageData(input([session("a", state: .running), session("e", state: .ended),
                                            session("pid:7:unknown", cli: .codex, state: .running)])).sessionRows
-        let actions = rows.map { context.actions(for: $0) }
-        #expect(actions.allSatisfy { $0.map(\.title) == ["Stop…"] && $0[0].isDestructive && $0[0].shortcut == FrameShortcut("s", modifiers: []) })
-        #expect(actions.map { $0[0].isEnabled } == [true, false, false])
+        let toasts = ToastCenter(announce: false)
+        let actions = rows.map { context.actions(for: $0, toasts: toasts) }
+        // The row's one button is Stop…: Show Terminal's button is the inspector's, so it is a menu-only action.
+        let buttons = actions.map { $0.filter { !$0.isMenuOnly } }
+        #expect(buttons.allSatisfy { $0.map(\.title) == ["Stop…"] && $0[0].isDestructive && $0[0].shortcut == FrameShortcut("s", modifiers: []) })
+        #expect(buttons.map { $0[0].isEnabled } == [true, false, false])
         #expect(actions.allSatisfy { FrameRowAction.conflicts(in: $0).isEmpty })
         // RD46 / RD-R9: the selected row's Stop… keeps its red tint (the destructive push button).
-        #expect(actions[0][0].buttonKind == .destructive)
+        #expect(buttons[0][0].buttonKind == .destructive)
+        // A live session's menu leads with Show Terminal on ⇧⌘T (RD36, RD-R16), so Stop… is never its only action; an
+        // ended one has no terminal to show.
+        #expect(actions.map { $0.map(\.id) } == [["showTerminal", "stop"], ["stop"], ["showTerminal", "stop"]])
+        #expect(actions[0][0].shortcut == .showTerminal && !actions[0][0].isDestructive && actions[0][0].isMenuOnly)
+    }
+
+    @Test("Show Terminal in a session's menu brings its host app forward; with none it is disabled and says so (RD36); one lookup per pid")
+    func showTerminalFromTheMenu() throws {
+        let model = FrameModel(core: StopFakeCore(), toasts: ToastCenter(announce: false))
+        let state = ActivityPageState()
+        var lookups: [Int] = [], activated: [String] = []
+        state.hostApp = { pid in
+            lookups.append(pid)
+            return pid == 4242 ? HostApp(pid: 99, bundleIdentifier: "com.apple.Terminal", name: "Terminal") : nil
+        }
+        state.activateHost = { app in activated.append(app.name ?? ""); return true }
+        let context = ActivityPageContext(model: model, state: state)
+        let rows = ActivityPageData(input([session("a", state: .waiting, pid: 4242), session("b", state: .running, pid: 7)])).sessionRows
+        let toasts = ToastCenter(announce: false)
+        let actions = rows.map { context.actions(for: $0, toasts: toasts) }
+        // A second draw of the same rows asks nothing new.
+        _ = rows.map { context.actions(for: $0, toasts: toasts) }
+        #expect(lookups.sorted() == [7, 4242], "one lookup per pid, not one per draw")
+        let hosted = try #require(actions.flatMap { $0 }.first { $0.id == "showTerminal" && $0.isEnabled })
+        #expect(hosted.title == "Show Terminal")
+        hosted.perform()
+        #expect(activated == ["Terminal"] && toasts.current?.message.contains("Terminal") == true)
+        // No host app (tmux, screen, ssh): the same line, disabled, in the words the inspector uses.
+        let bare = actions.flatMap { $0 }.filter { $0.id == "showTerminal" && !$0.isEnabled }
+        #expect(bare.map(\.title) == [ActivityPageState.noHost] && bare.allSatisfy(\.isMenuOnly))
+    }
+
+    @Test("a failure's menu also holds Dismiss on ⇧⌘D; the row's one button stays Copy Command")
+    func failureActions() throws {
+        let model = FrameModel(core: StopFakeCore(), toasts: ToastCenter(announce: false))
+        let state = ActivityPageState()
+        let context = ActivityPageContext(model: model, state: state)
+        var failures = input([session("a", state: .running)], failures: [failure("pnpm lint")])
+        failures.tab = .failures
+        let row = try #require(ActivityPageData(failures).failures.first)
+        let toasts = ToastCenter(announce: false)
+        let actions = context.actions(for: row, toasts: toasts)
+        #expect(actions.map(\.id) == ["copyCommand", "dismiss"] && actions.filter { !$0.isMenuOnly }.map(\.title) == ["Copy Command"])
+        #expect(actions[1].shortcut == .dismiss && FrameRowAction.conflicts(in: actions).isEmpty)
+        actions[1].perform()
+        #expect(state.dismissed == [row.item.dismissKey])
+    }
+
+    @Test("Space ticks the selected session while it can be stopped; never an ended one, and nothing on Failures")
+    func spaceTicks() {
+        let base = input([session("a", state: .running), session("e", state: .ended)])
+        let data = ActivityPageData(base)
+        #expect(data.spaceTicks("claude:a") == "claude:a")
+        #expect(data.spaceTicks("claude:e") == nil && data.spaceTicks(nil) == nil)
+        var failures = base
+        failures.tab = .failures
+        #expect(ActivityPageData(failures).spaceTicks("claude:a") == nil)
+    }
+
+    @Test("the Current tool block is the call on two lines, and one line when the tool has no target")
+    func toolBlockWithoutTarget() {
+        let bare = ActivitySessionRow(session("t", state: .running, tool: CoreActivityTool(name: "TodoWrite", target: "")), cliName: "Claude Code", elapsedMs: 0)
+        #expect(bare.toolBlock == "TodoWrite")
     }
 
     @Test("the alert names exactly what was asked, capped at 5 with and N more; a row that cannot stop is left out")

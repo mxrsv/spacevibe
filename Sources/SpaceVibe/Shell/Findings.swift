@@ -130,7 +130,11 @@ enum Findings {
         for row in quiet where row.status == .neverRan {
             found.append(InboxFinding(id: row.id, job: .cleanUp, severity: .attention, subject: .row(row)))
         }
-        if let balance = balance(rows: rows, pinned: facts.pinned.filter(shownCLIs.contains), folders: folders) { found.append(balance) }
+        // One open Balance finding at most, and every kept one beside it: a kept gap never hides the next gap (RD26: Inbox
+        // can reach zero by keeping each in turn), and it stays under `N kept · Show` with its Stop Keeping.
+        let gaps = balances(rows: rows, pinned: facts.pinned.filter(shownCLIs.contains), folders: folders)
+        found += gaps.filter { facts.kept.contains($0.id) }
+        if let balance = gaps.first(where: { !facts.kept.contains($0.id) }) { found.append(balance) }
         for row in rows where row.kind == .hook {
             guard let errors = facts.hookErrorsLastWeek?[row.id], errors > 0 else { continue }
             found.append(InboxFinding(id: "\(row.id):fail", job: .control, severity: .attention, subject: .failingHook(row, errors: errors)))
@@ -149,12 +153,18 @@ enum Findings {
     }
 
     /// One Balance finding at most: the most-used item, by sessions in the pinned CLIs that have it, missing in a pinned CLI;
-    /// none with fewer than two pins ("Inferred, not decided": Balance finding). A row with an unknown cell is never judged.
-    /// Only what `Add to <CLI>` can do is offered: never a plugin or project item (the engine copies neither, "Inferred, not
-    /// decided": Project items), and never into a CLI that has no folder of the kind SpaceVibe copies into (`folders`, the
-    /// readers map: not installed, or no such folder). Without a readers map the engine is left to refuse.
-    static func balance(rows: [FrameRow], pinned: [String], folders: [CoreReadersFolder] = []) -> InboxFinding? {
-        guard pinned.count >= 2 else { return nil }
+    /// none with fewer than two pins ("Inferred, not decided": Balance finding). `kept` gaps are passed over, so the next
+    /// most-used gap is the finding once the first is kept.
+    static func balance(rows: [FrameRow], pinned: [String], folders: [CoreReadersFolder] = [], kept: Set<String> = []) -> InboxFinding? {
+        balances(rows: rows, pinned: pinned, folders: folders).first { !kept.contains($0.id) }
+    }
+
+    /// Every gap Balance could name, most sessions first (equal counts keep the rows' order). A row with an unknown cell is
+    /// never judged. Only what `Add to <CLI>` can do is offered: never a plugin or project item (the engine copies neither,
+    /// "Inferred, not decided": Project items), and never into a CLI that has no folder of the kind SpaceVibe copies into
+    /// (`folders`, the readers map: not installed, or no such folder). Without a readers map the engine is left to refuse.
+    static func balances(rows: [FrameRow], pinned: [String], folders: [CoreReadersFolder] = []) -> [InboxFinding] {
+        guard pinned.count >= 2 else { return [] }
         func canCopy(_ row: FrameRow, into cli: String) -> Bool {
             folders.isEmpty || folders.contains { $0.ownedBy == cli && $0.kind == row.kind && $0.copyTarget }
         }
@@ -164,8 +174,11 @@ enum Findings {
             let sessions = pinned.compactMap { row.cell($0).count }.reduce(0, +)
             return sessions > 0 ? (row, missing, sessions) : nil
         }
-        guard let top = scored.max(by: { $0.2 < $1.2 }) else { return nil }
-        return InboxFinding(id: "bal:\(top.0.id)", job: .balance, severity: .info, subject: .balance(top.0, missingIn: top.1, sessions: top.2))
+        return scored.enumerated().sorted { a, b in a.element.2 != b.element.2 ? a.element.2 > b.element.2 : a.offset < b.offset }
+            .map { top in
+                InboxFinding(id: "bal:\(top.element.0.id)", job: .balance, severity: .info,
+                             subject: .balance(top.element.0, missingIn: top.element.1, sessions: top.element.2))
+            }
     }
 
     /// The groups in page order, empty jobs left out.

@@ -105,6 +105,9 @@ struct RulesFrameModelTests {
         let list = model(snap, view: view)
         #expect(list.rows.map(\.rule.rule) == ["Bash", "Edit(~/.ssh/**)", "Read"])
         #expect(list.removal.map(\.rule) == ["Bash", "Read"] && list.primary == .removeSelected(2))
+        // Space ticks the selected rule while it is shown, as its checkbox would.
+        #expect(list.spaceTicks("global::Bash") == "global::Bash")
+        #expect(list.spaceTicks("project::Gone") == nil && list.spaceTicks(nil) == nil)
     }
 
     @Test("a file that does not parse: the band, nothing writable, no dial pressable, no row action")

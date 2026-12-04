@@ -10,6 +10,7 @@ struct ActivitySessionsList: View {
     let data: ActivityPageData
     let isWide: Bool
     @Environment(FrameChrome.self) private var chrome
+    @Environment(ToastCenter.self) private var toasts
 
     var body: some View {
         if data.isSessionsEmpty {
@@ -44,7 +45,7 @@ struct ActivitySessionsList: View {
 
     private func sessionRow(_ row: ActivitySessionRow) -> some View {
         let isSelected = data.input.selection == row.id
-        let actions = context.actions(for: row)
+        let actions = context.actions(for: row, toasts: toasts)
         return ItemRow(label: row.spoken, isSelected: isSelected, isKeyboardFocused: chrome.keyboardRow == row.id, select: {
             context.model.router.select(row.id)
             chrome.pointerSelected()

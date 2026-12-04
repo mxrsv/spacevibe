@@ -110,6 +110,12 @@ struct FrameRouteTests {
         #expect(FrameFirstRow.selection(current: "b", rows: ["a", "b"]) == "b", "a shown selection stays")
         #expect(FrameFirstRow.selection(current: "x", rows: ["a", "b"]) == "a", "the selected row was hidden")
         #expect(FrameFirstRow.selection(current: "x", rows: []) == nil, "nothing shown, nothing selected")
+        // A write took the selected row: its successor, when shown, never the first row.
+        let gone = FrameSuccessor(leaving: ["x"], next: "b")
+        #expect(FrameFirstRow.selection(current: "x", rows: ["a", "b"], successor: gone) == "b")
+        #expect(FrameFirstRow.selection(current: "x", rows: ["a"], successor: gone) == "a", "the successor is not shown either")
+        #expect(FrameFirstRow.selection(current: "y", rows: ["a", "b"], successor: gone) == "a", "another row was hidden, by a filter")
+        #expect(FrameFirstRow.selection(current: "a", rows: ["a", "b"], successor: gone) == "a", "a shown selection stays")
 
         let router = FrameRouter(FrameRoute(page: .skills))
         router.keepSelection(onPage: .skills, among: ["skill::a", "skill::b"])
@@ -159,5 +165,48 @@ struct FrameRouteTests {
         // The Skills hero is the Never ran skill rows, and Inbox's Clean up rows are the suggested ones of the same set.
         #expect(world.figure(for: .skills, loading: [], failed: []) == .count(world.neverRan(.skill).count, tone: world.neverRan(.skill).isEmpty ? nil : .attention))
         #expect(Set(world.findings.filter { $0.job == .cleanUp }.map(\.id)) == world.suggested.subtracting(world.facts.findings.kept))
+    }
+
+    @Test("a removal's row leaves the list before its write's task resumes: the first-row rule selects the neighbour, and a refusal changes nothing")
+    func selectionWhenAWriteTakesTheRow() {
+        // The live order: expect, the source is read again (the row is gone, the list is drawn), then the task resumes.
+        let router = FrameRouter(FrameRoute(page: .inbox, selection: "b"))
+        router.expectLeaving(["b"], next: "c")
+        router.keepSelection(onPage: .inbox, among: ["a", "c", "d"])
+        #expect(router.route.selection == "c", "the neighbour, never the first row")
+        router.settleLeaving(["b"], onPage: .inbox, accepted: true)
+        #expect(router.route.selection == "c")
+        // The other order: the task resumes before the list is drawn again.
+        let early = FrameRouter(FrameRoute(page: .inbox, selection: "b"))
+        early.expectLeaving(["b"], next: "c")
+        early.settleLeaving(["b"], onPage: .inbox, accepted: true)
+        #expect(early.route.selection == "c")
+        early.keepSelection(onPage: .inbox, among: ["a", "c", "d"])
+        #expect(early.route.selection == "c")
+        // Refused: the row stays selected, and a later search that hides it selects the first row as before.
+        let refused = FrameRouter(FrameRoute(page: .inbox, selection: "b"))
+        refused.expectLeaving(["b"], next: "c")
+        refused.settleLeaving(["b"], onPage: .inbox, accepted: false)
+        #expect(refused.route.selection == "b")
+        refused.keepSelection(onPage: .inbox, among: ["a", "c"])
+        #expect(refused.route.selection == "a")
+        // The user selected another row, or left the page, while the write ran: nothing is pulled back.
+        let moved = FrameRouter(FrameRoute(page: .inbox, selection: "b"))
+        moved.expectLeaving(["b"], next: "c")
+        moved.select("d")
+        moved.settleLeaving(["b"], onPage: .inbox, accepted: true)
+        #expect(moved.route.selection == "d")
+        let left = FrameRouter(FrameRoute(page: .inbox, selection: "b"))
+        left.expectLeaving(["b"], next: "c")
+        left.open(.skills)
+        left.settleLeaving(["b"], onPage: .inbox, accepted: true)
+        #expect(left.route.page == .skills && left.route.selection == nil)
+    }
+
+    @Test("a reveal request is answered once, when the list shows the selected row")
+    func revealOnce() {
+        #expect(ListReveal.isDue(request: 3, answered: nil) && ListReveal.isDue(request: 3, answered: 2))
+        #expect(!ListReveal.isDue(request: 3, answered: 3), "the same request never scrolls twice")
+        #expect(ListReveal(request: 3, row: nil) != ListReveal(request: 3, row: "s"), "the row arriving later is a change the list sees")
     }
 }

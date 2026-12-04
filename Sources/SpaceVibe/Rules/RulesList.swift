@@ -22,6 +22,12 @@ struct RulesList: View {
         .frameListKeys(rows: list.rows.map(\.id), router: model.router, chrome: chrome)
         // RD44: the first rule is selected on opening and whenever the scope, the file or the search hides the selected one.
         .frameFirstRowSelection(page: .rules, rows: list.rows.map(\.id), router: model.router)
+        // Space ticks the selected rule, as on Inbox and Clean.
+        .onKeyPress(.space) {
+            guard let id = list.spaceTicks(model.router.route.selection) else { return .ignored }
+            state.toggle(id)
+            return .handled
+        }
         // The capability preview and a sheet the route hid never come back on the next visit.
         .onDisappear { state.pageLeft() }
     }
@@ -192,9 +198,8 @@ struct RulesScopeBar: View {
                         label: "Project") { state.isProjectMenuOpen.toggle() }
                 .help(list.project?.dir ?? "Choose the project")
                 .popover(isPresented: $state.isProjectMenuOpen, arrowEdge: .bottom) {
-                    MenuPanel(entries: CLIMenuEntries.projects(list.projects.map { CLIMenuEntries.Project(name: $0.name, path: Self.path($0.dir)) },
-                                                               chosen: list.project?.name),
-                              pick: { name in if let dir = list.projects.first(where: { $0.name == name })?.dir { state.pick(project: dir) } },
+                    MenuPanel(entries: CLIMenuEntries.projects(Self.menuProjects(list.projects), chosen: list.project?.dir),
+                              pick: { dir in if list.projects.contains(where: { $0.dir == dir }) { state.pick(project: dir) } },
                               close: { state.isProjectMenuOpen = false })
                 }
             FrameSegmentedControl(segments: Self.files, selection: list.file.scope == .local ? Self.local : Self.shared, label: "Settings file") {
@@ -215,6 +220,11 @@ struct RulesScopeBar: View {
 
     /// A folder as the user knows it (`~/Development/payments-web`).
     static func path(_ dir: String) -> String { (dir as NSString).abbreviatingWithTildeInPath }
+
+    /// The project menu's lines, each picked by its folder: two projects that show one name are still two lines.
+    static func menuProjects(_ projects: [RulesProject]) -> [CLIMenuEntries.Project] {
+        projects.map { CLIMenuEntries.Project(id: $0.dir, name: $0.name, path: path($0.dir)) }
+    }
 }
 
 /// `Try Again`: every source read again (⌘R).

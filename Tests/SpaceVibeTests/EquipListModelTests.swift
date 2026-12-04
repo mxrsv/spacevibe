@@ -62,6 +62,17 @@ struct EquipListModelTests {
         #expect(list.row("skill:~/work/payments-web:checkout-flows")?.subline?.hasPrefix("Project · payments-web · added 30 days ago") == true)
     }
 
+    @Test("Space ticks the selected row while it is shown and can be ticked; never a read-only row or one the filter hides")
+    func spaceTicks() {
+        let list = Self.model()
+        #expect(list.spaceTicks("skill::pdf-extract") == "skill::pdf-extract")
+        #expect(list.spaceTicks("skill::brand-voice") == nil, "a plugin row has no checkbox to tick")
+        #expect(list.spaceTicks(nil) == nil && list.spaceTicks("skill::gone") == nil)
+        let ran = try? #require(list.all.first { !$0.isNeverRan && $0.isTickable })
+        let never = Self.model(view: EquipViewState(filter: .neverRan))
+        #expect(ran != nil && never.spaceTicks(ran?.id) == nil, "a row the filter hides is never ticked")
+    }
+
     @Test("Never ran and a CLI pick filter the rows; a new filter clears the ticks")
     func filters() {
         let never = Self.model(view: EquipViewState(filter: .neverRan))
@@ -70,6 +81,19 @@ struct EquipListModelTests {
         #expect(codex.visible.allSatisfy { $0.row.presence("codex") == .on })
         #expect(!codex.visible.contains { $0.name == "review-pr" })
         #expect(codex.noMatch == "No Skill is loaded by Codex.")
+        // `Never ran` over rows that all ran or cannot be judged: never "No Skill is loaded", which would be false.
+        let ran = Self.model(view: EquipViewState(filter: .neverRan)).all.filter { $0.row.status == .ran }
+        var none = Self.model(view: EquipViewState(filter: .neverRan))
+        none.inScope = ran
+        #expect(!ran.isEmpty && none.noMatch == "Every Skill loaded by these CLIs ran.")
+        none.inScope = none.all
+        #expect(none.noMatch == "Every Skill loaded by these CLIs ran or is Unmeasurable.")
+        none.inScope = []
+        #expect(none.noMatch == "No Skill is loaded by these CLIs.")
+        // The model fills it itself: with only rows that ran, `Never ran` shows nothing and says so truthfully.
+        let onlyRan = Self.model(specs: Self.D.skills.filter { spec in Self.model().all.contains { $0.name == spec.name && $0.row.status == .ran } },
+                                 view: EquipViewState(filter: .neverRan))
+        #expect(onlyRan.visible.isEmpty && !onlyRan.inScope.isEmpty && onlyRan.noMatch == "Every Skill loaded by these CLIs ran.")
         let ticked = EquipViewState(ticked: ["skill::pdf-extract"])
         #expect(ticked.filtering(.neverRan).ticked.isEmpty && ticked.scoping("codex").ticked.isEmpty)
     }

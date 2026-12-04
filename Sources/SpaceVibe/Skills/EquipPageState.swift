@@ -80,6 +80,9 @@ final class EquipPageState {
         toggleAll(list().suggested)
     }
 
+    /// `Clear Selection` in the `N selected` head: every tick goes, the filter and the CLI pick stay.
+    func clearSelection() { view.ticked = [] }
+
     func select(_ id: String?) {
         if id != router?.route.selection { isDescriptionExpanded = false }
         router?.select(id)

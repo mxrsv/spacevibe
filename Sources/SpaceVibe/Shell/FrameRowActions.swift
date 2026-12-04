@@ -36,8 +36,10 @@ struct FrameShortcut: Hashable, Sendable, CustomStringConvertible {
     static let changeToAsk = FrameShortcut("a", modifiers: [.command, .option])
     /// A failing Hook's or a failed command's Copy Command (Inbox, Activity).
     static let copyCommand = FrameShortcut("c", modifiers: [.command, .shift])
-    /// A waiting session's Show Terminal (Inbox). Not ⌥⌘T: the window's toolbar puts Hide Toolbar there.
+    /// A session's Show Terminal (Inbox, Activity). Not ⌥⌘T: the window's toolbar puts Hide Toolbar there.
     static let showTerminal = FrameShortcut("t", modifiers: [.command, .shift])
+    /// A failed command's Dismiss (Activity › Failures).
+    static let dismiss = FrameShortcut("d", modifiers: [.command, .shift])
 
     /// What the frame's own commands hold (`FrameCommands`): ⌘1 to ⌘8, ⌘I, ⌃⌘S, ⌘R, ⌘,, ⌘F and the two Undo keys, and the
     /// plain letters the frame reads itself (RD39): j and k move the selection, Z undoes, A toggles the focused logo. A row
@@ -66,6 +68,10 @@ struct FrameRowAction: Identifiable {
     var isEnabled = true
     /// Drawn as the quiet button (the mock's `.rb.q`): Keep and Stop Keeping beside a finding's own fix (RD46).
     var isQuiet = false
+    /// Its button sits in the inspector, not on the row (Activity's Show Terminal and Dismiss, as the mock draws them): the
+    /// action is still a context-menu item, an accessibility action and an Item menu command with its shortcut (RD-R16
+    /// Keyboard), but `FrameRowActionButtons` draws no button for it.
+    var isMenuOnly = false
     let perform: @MainActor () -> Void
 
     /// Shortcuts in `actions` that the frame already holds or that two actions share. Empty for a valid list.
@@ -194,7 +200,7 @@ struct FrameRowActionButtons: View {
     let actions: [FrameRowAction]
 
     var body: some View {
-        ForEach(actions) { action in
+        ForEach(actions.filter { !$0.isMenuOnly }) { action in
             Button(action.title) { action.perform() }
                 .buttonStyle(PushButtonStyle(action.buttonKind, size: .small))
                 .focusEffectDisabled()

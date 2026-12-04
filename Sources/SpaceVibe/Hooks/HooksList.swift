@@ -30,6 +30,12 @@ struct HooksList: View {
         // RD44: the first shown row is selected on opening and whenever the strip, the CLI menu or the search hides the
         // selected one.
         .frameFirstRowSelection(page: .hooks, rows: list.visible.map(\.id), router: model.router)
+        // Space ticks the selected row, as on Inbox and Clean.
+        .onKeyPress(.space) {
+            guard let id = list.spaceTicks(model.router.route.selection) else { return .ignored }
+            state.toggle(id)
+            return .handled
+        }
     }
 
     @ViewBuilder
@@ -86,6 +92,14 @@ struct HooksList: View {
             RowGroup {
                 HooksTableHeader(list: list, foldsStatus: foldsStatus) { state.toggleAll(list.tickable) }
             } content: {
+                if let noMatch = list.noMatch {
+                    // The same quiet line the Skills table draws when its filters leave nothing.
+                    Text(noMatch)
+                        .typeRole(.quiet)
+                        .foregroundStyle(ColorRole.ink3)
+                        .frame(maxWidth: .infinity, minHeight: SizeRole.tableRow, alignment: .leading)
+                        .padding(.horizontal, SpaceRole.step12)
+                }
                 ForEach(list.stripedStages) { stage in
                     Text(verbatim: stage.stage)
                         .typeRole(.quietMedium)
@@ -199,10 +213,10 @@ private struct HooksRowTitle: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: SpaceRole.step2) {
-            MiddleTruncatedText(row.label)
+            // The tooltip is the block's own (`help:`): a second `.help` around it would sit behind the one it already has.
+            MiddleTruncatedText(row.label, help: row.command)
                 .typeRole(.mono)
                 .foregroundStyle(ColorRole.ink)
-                .help(row.command)
             HStack(spacing: 0) {
                 Text(verbatim: "\(row.subLine(foldsStatus: foldsStatus)) · ")
                     .typeRole(.quiet)

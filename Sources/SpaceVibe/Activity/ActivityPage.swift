@@ -69,18 +69,33 @@ struct ActivityPageContext {
     }
 
     /// The row actions of a session (RD-R16: one list for the selected row's buttons, the context menu, the accessibility
-    /// actions and the Item menu). Stop… asks first; S is its key (RD39).
+    /// actions and the Item menu). A live session leads with Show Terminal (RD36), whose button is the inspector's, so the
+    /// row draws none for it (`isMenuOnly`): with it a waiting session's menu holds more than the destructive Stop…, and
+    /// ⇧⌘T brings its terminal forward as on Inbox. With no host app (tmux, screen, ssh) it is disabled and reads "Terminal
+    /// app not found", as the inspector's button and Inbox's (RD36); the host is looked up once per report
+    /// (`ActivityPageState.host`). Stop… asks first; S is its key (RD39).
     @MainActor
-    func actions(for row: ActivitySessionRow) -> [FrameRowAction] {
+    func actions(for row: ActivitySessionRow, toasts: ToastCenter) -> [FrameRowAction] {
         let pending = model.writes.isPending(ActivityPageState.stopControl(row)) || model.writes.isPending(ActivityPageState.stopManyControl)
-        return [FrameRowAction(id: "stop", title: "Stop…", shortcut: FrameShortcut("s", modifiers: []), isDestructive: true,
-                               isEnabled: row.canStop && !pending) { state.requestStop([row]) }]
+        var list: [FrameRowAction] = []
+        if row.isLive {
+            let hasHost = state.host(of: row) != nil
+            list.append(FrameRowAction(id: "showTerminal", title: hasHost ? "Show Terminal" : ActivityPageState.noHost, shortcut: .showTerminal,
+                                       isEnabled: hasHost, isMenuOnly: true) { state.showTerminal(row, toasts: toasts) })
+        }
+        list.append(FrameRowAction(id: "stop", title: "Stop…", shortcut: FrameShortcut("s", modifiers: []), isDestructive: true,
+                                   isEnabled: row.canStop && !pending) { state.requestStop([row]) })
+        return list
     }
 
+    /// A failure's row actions: Copy Command on the selected row, and Dismiss, whose button is the inspector's (`isMenuOnly`:
+    /// a context-menu item, an accessibility action and ⇧⌘D in the Item menu, RD-R16 Keyboard).
     @MainActor
     func actions(for row: ActivityFailureRow, toasts: ToastCenter) -> [FrameRowAction] {
         [FrameRowAction(id: "copyCommand", title: "Copy Command", shortcut: .copyCommand) {
             state.copyCommand(row, toasts: toasts)
+        }, FrameRowAction(id: "dismiss", title: "Dismiss", shortcut: .dismiss, isMenuOnly: true) {
+            state.dismiss(row, toasts: toasts, router: model.router)
         }]
     }
 }
@@ -141,7 +156,7 @@ private struct ActivityOverlayActions: View {
     var body: some View {
         let data = context.data()
         if let row = data.selectedSession {
-            FrameRowActionButtons(actions: context.actions(for: row))
+            FrameRowActionButtons(actions: context.actions(for: row, toasts: toasts))
         } else if let row = data.selectedFailure {
             FrameRowActionButtons(actions: context.actions(for: row, toasts: toasts))
         }
@@ -169,6 +184,12 @@ private struct ActivityPageBody: View {
                 .frame(maxWidth: .infinity, alignment: .topLeading)
             }
             .frameListKeys(rows: data.visibleIDs, router: context.model.router, chrome: chrome)
+            // Space ticks the selected session, as on Inbox and Clean; Failures has no checkboxes (RD40).
+            .onKeyPress(.space) {
+                guard let id = data.spaceTicks(context.model.router.route.selection) else { return .ignored }
+                context.state.toggleTick(id)
+                return .handled
+            }
             // RD44: the first shown row is selected on opening and whenever the tab, the CLI menu or the search hides the
             // selected one (`FrameRouter.keepSelection`, the rule `frameFirstRowSelection` applies). Only once a reading is
             // shown: before the first report the session the glance widget opened (`FrameRoute.session`) must survive. A shot

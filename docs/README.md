@@ -37,6 +37,7 @@ A spec owns requirements and acceptance; a plan owns tasks, progress, verificati
 | App-wide redesign (macOS frame, v2) | [spec](specs/2026-11-20-spacevibe-redesign.md) | [build plan](plans/2026-11-21-spacevibe-redesign-build.md) | built and cut over: the frame is the only window since 2026-11-30 (RB-X1); wire cleanup open as BL-CUT-5 and BL-CUT-6 |
 | Support for ten CLIs | [spec](specs/2026-11-19-multi-cli.md) | [plan](plans/2026-11-19-multi-cli.md) | decided 2026-11-19; the first build (PR #5) was closed unmerged, being ported onto `cliregistry`, next MC-P0 |
 | Skills and Subagents rework, and the base rules it brings (Tag, chip, blocks, no SF Mono) | [spec](specs/2026-11-24-skills-subagents-rework.md) | none yet; the mock's history is in the redesign build plan | decided 2026-11-24 on the mock; nothing built |
+| Redesign fixes before the owner's eye pass (backlog BL4, BL1, BL3, BL2) | the [redesign spec](specs/2026-11-20-spacevibe-redesign.md) | [eye-readiness plan](plans/2026-11-23-redesign-eye-readiness.md) | built on branch `fix/redesign-eye-readiness` 2026-11-23, merged into `main` 2026-12-04; the owner's eye and keyboard pass open |
 | Design system of the redesign | [spec](specs/2026-11-21-spacevibe-design-system.md) | the redesign build plan (RB-S1, RB-S4) | built, in use by the frame |
 | Clean | [spec](specs/2026-11-18-clean.md), absorbed by the redesign spec | none | draft |
 | Tokens page | [product spec, "Tab: Tokens"](specs/2026-11-02-spacevibe.md#tab-tokens) | [plan](plans/2026-11-03-spacevibe-tokens.md) | active: not built |

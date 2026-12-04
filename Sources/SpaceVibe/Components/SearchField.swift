@@ -3,7 +3,8 @@ import SwiftUI
 /// The toolbar's search field (DS-R10 "Search field", regular 32, normal and focused; the mock's `srch`): the magnifying
 /// glass, the text in `bodyText`, the `⌘F` hint while it is empty, with the toolbar controls' edge in the look's control
 /// corner (glass in Glass, the control fill and a hairline in Solid). Focus is the RD29 bar at its leading edge, never a ring
-/// (D57). Esc clears the text, and on an empty field gives the focus back. `folded` draws only
+/// (D57). Esc clears the text, and on an empty field gives the focus back (`onLeave` says where to: the frame's list). A
+/// field with text ends in a clear button, which empties it and keeps the focus in it. `folded` draws only
 /// the icon button (the mock below an 860 pt main column) until it is pressed or ⌘F asks for it; a field with text never
 /// folds. `focusRequest` changing moves the focus into it (⌘F).
 struct SearchField: View {
@@ -12,6 +13,8 @@ struct SearchField: View {
     let label: String
     var folded = false
     var focusRequest = 0
+    /// Runs after Esc on an empty field gave the focus up: the frame passes its list's focus.
+    var onLeave: (() -> Void)?
 
     @FocusState private var focused: Bool
     @State private var unfolded = false
@@ -52,6 +55,12 @@ struct SearchField: View {
                     .foregroundStyle(ColorRole.controlQuietInk)
                     .accessibilityHidden(true)
             }
+            if !text.isEmpty {
+                SearchClearButton {
+                    text = ""
+                    focused = true
+                }
+            }
         }
         .padding(.horizontal, SpaceRole.step10)
         .frame(width: BlockRole.searchFieldWidth, height: SizeRole.controlRegular)
@@ -74,10 +83,39 @@ struct SearchField: View {
     }
 
     private func escape() {
-        if text.isEmpty { focused = false } else { text = "" }
+        guard text.isEmpty else {
+            text = ""
+            return
+        }
+        focused = false
+        onLeave?()
     }
 
     static let placeholder = "Search"
+}
+
+/// The field's clear button, shown while it holds text: the `x` glyph (the one Clear Search and Close Inspector draw) in the
+/// field's quiet ink, `ink` under the pointer, in a 24 pt hit cell (DS-R5: no target under 24). Not a push button: inside
+/// the field it has no ground of its own.
+private struct SearchClearButton: View {
+    let clear: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: clear) {
+            FrameGlyph(.x, side: SizeRole.icon12, ink: hovering ? ColorRole.ink : ColorRole.controlQuietInk)
+                .frame(width: SizeRole.minimumHitTarget, height: SizeRole.minimumHitTarget)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .focusEffectDisabled()
+        .pointerCursor()
+        .onHover { hovering = $0 }
+        .help(Self.title)
+        .accessibilityLabel(Self.title)
+    }
+
+    static let title = "Clear Search"
 }
 
 /// The list's state when the search hides every row (the mock's "not shown": "No <items> match" with Clear Search): the
