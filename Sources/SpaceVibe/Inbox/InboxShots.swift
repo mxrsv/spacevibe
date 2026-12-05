@@ -1,13 +1,13 @@
 import SwiftUI
 
 /// The redesign's Inbox shots (`SPACEVIBE_SHOT_SCREEN=inbox`): every page state of RD-R13 from the
-/// in-memory readings of `InboxSynthetic`, at 2 and 10 CLIs, in both looks and appearances, beside the mock's same state
-/// (`mock.html?page=inbox&state=<state>&nclis=<n>`). Files are `frame-inbox-<shot>-<look>-<appearance>.png`:
+/// in-memory readings of `InboxSynthetic`, at 2 and 10 CLIs, in both looks, dark only (PT4), beside the mock's same state
+/// (`mock.html?page=inbox&state=<state>&nclis=<n>`). Files are `frame-inbox-<shot>-<width>-<look>-dark.png`, 1440 wide unless the shot names a width:
 ///
 /// A shot with no selection of its own selects the first row shown, as the page does on opening (RD44).
 ///
-/// - `normal-2`, `normal-10`, `normal-1000` (window width: no evidence column, overlay inspector), `normal-1600`,
-///   `overlay-1000` (that overlay open on the selected Skill, under the toolbar, RD57);
+/// - `normal-2`, `normal-10`, `overlay` at 1000 wide (no evidence column, the overlay inspector open on the selected Skill,
+///   under the toolbar, RD57);
 /// - `selected-2`, `selected-10` (a Never ran Skill selected: its row actions and the CLI tiles), `session-2` (the waiting
 ///   session: Show Terminal), `window-2` (the Window behind pace: Keep only), `rule-2` (the dial and the Capability), `hook-2`
 ///   (a failing Hook), `balance-2` (Claude Code and Codex pinned, the Balance finding selected: Add to Codex),
@@ -24,7 +24,7 @@ enum InboxShots {
         let name: String
         let state: InboxSynthetic.State
         var clis = 2
-        var width: CGFloat = 1280
+        var width: CGFloat = ShotRenderer.size.width
         /// Claude Code and Codex pinned (Balance on).
         var pinned = true
         /// Below 1100 pt: the overlay inspector open (RD57).
@@ -38,9 +38,7 @@ enum InboxShots {
     static let shots: [Shot] = [
         Shot(name: "normal-2", state: .normal),
         Shot(name: "normal-10", state: .normal, clis: 10),
-        Shot(name: "normal-1000", state: .normal, width: 1000, selection: { _ in skill }),
-        Shot(name: "normal-1600", state: .normal, width: 1600),
-        Shot(name: "overlay-1000", state: .normal, width: 1000, inspectorOpen: true, selection: { _ in skill }),
+        Shot(name: "overlay", state: .normal, width: 1000, inspectorOpen: true, selection: { _ in skill }),
         Shot(name: "selected-2", state: .normal, selection: { _ in skill }),
         Shot(name: "selected-10", state: .normal, clis: 10, selection: { _ in skill }),
         Shot(name: "session-2", state: .normal, selection: { _ in "S:claude:s-waiting" }),
@@ -88,7 +86,7 @@ enum InboxShots {
 
     static func run(into directory: URL) throws {
         for shot in shots {
-            for choice in [AppearanceChoice.dark, .light] {
+            for choice in ShotRenderer.appearances {
                 for look in ShotRenderer.frameLooks {
                     try write(shot, look: look, choice: choice, into: directory)
                 }
@@ -114,7 +112,7 @@ enum InboxShots {
         }
         .spaceVibeRoot(appearance: AppearanceStore(forced: choice), toasts: toasts, env: env)
         .frame(width: shot.width, height: ShotRenderer.size.height)
-        try ShotRenderer.write(view, name: "frame-inbox-\(shot.name)-\(look)", choice: choice, to: directory)
+        try ShotRenderer.write(view, name: "frame-inbox-\(shot.name)-\(Int(shot.width))-\(look)", choice: choice, to: directory)
     }
 
     /// The sidebar of an Inbox shot: the same world with the Clean scan the store reads at launch (RD45), so Clean shows its

@@ -13,7 +13,10 @@ import SwiftUI
 /// only, and still runs under the test guard: in the app the widget is fed by the core.
 @MainActor
 enum ShotRenderer {
-    static let size = CGSize(width: 1440, height: 900)
+    /// The mock's window (PT-A1): every frame shot is drawn at this size unless its state names another width.
+    nonisolated static let size = CGSize(width: 1440, height: 900)
+    /// The app draws dark only (PT4), so the shots do too.
+    nonisolated static let appearances: [AppearanceChoice] = [.dark]
     static let scale: CGFloat = 2
 
     static func run(into directory: URL) {
@@ -101,27 +104,26 @@ enum ShotRenderer {
     /// Both looks are drawn (DS-R8): Glass is the system material, which this renderer may not draw.
     nonisolated static let frameLooks: [MaterialLook] = [.glass, .solid]
 
-    /// `frame-<page>-<look>-<appearance>.png` for each page, in both looks and appearances.
+    /// `frame-<page>-1440-<look>-dark.png` for each page, in both looks.
     private static func writeFrame(on pages: [FramePage], into directory: URL) throws {
-        for choice in [AppearanceChoice.dark, .light] {
+        for choice in ShotRenderer.appearances {
             for look in frameLooks {
                 for page in pages {
                     let view = ShotHarness.frame(on: page, look: look, choice: choice, env: AppEnvironment.shared)
-                    try write(view, name: "frame-\(page.rawValue)-\(look)", choice: choice, to: directory)
+                    try write(view, name: "frame-\(page.rawValue)-\(Int(size.width))-\(look)", choice: choice, to: directory)
                 }
             }
         }
     }
 
     /// Activity's states (RD-R13) from synthetic data (`ActivityShotState`): `SPACEVIBE_SHOT_STATE=<state>` or `all`, drawn as
-    /// `frame-activity-<state>-<look>-<appearance>.png`, and the normal state at each of `frameWidths` as
-    /// `frame-activity-normal-<width>-<look>-<appearance>.png`.
+    /// `frame-activity-<state>-1440-<look>-dark.png`.
     private static func writeActivityStates(_ key: String, into directory: URL) throws {
         guard key == "all" || ActivityShotState(rawValue: key) != nil else {
             throw ShotHarness.Failure("unknown SPACEVIBE_SHOT_STATE \(key) (all, \(ActivityShotState.allCases.map(\.rawValue).joined(separator: ", ")))")
         }
         let states = ActivityShotState(rawValue: key).map { [$0] } ?? ActivityShotState.allCases
-        for choice in [AppearanceChoice.dark, .light] {
+        for choice in ShotRenderer.appearances {
             for look in frameLooks {
                 for state in states {
                     let toasts = ToastCenter(announce: false)
@@ -131,24 +133,11 @@ enum ShotRenderer {
                         on: .activity, look: look, choice: choice, env: AppEnvironment.shared,
                         content: { page, model in page == .activity ? ActivityPage.content(model, preview: preview) : .region(page, model: model) },
                         sidebarValues: state.sidebarValues(), toasts: toasts)
-                    try write(view, name: "frame-activity-\(state.rawValue)-\(look)", choice: choice, to: directory)
-                }
-                // The normal page at the three window widths the frame is checked at (RD57, RD58), as the other pages' shots.
-                guard states.contains(.normal) else { continue }
-                for width in frameWidths {
-                    let preview = ActivityShotState.normal.preview()
-                    let view = ShotHarness.frame(
-                        on: .activity, look: look, choice: choice, env: AppEnvironment.shared,
-                        content: { page, model in page == .activity ? ActivityPage.content(model, preview: preview) : .region(page, model: model) },
-                        sidebarValues: ActivityShotState.normal.sidebarValues(), width: width)
-                    try write(view, name: "frame-activity-normal-\(Int(width))-\(look)", choice: choice, to: directory)
+                    try write(view, name: "frame-activity-\(state.rawValue)-\(Int(size.width))-\(look)", choice: choice, to: directory)
                 }
             }
         }
     }
-
-    /// The window widths a page's normal state is also drawn at: the overlay inspector, the docked one, a wide window.
-    nonisolated static let frameWidths: [CGFloat] = [1000, 1280, 1600]
 
     /// `gallery` draws only the specimens (`frameGalleryParts`); `shell` draws them after the
     /// pages.
@@ -160,14 +149,14 @@ enum ShotRenderer {
         (.designSystem, "design-system"), (.frameBlocks, "frame-blocks"), (.frameOverlays, "frame-overlays"),
     ]
 
-    /// `<part>-<look>-<appearance>.png` for each redesign part, in both looks (DS-R8) and appearances, and again with the
-    /// Increase Contrast values as `<part>-<look>-ic-<appearance>.png` (DS-R1). Specimens hold synthetic data only, so no
+    /// `<part>-<look>-dark.png` for each redesign part, in both looks (DS-R8), dark only (PT4), and again with the
+    /// Increase Contrast values as `<part>-<look>-ic-dark.png` (DS-R1). Specimens hold synthetic data only, so no
     /// synthetic home is needed.
     private static func writeFrameGalleries(into directory: URL) throws {
         defer { ColorRoleValue.shotIncreasesContrast = false }
         for increased in [false, true] {
             ColorRoleValue.shotIncreasesContrast = increased
-            for choice in [AppearanceChoice.dark, .light] {
+            for choice in ShotRenderer.appearances {
                 for look in frameLooks {
                     for item in frameGalleryParts {
                         try write(gallery(choice, part: item.part).frameLookRoot(forced: look),

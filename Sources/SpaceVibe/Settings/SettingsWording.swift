@@ -23,16 +23,6 @@ enum SettingsSection: String, CaseIterable, Identifiable {
     }
 }
 
-extension ThemeSetting {
-    var icon: ContentGlyph {
-        switch self {
-        case .system: .monitor
-        case .light: .sun
-        case .dark: .moon
-        }
-    }
-}
-
 /// Every sentence Settings shows that depends on state. Pure, so the tests pin it without a window.
 enum SettingsWording {
     static let automaticChecks = "Check for updates automatically"

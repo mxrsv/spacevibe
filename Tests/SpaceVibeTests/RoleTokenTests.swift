@@ -10,13 +10,15 @@ struct RoleTokenTests {
     private typealias V = ColorRoleValues
 
     /// DS-R1's opaque roles by spec name, with the owner's 2026-11-21 contrast changes (`ink3` and `warn-bar` in light): dark, light, and the Increase Contrast pair where the spec gives one.
+    /// Dark is the approved dark mock's (PT-R1, `system.md` section 1), which replaces RD9's Graphite and RD11's blue; light
+    /// keeps DS-R1's (PT4: light is not drawn).
     private static let specOpaque: [String: (dark: UInt32, light: UInt32, increased: (UInt32, UInt32)?)] = [
-        "canvas": (0x111214, 0xF4F4F5, nil), "group": (0x191A1D, 0xFFFFFF, nil), "side": (0x141518, 0xE9E9EB, nil),
-        "ink": (0xF5F6F8, 0x14171D, nil), "ink2": (0xD6D9DF, 0x434955, nil), "ink3": (0xA9AEB8, 0x5C6270, (0xBCC1CA, 0x4E5462)),
-        "faint": (0x3A404C, 0xC9CFDA, (0x6B717D, 0x8A909C)),
-        "ok": (0x4CC38A, 0x17784C, nil), "warn": (0xE8B33A, 0x8A6200, nil), "crit": (0xEF6B5E, 0xC42F1D, nil),
-        "warn-bar": (0xE8B33A, 0xA37100, nil), "crit-bar": (0xEF6B5E, 0xD9402F, nil), "crit-ink": (0xFF8A7D, 0x9E1D0F, nil),
-        "primary": (0x0B6FE4, 0x0B6FE4, nil), "on-primary": (0xFFFFFF, 0xFFFFFF, nil), "link": (0x5AA2FF, 0x0A64D0, nil),
+        "canvas": (0x1B191A, 0xF4F4F5, nil), "group": (0x211F21, 0xFFFFFF, nil), "side": (0x1B191A, 0xE9E9EB, nil),
+        "ink": (0xF4F2F3, 0x14171D, (0xFFFFFF, 0x14171D)), "ink2": (0xB6B3B5, 0x434955, nil), "ink3": (0x959294, 0x5C6270, (0xBCC1CA, 0x4E5462)),
+        "faint": (0x2A282A, 0xC9CFDA, (0x6B717D, 0x8A909C)),
+        "ok": (0x49DE80, 0x17784C, nil), "warn": (0xF2A94B, 0x8A6200, nil), "crit": (0xF5646A, 0xC42F1D, nil),
+        "warn-bar": (0xF2A94B, 0xA37100, nil), "crit-bar": (0xF5646A, 0xD9402F, nil), "crit-ink": (0xFF8A7D, 0x9E1D0F, nil),
+        "primary": (0x7256F6, 0x0B6FE4, nil), "on-primary": (0xFFFFFF, 0xFFFFFF, nil), "link": (0xAC9CFF, 0x0A64D0, nil),
         "clay": (0xE08463, 0xAD4A28, nil), "logo-codex": (0xE9E9ED, 0x2A2B30, nil),
         "c-skills": (0xA38BF5, 0x6A4FD8, nil), "c-subs": (0x7BDEE0, 0x178082, nil), "c-hooks": (0xCF84E0, 0x9A3FB0, nil),
         "c-rules": (0x9AA3B5, 0x586273, nil),
@@ -24,10 +26,24 @@ struct RoleTokenTests {
     ]
 
     /// DS-R1's translucent roles, with the owner's 2026-11-21 Increase Contrast control fills: white (dark; black for `scrim`) and black (light) at these percentages, and the Increase
-    /// Contrast pair.
-    private static let specTranslucent: [String: (dark: Double, light: Double, increased: (Double, Double)?)] = [
-        "hair": (8, 9, nil), "alt": (3, 2, nil), "hover": (6, 5, nil), "sel": (9, 7, nil),
-        "ctl": (9, 5, (33.3, 42.0)), "ctl-h": (15, 9, (38.0, 44.7)), "ctl-a": (20, 13, (35.7, 47.5)), "scrim": (50, 30, nil),
+    /// Contrast pair. A nil dark share: the role's dark value is the dark mock's opaque one (`mockDarkOpaque`, PT-R1).
+    private static let specTranslucent: [String: (dark: Double?, light: Double, increased: (Double, Double)?)] = [
+        "hair": (nil, 9, nil), "alt": (3, 2, nil), "hover": (nil, 5, nil), "sel": (nil, 7, nil),
+        "ctl": (nil, 5, (33.3, 42.0)), "ctl-h": (nil, 9, (38.0, 44.7)), "ctl-a": (nil, 13, (35.7, 47.5)), "scrim": (50, 30, nil),
+    ]
+
+    /// The dark mock's values (PT-R1, `system.md` section 1): the roles that were translucent in dark, and every role added
+    /// for a mock token or fixed colour (light equals dark there, PT4).
+    private static let mockDarkOpaque: [String: UInt32] = [
+        "hair": 0x2F2C2E, "hover": 0x272527, "sel": 0x2A282A, "ctl": 0x211F21, "ctl-h": 0x2A282A, "ctl-a": 0x312F31,
+        "knob off": 0xD0CDCF,
+        "raised": 0x2A282A, "accent-hi": 0xAC9CFF, "line-2": 0x3B383A, "hover-line": 0x4A4749, "press": 0x312F31,
+        "meter": 0x8A878A, "meter-hi": 0xB6B3B5, "rank 1 ink": 0xE6D584, "rank 1 fill": 0x2A1E02, "rank 2 ink": 0xC5C9D1,
+        "rank 2 fill": 0x1D2027, "rank 3 ink": 0xC58853, "rank 3 fill": 0x261403, "selected row tile": 0x3A383A,
+        "installed agent tile": 0x3D3A3C, "worth ring": 0x8672F0, "worth fill": 0x2B2543, "add dash": 0x6A58C9,
+        "plain add dash": 0x6B686A, "checkbox border": 0x7A777A, "switch off track": 0x6E6B6D, "amber badge": 0x3E3122,
+        "violet badge": 0x312D3E, "green badge": 0x27392E, "red badge": 0x3A2124, "note": 0x33291D, "active job tile": 0x25222C,
+        "brand from": 0x8B6CFF, "brand to": 0x6247EA, "light close": 0xFF5F57, "light minimize": 0xFEBC2E, "light zoom": 0x28C840,
     ]
 
     private static func role(_ specName: String) -> ColorRoleValue? {
@@ -48,8 +64,10 @@ struct RoleTokenTests {
     func translucentValues() throws {
         for (name, spec) in Self.specTranslucent.sorted(by: { $0.key < $1.key }) {
             let value = try #require(Self.role(name), "no role for \(name)")
-            #expect(value.dark.hex == (name == "scrim" ? 0x000000 : 0xFFFFFF) && value.light.hex == 0x000000, "\(name)")
-            #expect(abs(value.dark.alpha * 100 - spec.dark) < 0.6 && abs(value.light.alpha * 100 - spec.light) < 0.6, "\(name)")
+            #expect(value.light.hex == 0x000000 && abs(value.light.alpha * 100 - spec.light) < 0.6, "\(name)")
+            if let dark = spec.dark {
+                #expect(value.dark.hex == (name == "scrim" ? 0x000000 : 0xFFFFFF) && abs(value.dark.alpha * 100 - dark) < 0.6, "\(name)")
+            }
             if let increased = spec.increased {
                 #expect(abs(value.darkIncreased.alpha * 100 - increased.0) < 0.6, "\(name) IC dark")
                 #expect(abs(value.lightIncreased.alpha * 100 - increased.1) < 0.6, "\(name) IC light")
@@ -57,6 +75,18 @@ struct RoleTokenTests {
         }
         // The Increase Contrast hairline is `faint`'s opaque grey.
         #expect(V.hairline.darkIncreased == V.faint.darkIncreased && V.hairline.lightIncreased == V.faint.lightIncreased)
+    }
+
+    @Test("the dark mock's colours (PT-R1): opaque, at the mock's hex; a role new with the mock is the same in light")
+    func mockDarkValues() throws {
+        let added: Set<String> = Set(Self.mockDarkOpaque.keys).subtracting(["hair", "hover", "sel", "ctl", "ctl-h", "ctl-a", "knob off"])
+        for (name, hex) in Self.mockDarkOpaque.sorted(by: { $0.key < $1.key }) {
+            let value = try #require(Self.role(name), "no role for \(name)")
+            #expect(value.dark == .init(hex: hex), "\(name)")
+            if added.contains(name) { #expect(value.light == value.dark && !value.changesWithIncreasedContrast, "\(name)") }
+        }
+        // The sheet scrim: `rgba(27,25,26,.62)`.
+        #expect(V.sheetScrimFill.dark == .init(hex: 0x1B191A, alpha: 0.62))
     }
 
     @Test("the data steps are ink mixed into the group surface (RD-R8), with DS-R1's Increase Contrast greys")
@@ -68,23 +98,25 @@ struct RoleTokenTests {
             #expect(value.dark.hex == ColorRoleValue.mixHex(V.ink.dark.hex, dark, V.groupSurface.dark.hex))
             #expect(value.light.hex == ColorRoleValue.mixHex(V.ink.light.hex, light, V.groupSurface.light.hex))
         }
-        // The mock's own result for the darkest dark step: `color-mix(in srgb, #F5F6F8 38%, #191A1D)`.
-        #expect(V.data4.dark.hex == 0x6D6E70)
+        // The darkest dark step on the dark mock's ink and surface: `color-mix(in srgb, #F4F2F3 38%, #211F21)`.
+        #expect(V.data4.dark.hex == 0x716F71)
         #expect(shares.map { $0.0.darkIncreased.hex } == [0x6B717D, 0x858B96, 0xA3A8B1, 0xC4C8CE, 0xE3E5E8])
         #expect(shares.map { $0.0.lightIncreased.hex } == [0x8A909C, 0x6E7480, 0x545A66, 0x3B404B, 0x22262E])
     }
 
-    @Test("the primary's hover and pressed steps are 8% and 16% black (RD-R9, owner 2026-11-21)")
+    @Test("the primary's hover and pressed steps: the mock's in dark (mock S87), 8% and 16% black in light (RD-R9)")
     func primarySteps() {
-        #expect(V.primaryActionHover.dark.hex == 0x0A66D2 && V.primaryActionHover.light.hex == 0x0A66D2)
-        #expect(V.primaryActionPressed.dark.hex == 0x095DC0 && V.primaryActionPressed.light.hex == 0x095DC0)
+        #expect(V.primaryActionHover.dark.hex == 0x6A4EF3 && V.primaryActionHover.light.hex == 0x0A66D2)
+        #expect(V.primaryActionPressed.dark.hex == 0x5A3DE0 && V.primaryActionPressed.light.hex == 0x095DC0)
     }
 
     @Test("Increase Contrast changes exactly the rows DS-R1 marks")
     func increasedContrastRows() {
         let changed = Set(V.all.filter { $0.value.changesWithIncreasedContrast }.map(\.specName))
-        #expect(changed == ["ink3", "faint", "data-1", "data-2", "data-3", "data-4", "data-bar", "hair", "ctl", "ctl-h", "ctl-a",
-                            "ink on data-2", "ink on data-3", "ink on data-4", "ink2 on data-1", "ink2 on data-2", "name on data-3",
+        // `ink` (and `ink on data-1`, which is `ink`) join in dark (white): the dark mock's `--text` misses 4.5:1 on the
+        // Increase Contrast control fills.
+        #expect(changed == ["ink", "ink3", "faint", "data-1", "data-2", "data-3", "data-4", "data-bar", "hair", "ctl", "ctl-h", "ctl-a",
+                            "ink on data-1", "ink on data-2", "ink on data-3", "ink on data-4", "ink2 on data-1", "ink2 on data-2", "name on data-3",
                             "name on data-4", "zero count", "ink2 on ctl", "ink3 on ctl", "logo disc on data-1", "logo disc on data-2",
                             "off tile edge", "ctl edge (IC hair)", "chosen segment"])
     }
@@ -109,46 +141,57 @@ struct RoleTokenTests {
         #expect(ColorRoleVariant(appearanceName: nil, systemIncreasesContrast: false) == .light)
     }
 
-    @Test("type roles: 11/12/13/15/22/40 pt, Rounded only on figures, SF Mono on mono, 600 only for sidebar labels")
+    @Test("type roles: the mock's seven Inter sizes and line heights, 400 and 500 only, tabular figures, system mono (PT-R1)")
     func typeRoles() {
         let roles = TypeRole.all
-        #expect(Set(roles.map(\.role.size)) == [11, 12, 13, 15, 22, 40])
+        #expect(TypeRole.Scale.sizes == [68, 25, 17, 15, 14, 13, 12])
+        #expect(Set(roles.map(\.role.size)) == Set(TypeRole.Scale.sizes + [TypeRole.Scale.heroCompactSize]))
         let boxes = Dictionary(uniqueKeysWithValues: roles.map { ($0.specName, ($0.role.size, $0.role.lineHeight)) })
-        #expect(boxes["hero"]! == (40, 44) && boxes["figure"]! == (22, 26) && boxes["title"]! == (15, 20))
-        #expect(boxes["body"]! == (13, 18) && boxes["quiet"]! == (12, 16) && boxes["caption"]! == (11, 14) && boxes["mono"]! == (12, 16))
-        #expect(boxes["body 500"]! == (13, 18) && boxes["quiet 500"]! == (12, 16))
-        // The hero's unit is the mock's `.hero .fg small`: 15/20 at 400, SF Pro.
-        #expect(boxes["hero unit"]! == (15, 20) && TypeRole.heroUnit.weight == .regular && TypeRole.heroUnit.face == .text)
-        #expect(roles.filter { $0.role.weight == .medium }.map(\.name) == ["hero", "windowFigure", "pageTitle", "bodyMedium", "quietMedium"])
-        #expect(roles.filter { $0.role.face == .figures }.map(\.name) == ["hero", "windowFigure"])
+        #expect(boxes["hero"]! == (68, 68) && boxes["hero below 700"]! == (44, 44) && boxes["title"]! == (25, 30))
+        #expect(boxes["panel figure"]! == (17, 22.1) && boxes["lead"]! == (15, 19.5) && boxes["page body"]! == (14, 19.6))
+        #expect(boxes["body"]! == (13, 18.2) && boxes["quiet"]! == (12, 16.8) && boxes["caption"]! == (12, 16.8) && boxes["mono"]! == (12, 16.8))
+        #expect(boxes["hero unit"]! == (15, 19.5) && TypeRole.heroUnit.weight == .regular && TypeRole.heroUnit.face == .text)
+        #expect(roles.filter { $0.role.weight == .medium }.map(\.name)
+            == ["hero", "heroCompact", "windowFigure", "pageTitle", "panelFigure", "leadText", "bodyMedium", "quietMedium", "sidebarLabel"])
+        #expect(roles.filter { $0.role.face == .figures }.map(\.name) == ["hero", "heroCompact", "windowFigure", "panelFigure"])
         #expect(roles.filter { $0.role.face == .mono }.map(\.name) == ["mono"])
-        #expect(roles.filter { $0.role.weight == .sidebarLabel }.map(\.name) == ["sidebarLabel"])
+        // Tracking: the hero -.03em and the page title -.015em, as `base.css`; nothing else.
+        #expect(roles.filter { $0.role.trackingEm != 0 }.map(\.name) == ["hero", "heroCompact", "pageTitle"])
+        #expect(TypeRole.hero.trackingEm == -0.03 && TypeRole.pageTitle.trackingEm == -0.015)
         for (name, _, role) in roles {
             #expect(role.figures.weight == role.weight, "\(name)")
             #expect(role.figures.face == (role.face == .mono ? .mono : .figures), "\(name)")
             #expect(role.lineSpacing >= 0 && role.naturalLineHeight > role.size, "\(name)")
         }
+        // Inter is the face of every role but mono; its figure face carries tabular figures.
+        #expect(TypeRole.bodyText.nsFont.familyName?.hasPrefix("Inter") == true)
+        #expect(TypeRole.hero.nsFont.familyName?.hasPrefix("Inter") == true)
         #expect(TypeRole.bodyText.nsFont.fontDescriptor.symbolicTraits.contains(.monoSpace) == false)
         #expect(TypeRole.mono.nsFont.fontDescriptor.symbolicTraits.contains(.monoSpace))
     }
 
     @Test("space, radius, sizes, meters, focus and opacity hold DS-R3 to DS-R7 and RD-R6, RD29")
     func layoutValues() {
-        #expect(SpaceRole.steps == [2, 4, 6, 8, 10, 12, 16, 20, 24])
+        #expect(SpaceRole.steps == [2, 4, 6, 8, 12, 16, 20, 24, 32])
         #expect(SpaceRole.toolbarClearance(.glass) == 68 && SpaceRole.toolbarClearance(.solid) == 64)
         #expect(SpaceRole.titleBarClearance == 36 && SpaceRole.emptyStateTop == 72)
         #expect(InspectorWidth.standard.points == 308 && InspectorWidth.wide.points == 336)
         // The mock's `iw`: 336 where the inspector holds the CLI tile grid, 308 on every other page, at any width from 1100.
         #expect(FramePage.allCases.filter { $0.inspectorWidth == .wide } == [.inbox, .skills, .subagents])
         #expect(SpaceRole.inspectorOverlayBelowWindowWidth == 1100)
-        #expect(RadiusRole.steps == [.radius(4), .radius(6), .radius(8), .radius(10), .radius(14), .radius(18), .capsule])
+        #expect(RadiusRole.steps == [.radius(4), .radius(6), .radius(8), .radius(10), .radius(14), .capsule])
+        #expect(RadiusRole.circle == .capsule)
         #expect(RadiusRole.sidebarCorner(.glass) == .radius(18) && RadiusRole.sidebarCorner(.solid) == .radius(0))
         #expect(SpaceRole.sidebarInset(.glass) == 8 && SpaceRole.sidebarInset(.solid) == 0)
         #expect(RadiusRole.groupCorner(.glass) == .radius(14) && RadiusRole.groupCorner(.solid) == .radius(10))
         #expect(RadiusRole.controlCorner(.glass) == .capsule && RadiusRole.controlCorner(.solid) == .radius(6))
         #expect(RadiusRole.popoverCorner(.glass) == .radius(14) && RadiusRole.popoverCorner(.solid) == .radius(10))
         #expect([SizeRole.controlRegular, SizeRole.controlSmall, SizeRole.controlMini, SizeRole.hitCell] == [32, 26, 20, 28])
-        #expect(SizeRole.minimumHitTarget == 24 && SizeRole.tableRow == 48 && SizeRole.tableRowWrapped == 60 && SizeRole.listRow == 44)
+        #expect(SizeRole.minimumHitTarget == 24 && SizeRole.tableRow == 48 && SizeRole.tableRowWrapped == 60 && SizeRole.listRow == 40)
+        // The mock's control heights (mock D47).
+        #expect(SizeRole.heights == [16, 20, 24, 32, 36, 40, 56])
+        #expect([SizeRole.checkboxSide, SizeRole.agentTileSide, SizeRole.badgeHeight, SizeRole.pillHeight, SizeRole.smallButtonHeight,
+                 SizeRole.navItemHeight, SizeRole.listRow, SizeRole.limitsRowHeight] == [16, 20, 24, 32, 32, 36, 40, 56])
         // A segmented control is a regular or small control; its segments sit 2 inside (DS-R5).
         #expect([SizeRole.segmentRegular, SizeRole.segmentSmall] == [28, 22] && SizeRole.segmentedInset == 2)
         #expect([SizeRole.meterRow, SizeRole.meterHero, SizeRole.meterProgress, SizeRole.paceTickWidth] == [4, 6, 3, 2])
@@ -159,7 +202,7 @@ struct RoleTokenTests {
         #expect(SizeRole.icons.contains(BlockRole.toggleBadgeGlyph))
         #expect(TableColumnWidth.headerHeight == 28 && StrokeRole.hairline == 1)
         #expect(ShadowRole.floatRadius == 17 && ShadowRole.floatY == 6)
-        #expect(OpacityRole.disabled == 0.42 && OpacityRole.dim == 0.55 && OpacityRole.ghost == 0.35)
+        #expect(OpacityRole.disabled == 0.55 && OpacityRole.dim == 0.55 && OpacityRole.ghost == 0.35)
         #expect(MotionRole.lift(reduceMotion: true) == 0 && MotionRole.lift(reduceMotion: false) == 1)
         #expect(MotionRole.scale(pressed: true, reduceMotion: true) == 1 && MotionRole.scale(pressed: true, reduceMotion: false) == 0.98)
     }
@@ -184,8 +227,8 @@ struct RoleTokenTests {
     @Test("typeRole gives single-line text its line box: at least the line height, the hero and a Window's figure exactly")
     func lineBoxes() {
         #expect(TypeRole.hero.isSingleLine && TypeRole.windowFigure.isSingleLine)
-        #expect(TypeRole.all.filter { $0.role.isSingleLine }.map(\.name) == ["hero", "windowFigure"])
-        // The faces draw a line shorter than the box except the hero's (40 pt Rounded draws 47 in a 44 box).
+        #expect(TypeRole.all.filter { $0.role.isSingleLine }.map(\.name) == ["hero", "heroCompact", "windowFigure"])
+        // The faces draw a line shorter than the box except the hero's (68 pt Inter draws taller than its 68 box).
         #expect(TypeRole.bodyText.naturalLineHeight < TypeRole.bodyText.lineHeight)
         #expect(TypeRole.hero.naturalLineHeight > TypeRole.hero.lineHeight)
     }

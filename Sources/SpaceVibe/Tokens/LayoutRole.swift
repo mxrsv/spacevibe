@@ -10,19 +10,22 @@ enum MaterialLook: Hashable, Sendable {
     case glass, solid
 }
 
-/// Spacing steps and the named layout metrics (DS-R3). Nothing else in a screen is a number.
+/// Spacing steps and the named layout metrics (DS-R3). Nothing else in a screen is a number. The scale is the dark mock's
+/// (mock D47, PT10): 2, 4, 6, 8, 12, 16, 20, 24, 32.
 enum SpaceRole {
     static let step2: CGFloat = 2
     static let step4: CGFloat = 4
     static let step6: CGFloat = 6
     static let step8: CGFloat = 8
+    /// legacy: goes when its last reader moves to the mock (PT2).
     static let step10: CGFloat = 10
     static let step12: CGFloat = 12
     static let step16: CGFloat = 16
     static let step20: CGFloat = 20
     static let step24: CGFloat = 24
+    static let step32: CGFloat = 32
 
-    static let steps: [CGFloat] = [step2, step4, step6, step8, step10, step12, step16, step20, step24]
+    static let steps: [CGFloat] = [step2, step4, step6, step8, step12, step16, step20, step24, step32]
 
     /// How far content starts below the top: the toolbar is the system's, 68 in Glass and 64 in Solid.
     static func toolbarClearance(_ look: MaterialLook) -> CGFloat { look == .glass ? 68 : 64 }
@@ -51,18 +54,27 @@ enum CornerRole: Hashable, Sendable {
     case capsule
 }
 
-/// Radius steps and the radii by look (DS-R4). Meters, ticks and dots are capsules. The by-look radii end in `Corner`
-/// because `window` and `control` are v5 `Metrics.Radius` names with other values (AR6).
+/// Radius steps and the radii by look (DS-R4). The scale is the dark mock's (mock D47): 4, 6, 8, 10, 14, capsule (`999px`:
+/// pill, meter, pace tick, switch) and circle (`50%`: dots), nothing else. The by-look radii end in `Corner` because `window`
+/// and `control` are v5 `Metrics.Radius` names with other values (AR6).
 enum RadiusRole {
+    /// `kbd`, checkbox.
     static let step4: CGFloat = 4
+    /// The Add, badge, rank tile, agent tile.
     static let step6: CGFloat = 6
+    /// List row, kind icon, small button, brand logo, kind tile, close control.
     static let step8: CGFloat = 8
+    /// Field, button, sidebar search, nav item, note, inset block.
     static let step10: CGFloat = 10
+    /// Cards, tiles, the right panel, sheet, workspace card, menu.
     static let step14: CGFloat = 14
+    /// legacy: goes when its last reader moves to the mock (PT2).
     static let step18: CGFloat = 18
 
-    static let steps: [CornerRole] = [.radius(step4), .radius(step6), .radius(step8), .radius(step10), .radius(step14),
-                                      .radius(step18), .capsule]
+    /// A dot: a capsule on a square box is a circle.
+    static let circle = CornerRole.capsule
+
+    static let steps: [CornerRole] = [.radius(step4), .radius(step6), .radius(step8), .radius(step10), .radius(step14), .capsule]
 
     /// The sidebar: a floating 18 in Glass, square and flush in Solid. (The window's own corner, 26 / 12, is the system's.)
     static func sidebarCorner(_ look: MaterialLook) -> CornerRole { .radius(look == .glass ? step18 : 0) }
@@ -75,18 +87,40 @@ enum RadiusRole {
 
 /// Control, row, meter and icon sizes (DS-R5, DS-R6), and the keyboard focus bar (RD29).
 enum SizeRole {
+    // The dark mock's control heights (mock D47): 16, 20, 24, 32, 36, 40 and 56, named by the control that takes them.
+    /// A checkbox; row and button icons.
+    static let checkboxSide: CGFloat = 16
+    /// An agent logo tile; the switch's track height.
+    static let agentTileSide: CGFloat = 20
+    /// A badge, the Add, the rank tile, a kind tile, a close control.
+    static let badgeHeight: CGFloat = 24
+    /// A filter pill and a dropdown pill.
+    static let pillHeight: CGFloat = 32
+    /// A small button (`.btn.sm`) everywhere, the Agents table included, and the icon button.
+    static let smallButtonHeight: CGFloat = 32
+    /// A sidebar nav item; a list group head.
+    static let navItemHeight: CGFloat = 36
+    /// A list row on every page, the header search field and button, one agent row in the right panel.
+    static let listRow: CGFloat = 40
+    /// The two-line Limits row.
+    static let limitsRowHeight: CGFloat = 56
+    static let heights: [CGFloat] = [checkboxSide, agentTileSide, badgeHeight, pillHeight, navItemHeight, listRow, limitsRowHeight]
+
     static let controlRegular: CGFloat = 32
+    /// legacy: goes when its last reader moves to the mock (PT2).
     static let controlSmall: CGFloat = 26
     static let controlMini: CGFloat = 20
     /// A checkbox, toggle or logo toggle sits in this cell, and the whole cell takes the click.
+    /// legacy: goes when its last reader moves to the mock (PT2).
     static let hitCell: CGFloat = 28
     /// No hit target is smaller (RD-R16).
     static let minimumHitTarget: CGFloat = 24
 
+    /// legacy: goes when its last reader moves to the mock (PT2).
     static let tableRow: CGFloat = 48
     /// A table row whose logo toggles wrap to a second line (from 7 CLIs).
+    /// legacy: goes when its last reader moves to the mock (PT2).
     static let tableRowWrapped: CGFloat = 60
-    static let listRow: CGFloat = 44
 
     /// Segmented controls (DS-R5) are a regular or small control: the track is `controlRegular` or `controlSmall`, and its
     /// segments sit `segmentedInset` inside the edge, so 28 and 22 high.
@@ -151,7 +185,8 @@ enum StrokeRole {
 
 /// The only opacities a view uses (DS-R7).
 enum OpacityRole {
-    static let disabled = 0.42
+    /// A disabled control (`--disabled`, mock D44, S88).
+    static let disabled = 0.55
     /// An off logo.
     static let dim = 0.55
     /// Not supported.

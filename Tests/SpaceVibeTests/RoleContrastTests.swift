@@ -207,18 +207,18 @@ struct RoleContrastTests {
         }
     }
 
-    @Test("the IC data steps and faint span the measured range on group (DS-R1 acceptance: dark 3.55 to 13.79, light 3.21 to 15.17)")
+    @Test("the IC data steps and faint span the measured range on group (DS-R1 acceptance; dark measured on the dark mock's surface: 3.34 to 12.97, light 3.21 to 15.17)")
     func increasedContrastRange() {
         let steps = [V.faint, V.data1, V.data2, V.data3, V.data4, V.dataBar]
-        for (variant, low, high) in [(ColorRoleVariant.darkIncreased, 3.55, 13.79), (.lightIncreased, 3.21, 15.17)] {
+        for (variant, low, high) in [(ColorRoleVariant.darkIncreased, 3.34, 12.97), (.lightIncreased, 3.21, 15.17)] {
             let ratios = steps.map { ColorMath.contrast(RGB(hex: $0.swatch(variant).hex), RGB(hex: V.groupSurface.swatch(variant).hex)) }
             #expect(abs(ratios.min()! - low) < 0.01 && abs(ratios.max()! - high) < 0.01, "\(variant): \(ratios)")
         }
     }
 
-    @Test("white on the primary reads 4.76:1 (RD-R9)")
+    @Test("white on the primary reads 4.80:1 (the dark mock's violet, PT-R1; was 4.76:1 on RD11's blue)")
     func primaryLabel() {
         let ratio = ColorMath.contrast(RGB(hex: 0xFFFFFF), RGB(hex: V.primaryAction.dark.hex))
-        #expect(abs(ratio - 4.76) < 0.01)
+        #expect(abs(ratio - 4.80) < 0.01)
     }
 }

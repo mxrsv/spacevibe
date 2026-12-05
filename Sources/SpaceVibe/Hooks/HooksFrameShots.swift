@@ -1,13 +1,13 @@
 import SwiftUI
 
 /// The redesign's Hooks shots (`SPACEVIBE_SHOT_SCREEN=hooks`): every page state of RD-R13 from the
-/// in-memory engine `HooksShotCore`, in both looks and appearances, beside the mock's same state
-/// (`mock.html?page=hooks&state=<state>`). Files are `frame-hooks-<state>-<look>-<appearance>.png`:
+/// in-memory engine `HooksShotCore`, in both looks, dark only (PT4), beside the mock's same state
+/// (`mock.html?page=hooks&state=<state>`). Files are `frame-hooks-<state>-<width>-<look>-dark.png`, 1440 wide unless named:
 ///
-/// - `normal`, `normal-1000`, `normal-1600` (window widths), `selected` (a dead Hook selected, its inspector and row action),
+/// - `normal`, `selected` (a dead Hook selected, its inspector and row action),
 ///   `ticked` (Select N Suggested pressed), `event` (the strip filtered to PreToolUse), `many` (10 CLIs: same shape);
 /// - `empty`, `scanning`, `error` (Codex folder unreadable), `failed` (nothing could be read), `worst` (break-ui data: a
-///   three-digit node, a quoted script path with spaces), `worst-1000` (the strip faded at its trailing edge);
+///   three-digit node, a quoted script path with spaces), `worst-narrow` at 1000 wide (the strip faded at its trailing edge);
 /// - `write` (a dead Hook removed: the toast with Undo), `refused` (the core's refusal toast), `copied` (Copy Command's toast).
 ///
 /// Every shot first selects what the page selects on opening (RD44). `scanning` shows skeleton rows and no judged row;
@@ -19,7 +19,7 @@ enum HooksFrameShots {
     struct Shot {
         let name: String
         let scenario: HooksShotCore.Scenario
-        var width: CGFloat = 1280
+        var width: CGFloat = ShotRenderer.size.width
         /// A toast the page shows after `prepare` (one that is not a write's, so no core call makes it).
         var toast: String?
         var prepare: @MainActor (FrameModel, HooksPageState) async -> Void = { _, _ in }
@@ -29,8 +29,6 @@ enum HooksFrameShots {
 
     static let shots: [Shot] = [
         Shot(name: "normal", scenario: .normal),
-        Shot(name: "normal-1000", scenario: .normal, width: 1000),
-        Shot(name: "normal-1600", scenario: .normal, width: 1600),
         Shot(name: "selected", scenario: .normal) { model, _ in model.router.select(deadHook) },
         Shot(name: "ticked", scenario: .normal) { model, state in
             state.toggleAll(HooksListModel.from(model.store, view: state.view, query: model.search.query).suggested)
@@ -43,7 +41,7 @@ enum HooksFrameShots {
         Shot(name: "failed", scenario: .failed),
         Shot(name: "worst", scenario: .worst),
         // The strip at its narrowest beside the hero: names past the edge fade out (RB-F3).
-        Shot(name: "worst-1000", scenario: .worst, width: 1000),
+        Shot(name: "worst-narrow", scenario: .worst, width: 1000),
         Shot(name: "write", scenario: .normal) { model, state in await remove(deadHook, model: model, state: state) },
         // Copy Command's toast (not a write: no Undo). The shot shows the page's own sentence without touching the clipboard.
         Shot(name: "copied", scenario: .normal, toast: HooksPageState.copiedToast) { model, _ in model.router.select(deadHook) },
@@ -52,7 +50,7 @@ enum HooksFrameShots {
 
     static func run(into directory: URL) throws {
         for shot in shots {
-            for choice in [AppearanceChoice.dark, .light] {
+            for choice in ShotRenderer.appearances {
                 for look in ShotRenderer.frameLooks {
                     try write(shot, look: look, choice: choice, into: directory)
                 }
@@ -83,7 +81,7 @@ enum HooksFrameShots {
         let view = AppFrame(model: model, look: look, sidebarValues: .from(model.store))
             .spaceVibeRoot(appearance: AppearanceStore(forced: choice), toasts: toasts, env: env)
             .frame(width: shot.width, height: ShotRenderer.size.height)
-        try ShotRenderer.write(view, name: "frame-hooks-\(shot.name)-\(look)", choice: choice, to: directory)
+        try ShotRenderer.write(view, name: "frame-hooks-\(shot.name)-\(Int(shot.width))-\(look)", choice: choice, to: directory)
     }
 
     /// Until `loadout.rows` answered or failed (a scanning core never finishes its scan, so the scan is not waited for).

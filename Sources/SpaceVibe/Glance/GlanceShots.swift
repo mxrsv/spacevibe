@@ -50,7 +50,7 @@ enum GlanceShots {
         try ShotHarness.check(both.map(\.kind) == [.fiveHour, .weekly], "with two windows counting, the first to reset leads")
         try ShotHarness.check(limits.counting(limits.outside).isEmpty, "no window counts outside every lead")
 
-        for choice in [AppearanceChoice.dark, .light] {
+        for choice in ShotRenderer.appearances {
             func write(_ view: some View, _ name: String) throws {
                 try ShotRenderer.writeFloating(view, name: name, choice: choice, to: directory)
             }

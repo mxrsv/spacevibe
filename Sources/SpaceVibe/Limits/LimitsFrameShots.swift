@@ -3,7 +3,7 @@ import SwiftUI
 
 /// `SPACEVIBE_SHOT_SCREEN=limits`: after the live frame on Limits, the redesign's Limits page in every
 /// state of RD-R13 from synthetic readings (the reference mock's `LIM` and its states), at a fixed clock, in the frame, in
-/// both looks and appearances: `frame-limits-<state>-<look>-<appearance>.png`. Nothing is read: no core, no home, no
+/// both looks, dark only (PT4), at the mock's 1440 x 900: `frame-limits-<state>-1440-<look>-dark.png`. Nothing is read: no core, no home, no
 /// defaults. Limits writes nothing, so its write, refused-write and dialog cells are the normal page (the mock's `MOCK.na`).
 ///
 /// - `normal`: Claude Code's 5-hour Window counting down at 42 min, Codex's 5-hour Window faster than time (the hero).
@@ -15,20 +15,15 @@ import SwiftUI
 ///   length; Codex at 4% left and over its weekly limit; a long plan name.
 /// - `many`: ten CLIs, eight of them without limit data on one Unmeasurable line (RD-R10).
 /// - `weekly`: a weekly Window counting at the 24 h lead (H:MM:SS), beside rows that do not count.
-/// - `normal-1000`, `normal-1280`, `normal-1600`: `normal` at those window widths (`ShotRenderer.frameWidths`).
 @MainActor
 enum LimitsFrameShots {
     static func run(into directory: URL) throws {
-        for choice in [AppearanceChoice.dark, .light] {
+        for choice in ShotRenderer.appearances {
             for look in ShotRenderer.frameLooks {
                 for scenario in LimitsFrameShotData.Scenario.allCases {
-                    try ShotRenderer.write(view(scenario, look: look, choice: choice), name: "frame-limits-\(scenario.rawValue)-\(look)",
+                    try ShotRenderer.write(view(scenario, look: look, choice: choice),
+                                           name: "frame-limits-\(scenario.rawValue)-\(Int(ShotRenderer.size.width))-\(look)",
                                            choice: choice, to: directory)
-                }
-                // The normal page at the three window widths the frame is checked at (RD57, RD58).
-                for width in ShotRenderer.frameWidths {
-                    try ShotRenderer.write(view(.normal, look: look, choice: choice, width: width),
-                                           name: "frame-limits-normal-\(Int(width))-\(look)", choice: choice, to: directory)
                 }
             }
         }

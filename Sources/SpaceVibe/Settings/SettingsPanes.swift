@@ -41,11 +41,10 @@ struct SettingsPaneBody: View {
 
 // MARK: General
 
-/// Open at login, the theme switch (D70, RD21) and the Session widget switch (GW18). Theme and widget are the v5 stores
-/// (`AppearanceStore`, `GlancePreferences`), so both shells keep one stored value each.
+/// Open at login and the Session widget switch (GW18). The theme switch (D70, RD21) is hidden while the app is dark only
+/// (PT4). The widget is the v5 store (`GlancePreferences`), so both shells keep one stored value.
 private struct SettingsGeneralPane: View {
     let context: SettingsPaneContext
-    @Environment(AppearanceStore.self) private var appearance
 
     var body: some View {
         let login = context.loginItem.status
@@ -63,13 +62,7 @@ private struct SettingsGeneralPane: View {
                 }
                 .disabled(!login.canChange)
             }
-            SettingsRow("Appearance", index: 1) {
-                FrameSegmentedControl(segments: ThemeSetting.allCases.map { FrameSegment(id: $0.rawValue, title: $0.title) },
-                                      selection: appearance.theme.rawValue, label: "Appearance") { id in
-                    if let theme = ThemeSetting(rawValue: id) { appearance.theme = theme }
-                }
-            }
-            SettingsRow(SettingsWording.glanceWidget, detail: Self.widgetDetail, index: 2) {
+            SettingsRow(SettingsWording.glanceWidget, detail: Self.widgetDetail, index: 1) {
                 FrameSwitch(SettingsWording.glanceWidget, isOn: context.glance.isEnabled) { context.glance.isEnabled.toggle() }
             }
         }

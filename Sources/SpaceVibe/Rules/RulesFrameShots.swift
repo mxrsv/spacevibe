@@ -1,10 +1,10 @@
 import SwiftUI
 
 /// The redesign's Rules shots (`SPACEVIBE_SHOT_SCREEN=rules`): every page state of RD-R13 from the
-/// in-memory engine `RulesShotCore`, in both looks and appearances, beside the mock's same state
-/// (`mock.html?page=rules&state=<state>`). Files are `frame-rules-<name>-<look>-<appearance>.png`:
+/// in-memory engine `RulesShotCore`, in both looks, dark only (PT4), beside the mock's same state
+/// (`mock.html?page=rules&state=<state>`). Files are `frame-rules-<name>-1440-<look>-dark.png`:
 ///
-/// - `normal`, `normal-1000`, `normal-1600`, `selected` (the whole-tool `Bash` and its inspector), `ticked` (two rules:
+/// - `normal`, `selected` (the whole-tool `Bash` and its inspector), `ticked` (two rules:
 ///   `Remove 2`), `project` (payments-web's Local file), `many` (10 CLIs: the strip and `+N more CLIs`);
 /// - `dialog` (the preview Push and deploy → Deny, the mock's `dialog`), `nothing` (a same-value press: "Nothing to change"),
 ///   `add` (the Add Rule sheet with a draft), `add-refused` (the shape refused next to the field), `add-checking` (the sheet
@@ -19,7 +19,7 @@ enum RulesFrameShots {
     struct Shot {
         let name: String
         let scenario: RulesShotCore.Scenario
-        var width: CGFloat = 1280
+        var width: CGFloat = ShotRenderer.size.width
         var prepare: @MainActor (FrameModel, RulesPageState) async -> Void = { _, _ in }
     }
 
@@ -27,8 +27,6 @@ enum RulesFrameShots {
 
     static let shots: [Shot] = [
         Shot(name: "normal", scenario: .normal),
-        Shot(name: "normal-1000", scenario: .normal, width: 1000),
-        Shot(name: "normal-1600", scenario: .normal, width: 1600),
         Shot(name: "selected", scenario: .normal) { model, _ in model.router.select(bash) },
         Shot(name: "ticked", scenario: .normal) { _, state in
             state.toggle(bash)
@@ -83,7 +81,7 @@ enum RulesFrameShots {
 
     static func run(into directory: URL) throws {
         for shot in shots {
-            for choice in [AppearanceChoice.dark, .light] {
+            for choice in ShotRenderer.appearances {
                 for look in ShotRenderer.frameLooks {
                     try write(shot, look: look, choice: choice, into: directory)
                 }
@@ -114,7 +112,7 @@ enum RulesFrameShots {
         let view = AppFrame(model: model, look: look, sidebarValues: .from(model.store))
             .spaceVibeRoot(appearance: AppearanceStore(forced: choice), toasts: toasts, env: env)
             .frame(width: shot.width, height: ShotRenderer.size.height)
-        try ShotRenderer.write(view, name: "frame-rules-\(shot.name)-\(look)", choice: choice, to: directory)
+        try ShotRenderer.write(view, name: "frame-rules-\(shot.name)-\(Int(shot.width))-\(look)", choice: choice, to: directory)
     }
 
     /// Until the global file answered or failed (a scanning core never answers, so it is not waited for long).

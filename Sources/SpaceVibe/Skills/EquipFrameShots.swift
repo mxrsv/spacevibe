@@ -1,10 +1,10 @@
 import SwiftUI
 
 /// The redesign's Skills and Subagents shots (`SPACEVIBE_SHOT_SCREEN=skills` or `subagents`): every page
-/// state of RD-R13 from the in-memory engine `EquipShotCore`, in both looks and appearances, beside the mock's same state
-/// (`mock.html?page=skills&state=<state>&nclis=<n>`). Files are `frame-<page>-<state>-<look>-<appearance>.png`:
+/// state of RD-R13 from the in-memory engine `EquipShotCore`, in both looks, dark only (PT4), beside the mock's same state
+/// (`mock.html?page=skills&state=<state>&nclis=<n>`). Files are `frame-<page>-<state>-1440-<look>-dark.png`:
 ///
-/// - `normal`, `normal-1000`, `normal-1600` (window widths), `sidebar-hidden` (Hide Sidebar, RD47), `selected` (a used row: its tiles), `neverran` (a Never ran row
+/// - `normal`, `sidebar-hidden` (Hide Sidebar, RD47), `selected` (a used row: its tiles), `neverran` (a Never ran row
 ///   selected, the mock's `neverran`), `ticked` (Select N Suggested pressed: the `N selected` head and `Remove N…`);
 /// - `six-illustration`, `ten-illustration` (RD13, RD28: the same layout at 6 and 10 CLIs, a row selected; RD42 illustration);
 /// - `sheet` (an item's `Remove…`: the per-CLI sheet, nothing ticked), `dialog-six-illustration` (a shared file turned off:
@@ -20,7 +20,7 @@ enum EquipFrameShots {
     struct Shot {
         let name: String
         let scenario: EquipShotCore.Scenario
-        var width: CGFloat = 1280
+        var width: CGFloat = ShotRenderer.size.width
         /// Hide Sidebar pressed (RD47).
         var sidebarHidden = false
         var prepare: @MainActor (FrameModel, EquipPageState) async -> Void = { _, _ in }
@@ -35,8 +35,6 @@ enum EquipFrameShots {
         let used = used(kind.kind), never = neverRan(kind.kind), shared = shared(kind.kind)
         return [
             Shot(name: "normal", scenario: .normal),
-            Shot(name: "normal-1000", scenario: .normal, width: 1000),
-            Shot(name: "normal-1600", scenario: .normal, width: 1600),
             Shot(name: "sidebar-hidden", scenario: .normal, sidebarHidden: true),
             Shot(name: "selected", scenario: .normal) { _, state in state.select(used) },
             Shot(name: "neverran", scenario: .normal) { _, state in state.select(never) },
@@ -69,7 +67,7 @@ enum EquipFrameShots {
 
     static func run(_ kind: EquipKind, into directory: URL) throws {
         for shot in shots(kind) {
-            for choice in [AppearanceChoice.dark, .light] {
+            for choice in ShotRenderer.appearances {
                 for look in ShotRenderer.frameLooks {
                     try write(shot, kind: kind, look: look, choice: choice, into: directory)
                 }
@@ -98,7 +96,7 @@ enum EquipFrameShots {
         let view = AppFrame(model: model, look: look, sidebarValues: .from(model.store), sidebarHidden: shot.sidebarHidden)
             .spaceVibeRoot(appearance: AppearanceStore(forced: choice), toasts: toasts, env: env)
             .frame(width: shot.width, height: ShotRenderer.size.height)
-        try ShotRenderer.write(view, name: "frame-\(kind.page.rawValue)-\(shot.name)-\(look)", choice: choice, to: directory)
+        try ShotRenderer.write(view, name: "frame-\(kind.page.rawValue)-\(shot.name)-\(Int(shot.width))-\(look)", choice: choice, to: directory)
     }
 
     /// Until `loadout.rows` answered or failed (a scanning core never finishes its scan, so the scan is not waited for).

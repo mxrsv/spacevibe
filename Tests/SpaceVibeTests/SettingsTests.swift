@@ -40,17 +40,15 @@ struct SettingsTests {
         #expect(defaults.string(forKey: AppearanceStore.fontSizeKey) == nil)
     }
 
-    @Test("the toggle sets the other appearance, fixed, which leaves System")
-    func toggleLeavesSystem() {
+    @Test("the app draws dark whatever Theme holds (PT4)")
+    func darkOnly() {
         let (defaults, suite) = throwawayDefaults()
         defer { defaults.removePersistentDomain(forName: suite) }
-        let store = AppearanceStore(defaults: defaults)
-        store.theme = .system
-        let showing = store.choice
-        store.toggle()
-        #expect(store.theme == ThemeSetting(showing.toggled))
-        store.toggle()
-        #expect(store.theme == ThemeSetting(showing))
+        for theme in ThemeSetting.allCases {
+            defaults.set(theme.rawValue, forKey: AppearanceStore.defaultsKey)
+            #expect(AppearanceStore(defaults: defaults).choice == .dark, "\(theme)")
+        }
+        #expect(AppearanceStore(defaults: defaults, forced: .light).choice == .dark)
     }
 
     @Test("a step moves the 12, 14 and 16 roles by 1 pt and leaves figure and display", arguments: FontSizeChoice.allCases)

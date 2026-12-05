@@ -2,41 +2,25 @@ import AppKit
 import Observation
 import SwiftUI
 
-/// An appearance that is shown: dark or light. Screenshots force one; the sidebar toggle switches to the other one.
+/// An appearance that is shown: dark or light. The app draws dark only (PT4); light stays a value so the light tokens keep
+/// a name until a light set is drawn and approved.
 enum AppearanceChoice: String {
     case dark, light
 
     var colorScheme: ColorScheme { self == .dark ? .dark : .light }
-    var toggled: AppearanceChoice { self == .dark ? .light : .dark }
 }
 
-/// Settings > Appearance > Theme: follow macOS, or fix one appearance. Dark is the default.
+/// The stored Theme: follow macOS, or fix one appearance. Kept as stored, but neither shown nor applied while the app is
+/// dark only (PT4: the theme choice is hidden until a light set is approved).
 enum ThemeSetting: String, CaseIterable {
     case system, light, dark
 
     init(_ choice: AppearanceChoice) { self = choice == .dark ? .dark : .light }
-
-    var title: String {
-        switch self {
-        case .system: "System"
-        case .light: "Light"
-        case .dark: "Dark"
-        }
-    }
-
-    /// Nil for System.
-    var fixed: AppearanceChoice? {
-        switch self {
-        case .system: nil
-        case .light: .light
-        case .dark: .dark
-        }
-    }
 }
 
-/// The remembered Theme and Font size. The app's own store (`live`) also applies them: the theme to `NSApp.appearance`
-/// (nil follows macOS; `.preferredColorScheme` does not return to the system appearance once it has been set) and the
-/// font size to `TypeScale`. Screenshot and test stores apply nothing, so they never touch the window or another test.
+/// The remembered Theme and Font size. The app's own store (`live`) pins `NSApp.appearance` to dark whatever Theme holds
+/// (PT4: dark only) and applies the font size to `TypeScale`. Screenshot and test stores apply nothing, so they never touch
+/// the window or another test.
 @MainActor
 @Observable
 final class AppearanceStore {
@@ -73,24 +57,17 @@ final class AppearanceStore {
         applyFontSize()
     }
 
-    /// The appearance showing now: the fixed one, or with System the one macOS has.
-    var choice: AppearanceChoice { theme.fixed ?? Self.systemAppearance() }
+    /// The appearance showing now: always dark (PT4), whatever Theme holds.
+    var choice: AppearanceChoice { .dark }
 
-    /// Switches to the other appearance, fixed (the sidebar toggle, the palette and the View menu).
-    func toggle() { theme = ThemeSetting(choice.toggled) }
-
+    /// Pins the window to dark (PT4); a stored Light or System is kept but not applied.
     private func applyTheme() {
         guard live else { return }
-        NSApplication.shared.appearance = theme.fixed.flatMap { NSAppearance(named: $0 == .dark ? .darkAqua : .aqua) }
+        NSApplication.shared.appearance = NSAppearance(named: .darkAqua)
     }
 
     private func applyFontSize() {
         guard live else { return }
         TypeScale.shared.step = fontSize.step
-    }
-
-    /// What macOS shows when nothing overrides it.
-    private static func systemAppearance() -> AppearanceChoice {
-        UserDefaults.standard.string(forKey: "AppleInterfaceStyle") == "Dark" ? .dark : .light
     }
 }

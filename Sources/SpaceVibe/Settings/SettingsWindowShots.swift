@@ -34,7 +34,7 @@ enum SettingsWindowShots {
         updates.status = .upToDate
         updates.lastCheck = now.addingTimeInterval(-3_600)
 
-        for choice in [AppearanceChoice.dark, .light] {
+        for choice in ShotRenderer.appearances {
             for look in ShotRenderer.frameLooks {
                 func draw(_ preview: SettingsWindowPreview, pane: SettingsPane = .general, name: String) throws {
                     let view = SettingsWindowFrame(pane: pane, preview: preview)

@@ -266,11 +266,11 @@ struct SettingsWindowTests {
 
     // MARK: Blocks
 
-    @Test("the switch block: primary track with a white knob when on, faint track with an ink knob in dark and white in light")
+    @Test("the switch block: primary track with a white knob when on; off, the mock's #D0CDCF knob in dark and white in light")
     func switchBlock() {
         #expect(FrameSwitch.knobInk(isOn: true) == ColorRole.switchKnobOn && FrameSwitch.knobInk(isOn: false) == ColorRole.switchKnobOff)
         #expect(ColorRoleValues.switchKnobOn == ColorRoleValues.onPrimaryAction)
-        #expect(ColorRoleValues.switchKnobOff.dark == ColorRoleValues.ink.dark && ColorRoleValues.switchKnobOff.light.hex == 0xFFFFFF)
+        #expect(ColorRoleValues.switchKnobOff.dark.hex == 0xD0CDCF && ColorRoleValues.switchKnobOff.light.hex == 0xFFFFFF)
         #expect(FrameSwitch.trackHeight >= SizeRole.controlMini && FrameSwitch.knob < FrameSwitch.trackHeight)
     }
 

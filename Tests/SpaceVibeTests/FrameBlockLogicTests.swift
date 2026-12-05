@@ -198,7 +198,7 @@ struct FrameBlockLogicTests {
         #expect(CLIToggleStrip.columns(10) == 5 && CLIToggleStrip.lines(10).count == 2)
         #expect(CLIToggleStrip.lines(6) == [[0, 1, 2, 3, 4], [5]])
         #expect(CLIToggleStrip.rowHeight(5) == .table && CLIToggleStrip.rowHeight(6) == .tableWrapped)
-        #expect(ItemRowHeight.table.points == 48 && ItemRowHeight.tableWrapped.points == 60 && ItemRowHeight.list.points == 44)
+        #expect(ItemRowHeight.table.points == 48 && ItemRowHeight.tableWrapped.points == 60 && ItemRowHeight.list.points == 40)
         #expect(CLIToggleStrip.lines(0).isEmpty)
     }
 

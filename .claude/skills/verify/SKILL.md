@@ -33,7 +33,7 @@ A failure in files the change did not touch is pre-existing: report it, leave it
 ```bash
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/spacevibe-verify.XXXXXX")
 SPACEVIBE_SHOT_SCREEN=<screen> scripts/dev-fixture.sh --shots "$OUT" > "$OUT.log" 2>&1; echo "exit=$?"
-tail -20 "$OUT.log"; ls "$OUT"   # <name>-dark.png and <name>-light.png per image
+tail -20 "$OUT.log"; ls "$OUT"   # <name>-dark.png per image (dark only, PT4)
 ```
 
 - Pass: `exit=0` and PNGs in `$OUT`. Never pipe the run into `tail` or `head` directly: the pipe hides a failed build behind exit 0 and an empty folder.

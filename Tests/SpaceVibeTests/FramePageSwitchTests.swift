@@ -140,9 +140,14 @@ struct FramePageSwitchTests {
                 #expect(placed.band?.minY == 0, "\(width): a taller band grows down from the hero's top")
             }
         }
-        // The case itself: at 1000 the note wraps, so a bottom-aligned header would have pushed the hero down.
+        // The note wraps at 1000.
         let narrow = try #require(bandHeights[1000]), wide = try #require(bandHeights[1280])
-        #expect(narrow > wide && narrow > hero.height, "the note wraps at 1000: \(narrow) against \(wide), hero \(hero.height)")
+        #expect(narrow > wide, "the note wraps at 1000: \(narrow) against \(wide), hero \(hero.height)")
+        // The case itself: a band taller than the hero, which a bottom-aligned header would push the hero down for. With the
+        // dark mock's 68 pt hero (PT-R1) the wrapped note no longer outgrows it at 1000, so the case is placed directly.
+        let tall = CGSize(width: hero.width, height: hero.height + narrow)
+        let placed = PageHeaderLayout.place(hero: hero, band: tall, spacing: SpaceRole.step24, width: hero.width * 3)
+        #expect(placed.hero.origin == .zero && placed.band?.minY == 0 && placed.size.height == tall.height)
     }
 
     /// A view's size as `ImageRenderer` lays it out, at scale 1.

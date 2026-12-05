@@ -1,11 +1,11 @@
 import SwiftUI
 
 /// The redesign's Clean shots (`SPACEVIBE_SHOT_SCREEN=clean`): every page state of RD-R13 from the
-/// in-memory readings of `CleanSynthetic`, at 2 and 10 CLIs, in both looks and appearances, beside the mock's same state
+/// in-memory readings of `CleanSynthetic`, at 2 and 10 CLIs, in both looks, dark only (PT4), beside the mock's same state
 /// (`mock.html?page=clean&state=<state>&nclis=<n>`; preset "Clean · Claude có session đang chạy" is `normal-2`, "Clean · đang
-/// chuyển" is `moving-2`, "6 CLI · Clean" is near `normal-10`). Files are `frame-clean-<shot>-<look>-<appearance>.png`:
+/// chuyển" is `moving-2`, "6 CLI · Clean" is near `normal-10`). Files are `frame-clean-<shot>-1440-<look>-dark.png`:
 ///
-/// - `normal-2`, `normal-10`, `normal-1000`, `normal-1600` (Claude Code's logs and caches locked by its waiting session,
+/// - `normal-2`, `normal-10` (Claude Code's logs and caches locked by its waiting session,
 ///   Codex's caches by an unmeasurable one, Codex logs open); `lock-2` (the lock popover open); `ticked-2` (every section's
 ///   `Select N Suggested` pressed: `Remove …` carries the bytes); `age-2` (Codex logs at 30 days);
 /// - `empty-2` (Tidy), `scanning-2` (the first scan: `…`, `Measuring…`, skeleton rows), `error-2` (Codex folder and logs
@@ -21,7 +21,7 @@ enum CleanShots {
         let name: String
         let state: CleanSynthetic.State
         var clis = 2
-        var width: CGFloat = 1280
+        var width: CGFloat = ShotRenderer.size.width
         var move: CleanMoveRun.Snapshot?
         var prepare: @MainActor (CleanPageState, FrameWorld, ToastCenter) -> Void = { _, _, _ in }
     }
@@ -33,8 +33,6 @@ enum CleanShots {
     static let shots: [Shot] = [
         Shot(name: "normal-2", state: .normal),
         Shot(name: "normal-10", state: .normal, clis: 10),
-        Shot(name: "normal-1000", state: .normal, width: 1000),
-        Shot(name: "normal-1600", state: .normal, width: 1600),
         Shot(name: "lock-2", state: .normal) { state, _, _ in state.openLock = "logs:claude" },
         Shot(name: "ticked-2", state: .normal, prepare: suggested),
         Shot(name: "age-2", state: .normal) { state, _, _ in state.ticked = ["logs:codex"] },
@@ -91,7 +89,7 @@ enum CleanShots {
 
     static func run(into directory: URL) throws {
         for shot in shots {
-            for choice in [AppearanceChoice.dark, .light] {
+            for choice in ShotRenderer.appearances {
                 for look in ShotRenderer.frameLooks {
                     try write(shot, look: look, choice: choice, into: directory)
                 }
@@ -111,7 +109,7 @@ enum CleanShots {
         }
         .spaceVibeRoot(appearance: AppearanceStore(forced: choice), toasts: toasts, env: env)
         .frame(width: shot.width, height: ShotRenderer.size.height)
-        try ShotRenderer.write(view, name: "frame-clean-\(shot.name)-\(look)", choice: choice, to: directory)
+        try ShotRenderer.write(view, name: "frame-clean-\(shot.name)-\(Int(shot.width))-\(look)", choice: choice, to: directory)
     }
 
     /// Codex logs at 30 days: the age is a fact of the store, so the world is built again with it.

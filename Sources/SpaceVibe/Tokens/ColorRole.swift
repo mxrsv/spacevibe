@@ -141,45 +141,107 @@ extension ColorRoleValue.Swatch {
 /// `primaryAction`, `hair` `hairline`, `hover` `hoverFill`, `sel` `selectionFill`, `scrim` `scrimFill`, and the category tones
 /// (whose hues swap against v5's `catSkill`…`catRule`) are `toneSkills`…`toneRules`. `RoleTokenTests` checks the rule.
 enum ColorRoleValues {
-    // Surfaces (RD9: Graphite, no hue cast)
-    /// The window.
-    static let canvasSurface = ColorRoleValue(dark: 0x111214, light: 0xF4F4F5)
-    /// Cards, the inspector, menus in Solid.
-    static let groupSurface = ColorRoleValue(dark: 0x191A1D, light: 0xFFFFFF)
-    /// The Solid sidebar.
-    static let sidebarSurface = ColorRoleValue(dark: 0x141518, light: 0xE9E9EB)
+    // Surfaces. Dark is the approved dark mock's (PT1, PT-R1: `system.md` section 1, the CSS variable in brackets); light
+    // keeps the Graphite values of RD9 and is not drawn (PT4).
+    /// The window (`--bg`).
+    static let canvasSurface = ColorRoleValue(dark: 0x1B191A, light: 0xF4F4F5)
+    /// Every card, tile, field, secondary button and the sidebar search (`--surface`).
+    static let groupSurface = ColorRoleValue(dark: 0x211F21, light: 0xFFFFFF)
+    /// The Solid sidebar: the window's own ground, the sidebar has no fill of its own (`--bg`).
+    static let sidebarSurface = ColorRoleValue(dark: 0x1B191A, light: 0xE9E9EB)
+    /// The selected nav item and row, the rank tile, the meter track, `kbd`, the grey badge, an on pill, button hover
+    /// (`--raised`).
+    static let raisedSurface = ColorRoleValue(dark: 0x2A282A, light: 0x2A282A)
 
-    // Text
-    static let ink = ColorRoleValue(dark: 0xF5F6F8, light: 0x14171D)
-    static let ink2 = ColorRoleValue(dark: 0xD6D9DF, light: 0x434955)
+    // Text (`--text`, `--text-2`, `--text-3`)
+    /// White under Increase Contrast in dark: the mock's `--text` over the lighter mock surfaces left `ink` under 4.5:1 on
+    /// the Increase Contrast control fills and the first heat step.
+    static let ink = ColorRoleValue(dark: 0xF4F2F3, light: 0x14171D, increased: (0xFFFFFF, 0x14171D))
+    static let ink2 = ColorRoleValue(dark: 0xB6B3B5, light: 0x434955)
     /// Light `#616775` until 2026-11-21: it read 4.18:1 as a hovered Solid sidebar item's value; OKLCH lightness lowered,
     /// hue and chroma kept, to the first value that reads 4.5:1 there.
-    static let ink3 = ColorRoleValue(dark: 0xA9AEB8, light: 0x5C6270, increased: (0xBCC1CA, 0x4E5462))
-    /// An empty track.
-    static let faint = ColorRoleValue(dark: 0x3A404C, light: 0xC9CFDA, increased: (0x6B717D, 0x8A909C))
+    static let ink3 = ColorRoleValue(dark: 0x959294, light: 0x5C6270, increased: (0xBCC1CA, 0x4E5462))
+    /// An empty track: the meter track (`--raised`).
+    static let faint = ColorRoleValue(dark: 0x2A282A, light: 0xC9CFDA, increased: (0x6B717D, 0x8A909C))
+    /// Violet text: the "Worth adding" line, the violet badge, the Add's label and the worth-adding glyph (`--accent-hi`).
+    static let suggestInk = ColorRoleValue(dark: 0xAC9CFF, light: 0xAC9CFF)
+
+    // Lines (`--line` is `hairline`, below)
+    /// The border of a control (button, pill, tag) and of a sheet (`--line-2`).
+    static let controlBorder = ColorRoleValue(dark: 0x3B383A, light: 0x3B383A)
+    /// A button's and a pill's border on hover or press (`--hover-line`); also the thin scrollbar of a compact window.
+    static let hoverBorder = ColorRoleValue(dark: 0x4A4749, light: 0x4A4749)
+    /// A secondary button pressed (`--press`).
+    static let pressedFill = ColorRoleValue(dark: 0x312F31, light: 0x312F31)
+
+    // Usage meters: neutral grey, the top three by rank class and panel meters brighter (mock D43).
+    static let meterFill = ColorRoleValue(dark: 0x8A878A, light: 0x8A878A)
+    static let meterFillHigh = ColorRoleValue(dark: 0xB6B3B5, light: 0xB6B3B5)
 
     // State only: text and glyphs, then the fills (meters, marks) that reach 3:1. `attentionBar` in light is the 3:1 amber
-    // for small marks (RD-R16).
-    static let stateOk = ColorRoleValue(dark: 0x4CC38A, light: 0x17784C)
-    static let stateAttention = ColorRoleValue(dark: 0xE8B33A, light: 0x8A6200)
-    static let stateCritical = ColorRoleValue(dark: 0xEF6B5E, light: 0xC42F1D)
+    // for small marks (RD-R16). Dark: `--green`, `--amber`, `--red-text` (the one red of every page, mock S45).
+    static let stateOk = ColorRoleValue(dark: 0x49DE80, light: 0x17784C)
+    static let stateAttention = ColorRoleValue(dark: 0xF2A94B, light: 0x8A6200)
+    static let stateCritical = ColorRoleValue(dark: 0xF5646A, light: 0xC42F1D)
     /// Light `#B07E00` until 2026-11-21: it read 2.97:1 as the sidebar Inbox dot on the Solid sidebar; OKLCH lightness
     /// lowered, hue and chroma kept, until it reads 3:1 on the sidebar at rest, hovered and selected.
-    static let attentionBar = ColorRoleValue(dark: 0xE8B33A, light: 0xA37100)
-    static let criticalBar = ColorRoleValue(dark: 0xEF6B5E, light: 0xD9402F)
+    static let attentionBar = ColorRoleValue(dark: 0xF2A94B, light: 0xA37100)
+    static let criticalBar = ColorRoleValue(dark: 0xF5646A, light: 0xD9402F)
     /// Text on the destructive tint (`stateCritical` at `destructiveTintShare` over its ground).
     static let criticalInk = ColorRoleValue(dark: 0xFF8A7D, light: 0x9E1D0F)
 
-    // The primary action (RD11, RD-R9): the one primary action of a surface, checkbox and switch on; flat, the same in both
-    // themes.
-    static let primaryAction = ColorRoleValue(dark: 0x0B6FE4, light: 0x0B6FE4)
-    /// One step darker, half way to pressed: the primary with 8% black. Until 2026-11-21 it was 14% white, which put the
-    /// white label at 3.80:1; no lighter step reads 4.5:1 and still differs from rest (3% white: 4.56:1 but 1.05:1 from rest).
-    static let primaryActionHover = ColorRoleValue.mix(0x000000, share: 0.08, into: 0x0B6FE4)
-    /// One step darker: the primary with 16% black.
-    static let primaryActionPressed = ColorRoleValue.mix(0x000000, share: 0.16, into: 0x0B6FE4)
+    // The primary action: the one primary action of a surface, checkbox and switch on, the selected-row ring. Dark is the
+    // mock's violet `--accent` (mock D14; replaces RD11's blue); light keeps RD11's blue and is not drawn (PT4).
+    static let primaryAction = ColorRoleValue(dark: 0x7256F6, light: 0x0B6FE4)
+    /// Hover: darker, not lighter, so the white label keeps 4.5:1 (`--accent-hover`, mock S87). Light: RD11's 8% black.
+    static let primaryActionHover = ColorRoleValue(dark: 0x6A4EF3, light: ColorRoleValue.mixHex(0x000000, 0.08, 0x0B6FE4))
+    /// Pressed (`--accent-press`, mock S87). Light: RD11's 16% black.
+    static let primaryActionPressed = ColorRoleValue(dark: 0x5A3DE0, light: ColorRoleValue.mixHex(0x000000, 0.16, 0x0B6FE4))
     static let onPrimaryAction = ColorRoleValue(dark: 0xFFFFFF, light: 0xFFFFFF)
-    static let link = ColorRoleValue(dark: 0x5AA2FF, light: 0x0A64D0)
+    /// A link: the mock has no blue, so links take its violet text (`--accent-hi`).
+    static let link = ColorRoleValue(dark: 0xAC9CFF, light: 0x0A64D0)
+
+    // Fixed colours the mock draws outside its variables (`system.md` section 1, "Fixed colours"). One opaque value; light
+    // is the same (PT4).
+    /// The rank 1, 2 and 3 tiles: ink on fill (gold, silver, bronze; mock D47).
+    static let rankGoldInk = ColorRoleValue(dark: 0xE6D584, light: 0xE6D584)
+    static let rankGoldFill = ColorRoleValue(dark: 0x2A1E02, light: 0x2A1E02)
+    static let rankSilverInk = ColorRoleValue(dark: 0xC5C9D1, light: 0xC5C9D1)
+    static let rankSilverFill = ColorRoleValue(dark: 0x1D2027, light: 0x1D2027)
+    static let rankBronzeInk = ColorRoleValue(dark: 0xC58853, light: 0xC58853)
+    static let rankBronzeFill = ColorRoleValue(dark: 0x261403, light: 0x261403)
+    /// On a selected row: the rank tile's fill and the meter's track; the kind tile on a selected Inbox row.
+    static let selectedRowTileFill = ColorRoleValue(dark: 0x3A383A, light: 0x3A383A)
+    /// An installed agent's logo tile (`.ag.on`).
+    static let installedAgentTileFill = ColorRoleValue(dark: 0x3D3A3C, light: 0x3D3A3C)
+    /// A "worth adding" missing agent tile: its ring and fill (the glyph is `suggestInk`).
+    static let worthRing = ColorRoleValue(dark: 0x8672F0, light: 0x8672F0)
+    static let worthFill = ColorRoleValue(dark: 0x2B2543, light: 0x2B2543)
+    /// The dashed border of the Add (`.mini-add`), and of the plain Add (`.mini-add.plain`, label `ink2`).
+    static let addDash = ColorRoleValue(dark: 0x6A58C9, light: 0x6A58C9)
+    static let plainAddDash = ColorRoleValue(dark: 0x6B686A, light: 0x6B686A)
+    /// A checkbox's border (`.cb`).
+    static let checkboxOutline = ColorRoleValue(dark: 0x7A777A, light: 0x7A777A)
+    /// The switch's track when off (raised for contrast, mock S91); its knob is `switchKnobOff`.
+    static let switchOffTrack = ColorRoleValue(dark: 0x6E6B6D, light: 0x6E6B6D)
+    /// Badge fills; the text is the matching state ink, or `suggestInk` on the violet one.
+    static let attentionBadgeFill = ColorRoleValue(dark: 0x3E3122, light: 0x3E3122)
+    static let suggestBadgeFill = ColorRoleValue(dark: 0x312D3E, light: 0x312D3E)
+    static let okBadgeFill = ColorRoleValue(dark: 0x27392E, light: 0x27392E)
+    static let criticalBadgeFill = ColorRoleValue(dark: 0x3A2124, light: 0x3A2124)
+    /// A note's fill (its text is `stateAttention`).
+    static let noteFill = ColorRoleValue(dark: 0x33291D, light: 0x33291D)
+    /// An Inbox job tile that is the active filter (`.ib-f.on`, its border `primaryAction`).
+    static let activeJobTileFill = ColorRoleValue(dark: 0x25222C, light: 0x25222C)
+    /// The brand logo's gradient at 145 degrees, from start to end.
+    static let brandGradientStart = ColorRoleValue(dark: 0x8B6CFF, light: 0x8B6CFF)
+    static let brandGradientEnd = ColorRoleValue(dark: 0x6247EA, light: 0x6247EA)
+    /// The window's traffic lights as the mock draws them in the sidebar.
+    static let trafficLightClose = ColorRoleValue(dark: 0xFF5F57, light: 0xFF5F57)
+    static let trafficLightMinimize = ColorRoleValue(dark: 0xFEBC2E, light: 0xFEBC2E)
+    static let trafficLightZoom = ColorRoleValue(dark: 0x28C840, light: 0x28C840)
+    /// Behind a sheet from the right in a compact window (`rgba(27,25,26,.62)`, mock S96).
+    static let sheetScrimFill = ColorRoleValue(dark: .init(hex: 0x1B191A, alpha: 0.62), light: .init(hex: 0x1B191A, alpha: 0.62))
 
     // The two CLI logos only
     static let logoClaude = ColorRoleValue(dark: 0xE08463, light: 0xAD4A28)
@@ -218,12 +280,14 @@ enum ColorRoleValues {
     static let dataInk1 = ink
     static let dataInk2 = onHeat(ink, increased: heatInverse)
     static let dataInk3 = onHeat(ink, increased: heatInverse)
-    static let dataInk4 = onHeat(ink, increased: heatInverse)
+    /// White in dark: `ink` read 4.47:1 on the hottest step mixed from the dark mock's ink and surface.
+    static let dataInk4 = onHeat(ColorRoleValue(dark: .init(hex: 0xFFFFFF), light: ink.light), increased: heatInverse)
     static let dataSecondaryInk1 = onHeat(ink2, increased: ink)
     static let dataSecondaryInk2 = onHeat(ink2, increased: heatInverse)
     static let dataSecondaryInk3 = dataInk3
     static let dataSecondaryInk4 = dataInk4
-    static let dataZeroInk = onHeat(ink3, increased: ink)
+    /// `ink3` one step lighter in dark (`#9C999B`): the mock's `--text-3` read 4.25:1 on the first heat step.
+    static let dataZeroInk = onHeat(ColorRoleValue(dark: .init(hex: 0x9C999B), light: ink3.light), increased: ink)
 
     // RD48: a CLI logo keeps 3:1 on its tile. Where the heat step under it would not give that (the two hottest steps, and
     // every step under Increase Contrast, whose greys sit near the logos' tones), the logo sits on a small disc of the group
@@ -241,23 +305,32 @@ enum ColorRoleValues {
     static let offTileEdge = ColorRoleValue.mix(ink3, share: (0.55, 0.55), into: groupSurface,
                                                 increased: (faint.darkIncreased.hex, faint.lightIncreased.hex))
 
-    // Lines and fills over a surface. Under Increase Contrast the hairline is `faint`'s opaque grey.
+    // Lines and fills over a surface. Under Increase Contrast the hairline is `faint`'s opaque grey. Dark is the mock's opaque
+    // value (`--line`, `--hover`, `--raised`); light keeps the translucent fills.
     static let hairline: ColorRoleValue = {
         let line = ColorRoleValue.translucent(dark: 0x14, light: 0x17)
-        return ColorRoleValue(dark: line.dark, light: line.light, darkIncreased: faint.darkIncreased, lightIncreased: faint.lightIncreased)
+        return ColorRoleValue(dark: .init(hex: 0x2F2C2E), light: line.light, darkIncreased: faint.darkIncreased,
+                              lightIncreased: faint.lightIncreased)
     }()
     /// Zebra rows.
     static let zebraFill = ColorRoleValue.translucent(dark: 0x07, light: 0x06)
-    static let hoverFill = ColorRoleValue.translucent(dark: 0x0F, light: 0x0D)
-    /// The selected row, segment and sidebar item (neutral, never the primary).
-    static let selectionFill = ColorRoleValue.translucent(dark: 0x17, light: 0x12)
+    /// A row, pill and nav item hovered; keyboard focus looks the same (`--hover`, mock D44, S76).
+    static let hoverFill = ColorRoleValue(dark: .init(hex: 0x272527), light: ColorRoleValue.translucent(dark: 0x0F, light: 0x0D).light)
+    /// The selected row, segment and sidebar item (neutral, never the primary; `--raised`).
+    static let selectionFill = ColorRoleValue(dark: raisedSurface.dark, light: ColorRoleValue.translucent(dark: 0x17, light: 0x12).light)
     /// Control fills. Under Increase Contrast every fill reaches 3:1 on `groupSurface` and keeps `ink` at 4.5:1, which leaves
     /// a narrow band (dark white 0x54 to 0x61, light black 0x6A to 0x7A); pressed sits between rest and hover in dark and past
     /// hover in light, darker than hover in both. They also take a `hairline` edge. Labels on them use `controlSecondaryInk`
     /// and `controlQuietInk`, never `ink2` or `ink3`.
-    static let controlFill = ColorRoleValue.translucent(dark: 0x17, light: 0x0D, increased: (0x55, 0x6B))
-    static let controlHoverFill = ColorRoleValue.translucent(dark: 0x26, light: 0x17, increased: (0x61, 0x72))
-    static let controlPressedFill = ColorRoleValue.translucent(dark: 0x33, light: 0x22, increased: (0x5B, 0x79))
+    /// Dark is the mock's secondary button: `--surface` at rest, `--raised` hovered, `--press` pressed (mock D44).
+    static let controlFill = opaqueDark(0x211F21, over: .translucent(dark: 0x17, light: 0x0D, increased: (0x55, 0x6B)))
+    static let controlHoverFill = opaqueDark(0x2A282A, over: .translucent(dark: 0x26, light: 0x17, increased: (0x61, 0x72)))
+    static let controlPressedFill = opaqueDark(0x312F31, over: .translucent(dark: 0x33, light: 0x22, increased: (0x5B, 0x79)))
+
+    /// `value` with an opaque dark swatch; light and both Increase Contrast swatches kept.
+    private static func opaqueDark(_ dark: UInt32, over value: ColorRoleValue) -> ColorRoleValue {
+        ColorRoleValue(dark: .init(hex: dark), light: value.light, darkIncreased: value.darkIncreased, lightIncreased: value.lightIncreased)
+    }
     /// A secondary label and a placeholder on a control fill: `ink2` and `ink3`, and `ink` under Increase Contrast, where the
     /// fills are too strong for the quieter inks.
     static let controlSecondaryInk = ColorRoleValue(dark: ink2.dark, light: ink2.light,
@@ -290,7 +363,8 @@ enum ColorRoleValues {
     /// The switch knob (the mock's `.swt::after`): white on the primary; off, `ink` in dark and white in light (design-system
     /// "Inferred": the light Off knob is white like every light control).
     static let switchKnobOn = onPrimaryAction
-    static let switchKnobOff = ColorRoleValue(dark: ink.dark, light: .init(hex: 0xFFFFFF))
+    /// Dark is the mock's off knob `#D0CDCF` on `switchOffTrack`.
+    static let switchKnobOff = ColorRoleValue(dark: .init(hex: 0xD0CDCF), light: .init(hex: 0xFFFFFF))
     /// Under the white Off knob in light only (`.swt:not(.on)::after` `0 1px 2px #0003`), so the knob still shows on the
     /// `faint` track, at the disabled opacity too; clear in dark.
     static let switchKnobOffShadow = ColorRoleValue(dark: clearSwatch, light: .init(hex: 0x000000, alpha: Double(0x33) / 255))
@@ -334,6 +408,24 @@ enum ColorRoleValues {
         ("controlEdge", "ctl edge (IC hair)", controlEdge), ("chosenSegmentFill", "chosen segment", chosenSegmentFill), ("onPrimaryTrack", "spin track on primary", onPrimaryTrack),
         ("scrimFill", "scrim", scrimFill), ("floatShadow", "sh-float", floatShadow), ("switchKnobOn", "knob on", switchKnobOn),
         ("switchKnobOff", "knob off", switchKnobOff), ("switchKnobOffShadow", "knob off shadow", switchKnobOffShadow),
+        // The dark mock's tokens and fixed colours with no earlier role (PT-R1).
+        ("raisedSurface", "raised", raisedSurface), ("suggestInk", "accent-hi", suggestInk),
+        ("controlBorder", "line-2", controlBorder), ("hoverBorder", "hover-line", hoverBorder), ("pressedFill", "press", pressedFill),
+        ("meterFill", "meter", meterFill), ("meterFillHigh", "meter-hi", meterFillHigh),
+        ("rankGoldInk", "rank 1 ink", rankGoldInk), ("rankGoldFill", "rank 1 fill", rankGoldFill),
+        ("rankSilverInk", "rank 2 ink", rankSilverInk), ("rankSilverFill", "rank 2 fill", rankSilverFill),
+        ("rankBronzeInk", "rank 3 ink", rankBronzeInk), ("rankBronzeFill", "rank 3 fill", rankBronzeFill),
+        ("selectedRowTileFill", "selected row tile", selectedRowTileFill),
+        ("installedAgentTileFill", "installed agent tile", installedAgentTileFill),
+        ("worthRing", "worth ring", worthRing), ("worthFill", "worth fill", worthFill), ("addDash", "add dash", addDash),
+        ("plainAddDash", "plain add dash", plainAddDash), ("checkboxOutline", "checkbox border", checkboxOutline),
+        ("switchOffTrack", "switch off track", switchOffTrack), ("attentionBadgeFill", "amber badge", attentionBadgeFill),
+        ("suggestBadgeFill", "violet badge", suggestBadgeFill), ("okBadgeFill", "green badge", okBadgeFill),
+        ("criticalBadgeFill", "red badge", criticalBadgeFill), ("noteFill", "note", noteFill),
+        ("activeJobTileFill", "active job tile", activeJobTileFill), ("brandGradientStart", "brand from", brandGradientStart),
+        ("brandGradientEnd", "brand to", brandGradientEnd), ("trafficLightClose", "light close", trafficLightClose),
+        ("trafficLightMinimize", "light minimize", trafficLightMinimize), ("trafficLightZoom", "light zoom", trafficLightZoom),
+        ("sheetScrimFill", "sheet scrim", sheetScrimFill),
     ]
 }
 
@@ -403,6 +495,39 @@ enum ColorRole {
     static let switchKnobOn = ColorRoleValues.switchKnobOn.color
     static let switchKnobOff = ColorRoleValues.switchKnobOff.color
     static let switchKnobOffShadow = ColorRoleValues.switchKnobOffShadow.color
+    static let raisedSurface = ColorRoleValues.raisedSurface.color
+    static let suggestInk = ColorRoleValues.suggestInk.color
+    static let controlBorder = ColorRoleValues.controlBorder.color
+    static let hoverBorder = ColorRoleValues.hoverBorder.color
+    static let pressedFill = ColorRoleValues.pressedFill.color
+    static let meterFill = ColorRoleValues.meterFill.color
+    static let meterFillHigh = ColorRoleValues.meterFillHigh.color
+    static let rankGoldInk = ColorRoleValues.rankGoldInk.color
+    static let rankGoldFill = ColorRoleValues.rankGoldFill.color
+    static let rankSilverInk = ColorRoleValues.rankSilverInk.color
+    static let rankSilverFill = ColorRoleValues.rankSilverFill.color
+    static let rankBronzeInk = ColorRoleValues.rankBronzeInk.color
+    static let rankBronzeFill = ColorRoleValues.rankBronzeFill.color
+    static let selectedRowTileFill = ColorRoleValues.selectedRowTileFill.color
+    static let installedAgentTileFill = ColorRoleValues.installedAgentTileFill.color
+    static let worthRing = ColorRoleValues.worthRing.color
+    static let worthFill = ColorRoleValues.worthFill.color
+    static let addDash = ColorRoleValues.addDash.color
+    static let plainAddDash = ColorRoleValues.plainAddDash.color
+    static let checkboxOutline = ColorRoleValues.checkboxOutline.color
+    static let switchOffTrack = ColorRoleValues.switchOffTrack.color
+    static let attentionBadgeFill = ColorRoleValues.attentionBadgeFill.color
+    static let suggestBadgeFill = ColorRoleValues.suggestBadgeFill.color
+    static let okBadgeFill = ColorRoleValues.okBadgeFill.color
+    static let criticalBadgeFill = ColorRoleValues.criticalBadgeFill.color
+    static let noteFill = ColorRoleValues.noteFill.color
+    static let activeJobTileFill = ColorRoleValues.activeJobTileFill.color
+    static let brandGradientStart = ColorRoleValues.brandGradientStart.color
+    static let brandGradientEnd = ColorRoleValues.brandGradientEnd.color
+    static let trafficLightClose = ColorRoleValues.trafficLightClose.color
+    static let trafficLightMinimize = ColorRoleValues.trafficLightMinimize.color
+    static let trafficLightZoom = ColorRoleValues.trafficLightZoom.color
+    static let sheetScrimFill = ColorRoleValues.sheetScrimFill.color
     /// The destructive button's ground and edge: `stateCritical` at its share, over whatever surface the button sits on.
     static let sidebarGlassTint = sidebarSurface.opacity(ColorRoleValues.sidebarGlassTintShare)
     static let destructiveTint = stateCritical.opacity(ColorRoleValues.destructiveTintShare)
