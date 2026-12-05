@@ -56,7 +56,8 @@ enum EquipFrame {
 }
 
 /// The hero row (`heroRow(heroTile(…), [tileB(…) x3])`, mock D2, D45, S11, S79 to S83): Installed, then In use, Never used
-/// and Worth adding. Pending blocks while the first scan counts; the search never changes them (AR3).
+/// and Worth adding; on Subagents (`subagents.mjs`) In use, Never ran and In one agent only. Pending blocks while the first
+/// scan counts; the search never changes them (AR3).
 struct EquipHeroRow: View {
     let state: EquipPageState
     @Environment(FrameChrome.self) private var chrome
@@ -68,25 +69,45 @@ struct EquipHeroRow: View {
         let short = chrome.windowHeight > 0 && chrome.windowHeight < FrameRole.compactBelowHeight
         let compact = chrome.windowWidth < FrameRole.compactBelowWidth
         let pending = figures.inUse == nil
+        let skills = list.kind.variant == .skills
         HeroTileRow(form: .at(windowWidth: chrome.windowWidth)) {
             HeroFigureTile(value: figures.installed.map(NumberWording.count), label: "Installed", unit: figures.installed == nil ? "" : word,
-                           sub: figures.installed == nil ? "Counting \(word)" : "Across \(NumberWording.plural(figures.agents, "agent"))",
+                           sub: figures.installed == nil ? "Counting \(word)" : "Across \(Self.agents(figures, namesThem: !skills))",
                            short: short)
         } first: {
             StatFigureTile(icon: .activity, label: "In use", value: figures.inUse.map(NumberWording.count),
                            unit: figures.installed.map { "of \(NumberWording.count($0))" } ?? "",
-                           sub: figures.neverUsed.map { "\(NumberWording.count($0)) never used" } ?? "Waiting",
+                           sub: pending ? "Waiting" : skills ? "\(NumberWording.count(figures.neverUsed ?? 0)) never used" : "Ran in the logs read",
                            compactSides: compact, hidesSub: short)
         } second: {
-            StatFigureTile(icon: .moon, label: "Never used", value: figures.neverUsed.map(NumberWording.count), unit: pending ? "" : word,
-                           sub: figures.readyToDecide.map { "\(NumberWording.count($0)) ready to decide" } ?? "Waiting",
+            StatFigureTile(icon: .moon, label: list.kind.neverTitle, value: figures.neverUsed.map(NumberWording.count), unit: pending ? "" : word,
+                           sub: pending ? "Waiting" : skills ? "\(NumberWording.count(figures.readyToDecide ?? 0)) ready to decide"
+                               : "\(NumberWording.count(figures.neverRanReadOnly ?? 0)) read-only",
                            compactSides: compact, hidesSub: short)
         } third: {
-            let worth = figures.worthAdding ?? 0
-            StatFigureTile(icon: .copyPlus, label: "Worth adding", value: figures.worthAdding.map(NumberWording.count), unit: pending ? "" : word,
-                           sub: pending ? "Waiting" : worth > 0 ? "Missing somewhere" : "None missing",
-                           tone: !pending && worth > 0 ? .violet : .plain, compactSides: compact, hidesSub: short)
+            if skills {
+                let worth = figures.worthAdding ?? 0
+                StatFigureTile(icon: .copyPlus, label: "Worth adding", value: figures.worthAdding.map(NumberWording.count), unit: pending ? "" : word,
+                               sub: pending ? "Waiting" : worth > 0 ? "Missing somewhere" : "None missing",
+                               tone: !pending && worth > 0 ? .violet : .plain, compactSides: compact, hidesSub: short)
+            } else {
+                StatFigureTile(icon: .copyPlus, label: "In one agent only", value: figures.oneAgentOnly.map(NumberWording.count),
+                               unit: pending ? "" : word, sub: pending ? "Waiting" : Self.copyable(figures),
+                               compactSides: compact, hidesSub: short)
+            }
         }
+    }
+
+    /// Subagents' third tile sub: "Can be copied" when every one can, else how many can (a read-only one has no copy).
+    static func copyable(_ figures: EquipFigures) -> String {
+        let only = figures.oneAgentOnly ?? 0, copyable = figures.oneAgentCopyable ?? 0
+        if copyable == 0 { return "None to copy" }
+        return copyable == only ? "Can be copied" : "\(NumberWording.count(copyable)) can be copied"
+    }
+
+    /// "2 agents", or by name ("Claude Code and Codex", Subagents' `heroTile`) while three or fewer fit the line.
+    static func agents(_ figures: EquipFigures, namesThem: Bool) -> String {
+        namesThem && (1...3).contains(figures.agents) ? CLINames.sentence(figures.agentNames) : NumberWording.plural(figures.agents, "agent")
     }
 }
 
@@ -99,8 +120,8 @@ struct EquipFilterRow: View {
         @Bindable var state = state
         let list = state.list()
         let options = list.clis.map { CLIMenuEntries.Option(cli: CLIIdentity(id: $0.id, name: $0.name), isSupported: $0.supports.supports(list.kind.kind)) }
-        ForEach(EquipFilter.allCases, id: \.self) { filter in
-            FilterPill(filter.title, count: list.filterCount(filter), isOn: state.view.filter == filter) { state.filter(filter) }
+        ForEach(list.kind.filters, id: \.self) { filter in
+            FilterPill(filter.title(list.kind), count: list.filterCount(filter), isOn: state.view.filter == filter) { state.filter(filter) }
         }
         Spacer(minLength: 0)
         DropdownPill(CLIMenuEntries.scopeTitle(options, scope: state.view.cli)) { state.isCLIMenuOpen.toggle() }

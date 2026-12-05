@@ -187,7 +187,7 @@ private struct InboxAgentAction: View {
     var body: some View {
         let busy = actions.isItemBusy(item.id)
         switch agent.action {
-        case .none:
+        case .none, .locked:
             Color.clear.frame(width: SizeRole.badgeHeight, height: SizeRole.badgeHeight)
         case .remove:
             PanelRowIconButton(icon: .trash, title: "Remove the copy \(agent.name) reads", isPending: busy) {

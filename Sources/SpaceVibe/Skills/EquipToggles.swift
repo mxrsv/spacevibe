@@ -3,14 +3,28 @@ import Foundation
 /// The Skills or Subagents page a list, inspector and sheet are for: the kind it lists and its words. One implementation serves
 /// both pages (`SkillsFrame`, `SubagentsFrame`); only these values differ.
 struct EquipKind: Hashable, Sendable {
+    /// Which mock page the shared parts draw. Skills is the approved page of mock D12; Subagents follows the sibling-page rules
+    /// (mock S36 to S49): "Never ran" and "In one agent only" instead of "Never used" and "Worth adding", no violet Balance
+    /// gaps, a lock on a read-only agent row (S42), no Keep, and `Copy to <agent>` as its panel's recommended action.
+    enum Variant: Hashable, Sendable {
+        case skills, subagents
+    }
+
     let page: FramePage
     let kind: CoreKind
     /// The singular label word: "Skill", "Subagent".
     let noun: String
     /// The folder a CLI keeps them in, for the empty state ("a CLI's skills folder").
     let folderWord: String
+    var variant: Variant = .skills
 
     var plural: String { "\(noun)s" }
+    /// The pills, in order (mock S11; Subagents `subagents.mjs`).
+    var filters: [EquipFilter] { variant == .skills ? [.all, .inUse, .neverRan, .worthAdding] : [.all, .inUse, .neverRan, .oneAgentOnly] }
+    /// "Never used" (Skills) or "Never ran" (Subagents): the pill, the tile and the idle list head.
+    var neverTitle: String { variant == .skills ? "Never used" : "Never ran" }
+    /// Whether the page marks Balance gaps violet ("Worth adding", mock S21, S31). Subagents draws a missing agent dimmed only.
+    var marksGaps: Bool { variant == .skills }
     /// What the toolbar's search finds ("skills"): its placeholder and "No skills match".
     var searchItems: String { plural.lowercased() }
 }

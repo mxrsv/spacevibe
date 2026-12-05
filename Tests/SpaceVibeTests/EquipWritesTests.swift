@@ -336,7 +336,7 @@ struct EquipWritesTests {
         let list = state.list()
         #expect(list.kind.noun == "Subagent" && list.figure == .count(EquipShotData.subagents.count, tone: nil))
         #expect(list.all.first?.name == "test-runner" || list.all.first?.name == "code-reviewer")
-        #expect(list.neverRan.map(\.name) == ["db-migrator"])
+        #expect(list.neverRan.map(\.name) == ["db-migrator", "api-reviewer"])
     }
 
     // MARK: RB-V1 build-review findings

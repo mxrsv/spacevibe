@@ -5,23 +5,33 @@ import Foundation
 enum EquipPanelFacts {
     // MARK: One row selected (mock S24, S35)
 
-    /// "Skill · most used · editable": the kind, what the logs say, and whether SpaceVibe may write it.
+    /// "Skill · most used · editable": the kind, what the logs say, and whether SpaceVibe may write it. Subagents says "in use"
+    /// for every used row, "never ran", and a read-only row's owner then "read-only" (`subagents.mjs` `state`, S42).
     static func subLine(_ row: EquipListRow, kind: EquipKind) -> String {
         let usage: String
+        let skills = kind.variant == .skills
         if row.isPending {
             usage = "counting sessions"
-        } else if row.rank == 1 {
+        } else if skills, row.rank == 1 {
             usage = "most used"
         } else if row.isWorthAdding {
             usage = "worth adding"
         } else if row.isInUse {
             usage = "in use"
         } else if row.isNeverRan {
-            usage = row.row.isRecentlyAdded ? "too new to judge" : "never used"
+            usage = row.row.isRecentlyAdded ? "too new to judge" : kind.neverTitle.lowercased()
         } else {
             usage = "sessions not known"
         }
-        return [kind.noun, usage, editWord(row)].joined(separator: " · ")
+        return [kind.noun, usage, skills ? editWord(row) : ownerWord(row)].joined(separator: " · ")
+    }
+
+    /// Subagents' owner words (`subagents.mjs`): "project ledger-api · read-only", "the design-kit plugin · read-only",
+    /// "editable", or "open only" when nothing is writable.
+    static func ownerWord(_ row: EquipListRow) -> String {
+        if row.row.isPlugin { return "the \(pluginName(row.row)) plugin · read-only" }
+        if row.row.isProject { return "project \(CLIToggleStates.projectName(row.row) ?? "") · read-only" }
+        return row.row.writableMembers.isEmpty ? "open only" : "editable"
     }
 
     /// "editable", "from the design-kit plugin", "from project payments-web", or "open only" when nothing is writable.
@@ -45,14 +55,15 @@ enum EquipPanelFacts {
         return (.clock, "\(added.prefix(1).uppercased())\(added.dropFirst()), too new to judge")
     }
 
-    /// The stats row (mock S3, S35, D42): Sessions; Available in N of M agents; Added, only when SpaceVibe saw it arrive.
-    static func stats(_ row: EquipListRow, clis: [CoreRegistryCLI], now: Date) -> [PanelStat] {
+    /// The stats row (mock S3, S35, D42): Sessions; Available in N of M agents (Subagents: Installed in); Added, only when
+    /// SpaceVibe saw it arrive.
+    static func stats(_ row: EquipListRow, kind: EquipKind = .skills, clis: [CoreRegistryCLI], now: Date) -> [PanelStat] {
         let usage = row.usage
         let supporting = clis.filter { $0.supports.supports(row.row.kind) }
         let has = row.toggles.filter { toggle in toggle.isOn && supporting.contains { $0.id == toggle.cli.id } }.count
         var stats = [
             PanelStat(label: "Sessions", figure: usage.figure, unit: "sessions"),
-            PanelStat(label: "Available in", figure: String(has), unit: "of \(NumberWording.plural(supporting.count, "agent"))"),
+            PanelStat(label: kind.variant == .skills ? "Available in" : "Installed in", figure: String(has), unit: "of \(NumberWording.plural(supporting.count, "agent"))"),
         ]
         if let added = addedFigure(row, now: now) { stats.append(PanelStat(label: "Added", figure: added, unit: "ago")) }
         return stats
@@ -78,6 +89,8 @@ enum EquipPanelFacts {
             case removeLast
             /// Add: a copy into the agent's own folder; `worth` draws it violet (a Balance gap, mock S21, F2).
             case add(worth: Bool)
+            /// A read-only item's agent (Subagents, mock S42): a lock in the action slot, nothing to press.
+            case locked
         }
 
         let toggle: CLIToggleState
@@ -91,20 +104,25 @@ enum EquipPanelFacts {
     }
 
     /// Whether the panel shows a Sessions column: some agent counted a use (mock S2, S35).
-    static func hasSplit(_ row: EquipListRow) -> Bool {
-        !row.isPending && row.toggles.contains { (row.row.cell($0.cli.id).count ?? 0) > 0 }
+    /// Subagents splits only when two or more agents counted one (`x.split` in `subagents.mjs`).
+    static func hasSplit(_ row: EquipListRow, kind: EquipKind = .skills) -> Bool {
+        let used = row.toggles.filter { (row.row.cell($0.cli.id).count ?? 0) > 0 }.count
+        return !row.isPending && used >= (kind.variant == .skills ? 1 : 2)
     }
 
-    /// One row per agent that has the kind, in the fixed order.
-    static func agents(_ row: EquipListRow) -> [Agent] {
-        let split = hasSplit(row)
+    /// One row per agent that has the kind, in the fixed order. Subagents (`agentBlock` of `subagents.mjs`) says no source and
+    /// locks a read-only item's installed agents (S42).
+    static func agents(_ row: EquipListRow, kind: EquipKind = .skills) -> [Agent] {
+        let skills = kind.variant == .skills
+        let split = hasSplit(row, kind: kind)
         let top = row.toggles.compactMap { row.row.cell($0.cli.id).count }.max() ?? 0
         return row.toggles.compactMap { toggle -> Agent? in
             if case .notSupported = toggle.presence { return nil }
             let cli = toggle.cli.id
             let usage: PanelAgentUsage = !split ? .hidden : (toggle.isOn ? row.row.cell(cli).count.map { .sessions($0, top: top) } ?? .unknown : .hidden)
-            return Agent(toggle: toggle, isInstalled: toggle.isOn, source: source(row, cli: cli, isOn: toggle.isOn), usage: usage,
-                         action: action(toggle, worth: row.gapCLIs.contains(cli)))
+            let locked = !skills && toggle.isOn && row.isReadOnly
+            return Agent(toggle: toggle, isInstalled: toggle.isOn, source: skills ? source(row, cli: cli, isOn: toggle.isOn) : .none,
+                         usage: usage, action: locked ? .locked : action(toggle, worth: row.gapCLIs.contains(cli)))
         }
     }
 
@@ -136,6 +154,43 @@ enum EquipPanelFacts {
     static func openFile(_ row: EquipListRow) -> String? {
         let file = row.row.items.first { !$0.file.isEmpty }?.file
         return file.flatMap { $0.lowercased().hasSuffix(".md") ? $0 : nil }
+    }
+
+    /// The agents a copy can go to (Subagents' `Copy to Codex`): the agent rows whose action is Add.
+    static func copyTargets(_ row: EquipListRow, kind: EquipKind) -> [Agent] {
+        agents(row, kind: kind).filter { if case .add = $0.action { true } else { false } }
+    }
+
+    /// The agents that read the row now and can lose it.
+    static func installed(_ row: EquipListRow) -> [String] {
+        row.toggles.filter { toggle in
+            if case .notSupported = toggle.presence { return false }
+            return toggle.isOn
+        }.map(\.cli.name)
+    }
+
+    /// Subagents' trash help (`subagents.mjs` `actions`): "Remove from Claude Code", "Remove from both", "Remove from every agent".
+    static func removeHelp(_ row: EquipListRow) -> String {
+        let names = installed(row)
+        switch names.count {
+        case 1: return "Remove from \(names[0])"
+        case 2: return "Remove from both"
+        default: return "Remove from every agent"
+        }
+    }
+
+    /// The help of a read-only lock (mock S42 `lockTitle`): "Project subagent (ledger-api): read-only. It can be copied, not
+    /// removed".
+    static func lockHelp(_ row: EquipListRow) -> String {
+        let owner = row.row.isPlugin ? "the \(pluginName(row.row)) plugin" : "project \(CLIToggleStates.projectName(row.row) ?? "")"
+        return "From \(owner): read-only. It can be copied, not removed"
+    }
+
+    /// The detail under a Never ran row of Subagents' idle list: its owner when read-only, else when SpaceVibe saw it arrive.
+    static func neverRanLine(_ row: EquipListRow, now: Date) -> String? {
+        if row.row.isPlugin { return "the \(pluginName(row.row)) plugin" }
+        if row.row.isProject { return "project \(CLIToggleStates.projectName(row.row) ?? "")" }
+        return addedLine(row, now: now)
     }
 
     // MARK: The idle task lists (mock S28)

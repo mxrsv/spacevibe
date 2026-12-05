@@ -90,7 +90,16 @@ struct EquipListCard: View {
                     CommandButton("Try Again", icon: .arrowClockwise) { refresh() }
                 }
             }
+        } foot: {
+            if let note = Self.unsupportedNote(list) { ListFootNote(note) }
         }
+    }
+
+    /// Subagents' list foot (mock S38, S41): the agents the registry reports without the kind, never drawn as missing. Nil
+    /// when every agent shown has it, and always on Skills (its mock has no foot).
+    static func unsupportedNote(_ list: EquipListModel) -> String? {
+        guard list.kind.variant == .subagents, !list.unsupported.isEmpty else { return nil }
+        return "\(CLINames.sentence(list.unsupported.map(\.name))): \(list.kind.plural.lowercased()) not supported yet"
     }
 
     /// The rows drawn lit (selected or ticked): no hairline above them or under them.
