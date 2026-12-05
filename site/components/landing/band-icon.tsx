@@ -1,11 +1,12 @@
 import type { BandId } from "./content";
 
-/** Skills, Subagents, Hooks and Rules (L39): the keys of `Resources/PageIcons.json` the page draws. */
+/** Skills, Subagents, Hooks and Rules (L39): the keys of the app's former `Resources/PageIcons.json` the page draws. */
 export type IconKey = BandId;
 
 /**
  * SpaceVibe's own page icons, style Bold (RD23), one per screen the page draws, shared by the band headers and the hero.
- * The shapes are the entries of `Resources/PageIcons.json` of the app, same key as the band id: drawn on a
+ * The shapes are the entries of the app's `Resources/PageIcons.json` (deleted with PT8, 2026-12-05; the app now draws
+ * Lucide), same key as the band id: drawn on a
  * 256 grid, each line stroked at 24 with round caps and joins, each dot `[cx, cy, r]` filled. The view box is the
  * live area (40 to 216) plus half a stroke, so the glyph fills the box it is sized to. Rules (the shield's two
  * points) reaches about 8 units past it, so the svg must not clip: `overflow-visible`.

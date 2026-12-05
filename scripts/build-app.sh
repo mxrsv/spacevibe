@@ -70,7 +70,7 @@ ditto "${BINARY_DIR}/Sparkle.framework" "${APP_BUNDLE}/Contents/Frameworks/Spark
 # Inter, the only typeface (OFL); InterFont registers it from here at launch.
 mkdir -p "${APP_BUNDLE}/Contents/Resources/Fonts"
 cp Resources/Fonts/InterVariable.woff2 Resources/Fonts/OFL.txt "${APP_BUNDLE}/Contents/Resources/Fonts/"
-# Licence texts that must travel with the app (Apache-2.0 section 4(a) for the MingCute glyphs; Credits names the file).
+# Licence texts that must travel with the app (Lucide's ISC and Feather MIT notices, Sparkle, Go; Credits names each file).
 mkdir -p "${APP_BUNDLE}/Contents/Resources/Licenses"
 cp Resources/Licenses/*.txt "${APP_BUNDLE}/Contents/Resources/Licenses/"
 # The CLI brand marks Limits draws (CLIMark reads them from here).

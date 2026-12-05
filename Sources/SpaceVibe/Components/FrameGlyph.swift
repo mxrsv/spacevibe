@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// A new-frame icon at any of DS-R6's sizes (12, 14, 16, 20, 40), which `SpaceVibeIcon`'s v5 `IconSize` cannot all name (it
-/// has no 40): the same glyph data and the same drawing (fill, the set's outline, the own set's round lines), in the current
+/// has no 40): the same glyph data and the same drawing (the Lucide outline, stroked at its line width with round caps and joins and
+/// scaled with the side, plus any fill or outline a set has), in the current
 /// foreground style or `ink`. Hidden from VoiceOver unless it has a `label`.
 struct FrameGlyph: View {
     let icon: FrameIcon

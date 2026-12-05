@@ -21,7 +21,7 @@ One current document per topic. When two documents disagree, the one named here 
 | The public site | [site/README.md](../site/README.md); requirements and deploy gates in the [landing spec](specs/2026-11-05-spacevibe-landing.md) |
 | Backlog of proposals, one section per domain ("backlog landing" means its Landing section) | [BACKLOG.md](BACKLOG.md) |
 
-[DESIGN-LANGUAGE.md](DESIGN-LANGUAGE.md) is this repo's `DESIGN.md` under the owner's global FE-rules (`~/.claude/rules/frontend.md`, skill `kyant-ui-rules`). Where it or [PRODUCT.md](../PRODUCT.md) differs from them, this repo wins; the two icon sets are one such case (D72).
+[DESIGN-LANGUAGE.md](DESIGN-LANGUAGE.md) is this repo's `DESIGN.md` under the owner's global FE-rules (`~/.claude/rules/frontend.md`, skill `kyant-ui-rules`). Where it or [PRODUCT.md](../PRODUCT.md) differs from them, this repo wins; the icon sets were one such case (D72), until PT8 moved the frame to the one library Lucide ([port spec](specs/2026-12-05-dark-mock-to-swiftui.md)).
 
 ## Specs and plans
 

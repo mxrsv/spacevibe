@@ -1,18 +1,24 @@
 import AppKit
 
-/// The licences the app must show: the bundled typeface, the two icon sets, the Sparkle updater, and the Go runtime and library inside the bundled core. Shown in the standard About panel (SpaceVibe menu,
+/// The licences the app must show: the bundled typeface, the two icon sets (Lucide, Phosphor), the Sparkle updater, and the Go runtime and library inside the bundled core. Shown in the standard About panel (SpaceVibe menu,
 /// About SpaceVibe), which has no other credits.
 enum Credits {
-    /// Apache-2.0 section 4(a) asks for a copy of the licence to go with the glyphs. It ships as a file in the bundle, beside
-    /// Inter's `OFL.txt`: `Resources/Licenses/MingCute-Apache-2.0.txt` is the upstream `LICENSE` (mingcute-design/mingcute-icons,
-    /// blob d645695, last changed in bcee804, 2026-07-30), copied by `scripts/build-app.sh` into `Contents/Resources/Licenses/`.
-    /// Section 4(b) asks for a note that the files changed; the header of the generated `CategoryIconData.swift` carries it too.
-    /// The upstream `LICENSE` is the unfilled template (no copyright line) and the repository has no `NOTICE` file.
-    static let categoryIcons = "Category icons: MingCute by MingCute Design, Apache-2.0 (https://www.apache.org/licenses/LICENSE-2.0). Converted to SwiftUI paths (changed from the original). The licence text is in the app bundle: Contents/Resources/Licenses/MingCute-Apache-2.0.txt."
+    /// ISC asks for the copyright notice and the permission notice in all copies; the icons Lucide took from Feather are MIT, which
+    /// asks the same. The whole upstream `LICENSE` of lucide-static 1.87.0 (both notices and the list of Feather icons) ships
+    /// unchanged as `Resources/Licenses/Lucide-ISC.txt`, copied by `scripts/build-app.sh` into `Contents/Resources/Licenses/`.
+    static let interfaceIcons = """
+    Interface icons: Lucide (https://lucide.dev), ISC. Converted to SwiftUI paths (changed from the original). Some icons are derived from Feather (MIT, Copyright (c) 2013-present Cole Bemis); the full licence, with the list, is in the app bundle: Contents/Resources/Licenses/Lucide-ISC.txt.
+
+    Copyright (c) 2026 Lucide Icons and Contributors
+
+    Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies.
+
+    THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+    """
 
     /// MIT asks for the copyright notice and the permission notice in all copies or substantial portions.
     static let contentIcons = """
-    Sidebar, content and Settings icons: Phosphor Icons (https://github.com/phosphor-icons/core), MIT. Converted to SwiftUI paths and scaled (changed from the original).
+    Content and session state icons of the older views: Phosphor Icons (https://github.com/phosphor-icons/core), MIT. Converted to SwiftUI paths and scaled (changed from the original).
 
     Copyright (c) 2023 Phosphor Icons
 
@@ -95,7 +101,7 @@ enum Credits {
     THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     """
 
-    static var text: String { [categoryIcons, contentIcons, typeface, sparkle, goRuntime, compress, xxhash].joined(separator: "\n\n") }
+    static var text: String { [interfaceIcons, contentIcons, typeface, sparkle, goRuntime, compress, xxhash].joined(separator: "\n\n") }
 
     @MainActor
     static func showAboutPanel() {
