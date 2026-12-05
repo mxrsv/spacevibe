@@ -1,0 +1,68 @@
+import SwiftUI
+
+// The dark mock's figures, filters, agent tiles and lists (PT-R2, layer 2 part B): the sizes `base.css` gives the hero and stat
+// tiles (`.tile.hero`, `.tile.stack`), the pills, the agent logo tile (`.ag`), the ranked list row (`ol.all > li`), the group
+// head (`li.grp`), the pace meter (`.mt`) and the table row (`.tr`) that the scales in `LayoutRole` do not name. Components
+// read these, never a literal (RB-F3).
+enum FigureListRole {
+    // Tiles (`.tiles.hero-row`, mock D47: label line 20, gap 4, figure line 24, gap 4, sub-line 16 = 68)
+    /// The label line of the hero and the stat tiles.
+    static let tileLabelLine: CGFloat = 20
+    /// The figure line of a stat tile, and the hero's unit line, so both tile kinds share baselines.
+    static let tileFigureLine: CGFloat = 24
+    /// The sub-line of both tile kinds.
+    static let tileSubLine: CGFloat = 16
+    /// Between the hero figure and its text column (`.tile.hero{gap:20px}`), 16 below 700 high.
+    static let heroGap = SpaceRole.step20
+    static let heroGapCompact = SpaceRole.step16
+    /// The hero's pending block while a scan runs (`sk(64, 50, 12)`, mock S83), and a stat figure's (`sk(32, 15)`).
+    static let heroPendingWidth: CGFloat = 64
+    static let heroPendingHeight: CGFloat = 50
+    static let heroPendingCorner: CGFloat = 12
+    static let statPendingWidth: CGFloat = 32
+    static let statPendingHeight: CGFloat = 15
+    static let statPendingCorner: CGFloat = 5
+    /// Small tiles in the hero row below this share of the spanning form: hero 2fr, three tiles 1fr (mock S95).
+    static let heroSpanningShare: CGFloat = 2
+
+    // Agent logo tile (`.ag`): 20 x 20, radius 6, a 13 pt one-colour mark.
+    static let agentMark: CGFloat = 13
+    /// The worth-adding tile's dashed ring (`1px dashed #8672F0`): a dash and its gap.
+    static let worthDash: [CGFloat] = [3, 2]
+
+    // Ranked list row (`ol.all > li`, grid `[18px] 26px 1fr auto 84px 30px`, 12 apart)
+    static let checkboxColumn: CGFloat = 18
+    static let rankColumn: CGFloat = 26
+    static let meterColumn: CGFloat = 84
+    static let numberColumn: CGFloat = 30
+    /// The marker after a name (lock, clock: `.mk`, 13 pt).
+    static let markerIcon: CGFloat = 13
+    /// The row's usage meter (`.r-bar`, 6 high).
+    static let rowMeter: CGFloat = 6
+    /// The row checkbox's 1.5 border (`.cb`).
+    static let checkboxEdge: CGFloat = 1.5
+    /// The bottom fade of a list that scrolls inside its card in a compact window (mock S98).
+    static let listFade: CGFloat = 28
+    /// A list group head (`li.grp`): 36, 32 when it is the first.
+    static let groupHeadHeight = SizeRole.navItemHeight
+    static let groupHeadFirstHeight = SizeRole.pillHeight
+
+    // Meter with a pace tick (`.mt`): 6 high, the tick 2 wide and 4 past the track above and below, haloed 2 in the row's
+    // fill; the panel's big form 8 high with a 3 wide tick 5 past.
+    static let paceMeter: CGFloat = 6
+    static let paceTickWidth: CGFloat = 2
+    static let paceTickOverhang: CGFloat = 4
+    static let paceMeterBig: CGFloat = 8
+    static let paceTickWidthBig: CGFloat = 3
+    static let paceTickOverhangBig: CGFloat = 5
+    static let paceTickHalo: CGFloat = 2
+    /// At or under this share left a window reads red whatever its pace (mock `.mt.red`: "over or at 5% or less").
+    static let paceLowShare = 0.05
+}
+
+extension OpacityRole {
+    /// A missing agent's mark (`.ag svg{opacity:.75}`, mock D14 O5).
+    static let missingAgentMark = 0.75
+    /// A worth-adding agent's mark (`.worth .ag:not(.on) svg{opacity:.9}`).
+    static let worthAgentMark = 0.9
+}
