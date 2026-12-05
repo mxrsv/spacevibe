@@ -207,8 +207,10 @@ struct FrameWorld: Sendable {
             if let early = gate(usage, usageToo: true) { return early }
             return .count(rows(page == .skills ? .skill : .agent).count, tone: nil)
         case .hooks:
+            // The dead Hooks the page's hero shows (mock `heroTile(dead, 'Dead', …)`, D17: a dead Hook is not counted again as
+            // never ran); pending until the scan has judged the rows.
             if let early = gate(usage, usageToo: true) { return early }
-            let count = deadHooks.count + neverRan(.hook).count
+            let count = deadHooks.count
             return .count(count, tone: count > 0 ? .critical : nil)
         case .rules:
             if let early = gate([.rules(.global)], usageToo: false) { return early }

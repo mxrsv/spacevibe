@@ -94,6 +94,8 @@ enum LucideGlyph: CaseIterable, GlyphSource {
     case layers
     /// An item a CLI reads through another folder (via).
     case link
+    /// A dead hook: the script it points at is missing (the mock's `unlink`).
+    case linkOff
     /// A checklist.
     case listChecks
     /// A job tile that filters the list; the Filter button.
@@ -196,6 +198,7 @@ enum LucideGlyph: CaseIterable, GlyphSource {
         case .key: "key"
         case .layers: "layers"
         case .link: "link"
+        case .linkOff: "link-off"
         case .listChecks: "list-checks"
         case .listFilter: "list-filter"
         case .loaderCircle: "loader-circle"
@@ -288,6 +291,7 @@ enum LucideGlyph: CaseIterable, GlyphSource {
         case .key: Self.keyLines(&p)
         case .layers: Self.layersLines(&p)
         case .link: Self.linkLines(&p)
+        case .linkOff: Self.linkOffLines(&p)
         case .listChecks: Self.listChecksLines(&p)
         case .listFilter: Self.listFilterLines(&p)
         case .loaderCircle: Self.loaderCircleLines(&p)
@@ -569,6 +573,14 @@ enum LucideGlyph: CaseIterable, GlyphSource {
         p.m(11, 6); p.l(12.5, 4.5); p.c(13.936, 3.156, 16.027, 2.778, 17.842, 3.536); p.c(19.657, 4.293, 20.86, 6.044, 20.915, 8.01); p.c(20.916, 9.313, 20.408, 10.566, 19.5, 11.5); p.l(18, 13)
         p.m(13, 18); p.l(11.5, 19.5); p.c(10.064, 20.844, 7.973, 21.222, 6.158, 20.464); p.c(4.343, 19.707, 3.14, 17.956, 3.085, 15.99); p.c(3.084, 14.687, 3.592, 13.434, 4.5, 12.5); p.l(6, 11)
         p.m(9, 15); p.l(15, 9)
+    }
+
+    private static func linkOffLines(_ p: inout GlyphPen) {
+        p.m(11.328, 5.672); p.l(12.5, 4.5); p.c(13.936, 3.156, 16.027, 2.778, 17.842, 3.536); p.c(19.657, 4.293, 20.86, 6.044, 20.915, 8.01); p.c(20.916, 9.313, 20.408, 10.566, 19.5, 11.5); p.l(18.328, 12.672)
+        p.m(13, 18); p.l(11.5, 19.5); p.c(10.064, 20.844, 7.973, 21.222, 6.158, 20.464); p.c(4.343, 19.707, 3.14, 17.956, 3.085, 15.99); p.c(3.084, 14.687, 3.592, 13.434, 4.5, 12.5); p.l(6, 11)
+        p.m(14.828, 9.172); p.l(15, 9)
+        p.m(2, 2); p.l(22, 22)
+        p.m(9, 15); p.l(12, 12)
     }
 
     private static func listChecksLines(_ p: inout GlyphPen) {

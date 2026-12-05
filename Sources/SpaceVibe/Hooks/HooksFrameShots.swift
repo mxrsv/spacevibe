@@ -1,51 +1,53 @@
 import SwiftUI
 
-/// The redesign's Hooks shots (`SPACEVIBE_SHOT_SCREEN=hooks`): every page state of RD-R13 from the
-/// in-memory engine `HooksShotCore`, in both looks, dark only (PT4), beside the mock's same state
-/// (`mock.html?page=hooks&state=<state>`). Files are `frame-hooks-<state>-<width>-<look>-dark.png`, 1440 wide unless named:
+/// The Hooks shots (`SPACEVIBE_SHOT_SCREEN=hooks`) from the in-memory engine `HooksShotCore` (the dark mock's Hook set,
+/// synthetic names only, S-R2), in both looks, dark only (PT4), each named to pair with the dark mock's shot
+/// (`out/<name>.png`). Files are `frame-hooks[-<state>]-1440-<look>-dark.png`:
 ///
-/// - `normal`, `selected` (a dead Hook selected, its inspector and row action),
-///   `ticked` (Select N Suggested pressed), `event` (the strip filtered to PreToolUse), `many` (10 CLIs: same shape);
-/// - `empty`, `scanning`, `error` (Codex folder unreadable), `failed` (nothing could be read), `worst` (break-ui data: a
-///   three-digit node, a quoted script path with spaces), `worst-narrow` at 1000 wide (the strip faded at its trailing edge);
-/// - `write` (a dead Hook removed: the toast with Undo), `refused` (the core's refusal toast), `copied` (Copy Command's toast).
-///
-/// Every shot first selects what the page selects on opening (RD44). `scanning` shows skeleton rows and no judged row;
-/// `failed` has no strip and no search; `worst` draws the strip with every Claude Code event (17 nodes, names whole).
-///
-/// No confirmation state: Hooks never ask (mock `MOCK.na`), every removal has Undo.
+/// - `frame-hooks` (the dead `notify.sh` on Stop selected: `hooks`), `idle` (nothing selected, the task lists:
+///   `hooks-idle`), `dead` (the second dead Hook: `hooks-dead`), `errors` (prettier with errors in 7 days: `hooks-errors`),
+///   `codex` (the Codex Hook, runs unmeasurable: `hooks-codex`), `project` (the read-only project Hook: `hooks-project`);
+/// - with no mock pair: `scanning` (the scan counts: skeleton runs and the reading foot), `failed` (the failed card),
+///   `stale` (a later read failed: the banner over the list), `unreadable` (`~/.codex` unreadable), `empty`, `select` (two
+///   dead Hooks ticked, the review), `write` (Remove Hook: the toast with Undo), `refused` (the core's refusal), `worst`
+///   (break-ui data), `many` (10 agents: the foot names those without Hooks).
 @MainActor
 enum HooksFrameShots {
     struct Shot {
+        /// The name after `frame-hooks`; empty for the mock's `hooks`.
         let name: String
         let scenario: HooksShotCore.Scenario
         var width: CGFloat = ShotRenderer.size.width
-        /// A toast the page shows after `prepare` (one that is not a write's, so no core call makes it).
-        var toast: String?
         var prepare: @MainActor (FrameModel, HooksPageState) async -> Void = { _, _ in }
     }
 
-    static let deadHook = "hook::h1@claude"
+    /// Selects the row whose command is `command` (and whose agent is `cli`).
+    static func selecting(_ command: String, cli: String = "claude") -> @MainActor (FrameModel, HooksPageState) async -> Void {
+        { _, state in
+            if let row = state.list().all.first(where: { $0.command == command && $0.cli == cli }) { state.select(row.id) }
+        }
+    }
 
     static let shots: [Shot] = [
-        Shot(name: "normal", scenario: .normal),
-        Shot(name: "selected", scenario: .normal) { model, _ in model.router.select(deadHook) },
-        Shot(name: "ticked", scenario: .normal) { model, state in
-            state.toggleAll(HooksListModel.from(model.store, view: state.view, query: model.search.query).suggested)
-        },
-        Shot(name: "event", scenario: .normal) { _, state in state.filter(event: "PreToolUse") },
-        Shot(name: "many", scenario: .many),
-        Shot(name: "empty", scenario: .empty),
+        Shot(name: "", scenario: .normal, prepare: selecting("~/old-dotfiles/notify.sh")),
+        Shot(name: "idle", scenario: .normal) { _, state in state.closePanel() },
+        Shot(name: "dead", scenario: .normal, prepare: selecting("~/tools/tsc-watch.sh")),
+        Shot(name: "errors", scenario: .normal, prepare: selecting("prettier --write \"$FILE\"")),
+        Shot(name: "codex", scenario: .normal, prepare: selecting("~/.codex/hooks/notify-done.sh", cli: "codex")),
+        Shot(name: "project", scenario: .normal, prepare: selecting("echo checked")),
         Shot(name: "scanning", scenario: .scanning),
-        Shot(name: "error", scenario: .error),
         Shot(name: "failed", scenario: .failed),
+        Shot(name: "stale", scenario: .stale) { model, _ in await model.store.refresh(force: true) },
+        Shot(name: "unreadable", scenario: .error),
+        Shot(name: "empty", scenario: .empty),
+        Shot(name: "select", scenario: .normal) { _, state in
+            state.setSelecting(true)
+            for row in state.list().deadRows { state.toggle(row.id) }
+        },
+        Shot(name: "write", scenario: .normal) { model, state in await remove("~/old-dotfiles/notify.sh", model: model, state: state) },
+        Shot(name: "refused", scenario: .refused) { model, state in await remove("~/old-dotfiles/notify.sh", model: model, state: state) },
         Shot(name: "worst", scenario: .worst),
-        // The strip at its narrowest beside the hero: names past the edge fade out (RB-F3).
-        Shot(name: "worst-narrow", scenario: .worst, width: 1000),
-        Shot(name: "write", scenario: .normal) { model, state in await remove(deadHook, model: model, state: state) },
-        // Copy Command's toast (not a write: no Undo). The shot shows the page's own sentence without touching the clipboard.
-        Shot(name: "copied", scenario: .normal, toast: HooksPageState.copiedToast) { model, _ in model.router.select(deadHook) },
-        Shot(name: "refused", scenario: .refused) { model, state in await remove(deadHook, model: model, state: state) },
+        Shot(name: "many", scenario: .many),
     ]
 
     static func run(into directory: URL) throws {
@@ -70,18 +72,19 @@ enum HooksFrameShots {
             Task { await model.store.start() }
             try? await Task.sleep(for: .milliseconds(1))
             try? await waitForReads(model)
-            // What the page does on opening (RD44, `frameFirstRowSelection`), which `ImageRenderer` never runs.
+            if shot.scenario == .stale { core.failLaterReads() }
+            // What the page does on opening (RD44, mock S70: the first dead Hook), which `ImageRenderer` never runs.
             keepSelection(model, state)
             await shot.prepare(model, state)
             keepSelection(model, state)
-            if let toast = shot.toast { toasts.show(toast) }
             ready = true
         }
         try ShotHarness.wait("the Hooks shot \(shot.name)") { ready }
         let view = AppFrame(model: model, look: look, sidebarValues: .from(model.store))
             .spaceVibeRoot(appearance: AppearanceStore(forced: choice), toasts: toasts, env: env)
             .frame(width: shot.width, height: ShotRenderer.size.height)
-        try ShotRenderer.write(view, name: "frame-hooks-\(shot.name)-\(Int(shot.width))-\(look)", choice: choice, to: directory)
+        let name = shot.name.isEmpty ? "frame-hooks" : "frame-hooks-\(shot.name)"
+        try ShotRenderer.write(view, name: "\(name)-\(Int(shot.width))-\(look)", choice: choice, to: directory)
     }
 
     /// Until `loadout.rows` answered or failed (a scanning core never finishes its scan, so the scan is not waited for).
@@ -93,12 +96,15 @@ enum HooksFrameShots {
     }
 
     private static func keepSelection(_ model: FrameModel, _ state: HooksPageState) {
-        model.router.keepSelection(onPage: .hooks, among: HooksListModel.from(model.store, view: state.view, query: model.search.query).visible.map(\.id))
+        let list = state.list()
+        let rows = state.isPanelClosed || list.view.isSelecting ? [] : list.openingOrder
+        model.router.keepSelection(onPage: .hooks, among: rows) { state.select($0) }
     }
 
-    private static func remove(_ id: String, model: FrameModel, state: HooksPageState) async {
-        model.router.select(id)
-        guard let row = HooksListModel.from(model.store, view: state.view, query: model.search.query).row(id), let write = HooksRemoval.write([row], registry: model.store.snapshot.registry) else { return }
+    private static func remove(_ command: String, model: FrameModel, state: HooksPageState) async {
+        guard let row = state.list().all.first(where: { $0.command == command }),
+              let write = HooksRemoval.write([row], registry: model.store.snapshot.registry) else { return }
+        state.select(row.id)
         await model.writes.perform(write)
     }
 }

@@ -204,11 +204,16 @@ struct PanelProse: View {
     }
 }
 
-/// One figure of the stats row: its label, the figure and its unit ("Sessions · last 24 days", "67", "sessions").
+/// One figure of the stats row: its label, the figure and its unit ("Sessions · last 24 days", "67", "sessions"). `tone`:
+/// `critical` draws the figure in `stateCritical` (a Hook's errors, `.hk-red`); `unmeasured` draws a word in its place
+/// ("unmeasurable") at 15 regular `ink3` (`.hk-um`), never a made-up 0.
 struct PanelStat: Hashable, Sendable {
+    enum Tone: Hashable, Sendable { case plain, critical, unmeasured }
+
     let label: String
     let figure: String
     let unit: String
+    var tone: Tone = .plain
 }
 
 /// The panel's stats row (`.stats`, mock D42, S3): 2 or 3 figures side by side, each a 12 `ink3` label over a 17/500 tabular
@@ -225,12 +230,22 @@ struct PanelStatsRow: View {
                         .foregroundStyle(ColorRole.ink3)
                         .lineLimit(1)
                     HStack(alignment: .firstTextBaseline, spacing: PanelRole.statUnitGap) {
-                        FigureText(stat.figure, role: .panelFigure)
-                            .foregroundStyle(ColorRole.ink)
-                        Text(stat.unit)
-                            .typeRole(.quiet)
-                            .foregroundStyle(ColorRole.ink3)
-                            .lineLimit(1)
+                        if stat.tone == .unmeasured {
+                            Text(stat.figure)
+                                .typeRole(.heroUnit)
+                                .foregroundStyle(ColorRole.ink3)
+                                .lineLimit(1)
+                                .frame(height: TypeRole.panelFigure.lineHeight)
+                        } else {
+                            FigureText(stat.figure, role: .panelFigure)
+                                .foregroundStyle(stat.tone == .critical ? ColorRole.stateCritical : ColorRole.ink)
+                        }
+                        if !stat.unit.isEmpty {
+                            Text(stat.unit)
+                                .typeRole(.quiet)
+                                .foregroundStyle(ColorRole.ink3)
+                                .lineLimit(1)
+                        }
                     }
                 }
                 .padding(.leading, index == 0 ? 0 : PanelRole.statDividerPadding)
@@ -445,15 +460,23 @@ struct PanelTaskList<Rows: View>: View {
     }
 }
 
-/// One task row (`rowAct()`): the name at 13 (cut with an ellipsis; the full name is its help), under it a 12 `ink3` line the
+/// One task row (`rowAct()`): the name at 13 (monospace 12 for a command, `.acts code`; cut with an ellipsis; the full
+/// name is its help), with an optional 13 pt `ink3` marker after it (a project Hook's lock), under it a 12 `ink3` line the
 /// screen fills (the strip and a short value), and the row's buttons at the trailing edge, 6 apart.
 struct PanelTaskRow<SubLine: View, Trailing: View>: View {
     let name: String
+    var isMono = false
+    var marker: FrameIcon?
+    var markerHelp = ""
     private let subLine: SubLine
     private let trailing: Trailing
 
-    init(name: String, @ViewBuilder subLine: () -> SubLine, @ViewBuilder trailing: () -> Trailing) {
+    init(name: String, isMono: Bool = false, marker: FrameIcon? = nil, markerHelp: String = "", @ViewBuilder subLine: () -> SubLine,
+         @ViewBuilder trailing: () -> Trailing) {
         self.name = name
+        self.isMono = isMono
+        self.marker = marker
+        self.markerHelp = markerHelp
         self.subLine = subLine()
         self.trailing = trailing()
     }
@@ -461,12 +484,19 @@ struct PanelTaskRow<SubLine: View, Trailing: View>: View {
     var body: some View {
         HStack(spacing: PanelRole.taskRowGap) {
             VStack(alignment: .leading, spacing: PanelRole.taskTextGap) {
-                Text(name)
-                    .typeRole(.bodyText)
-                    .foregroundStyle(ColorRole.ink)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .help(name)
+                HStack(spacing: SpaceRole.step6) {
+                    Text(verbatim: name)
+                        .typeRole(isMono ? .mono : .bodyText)
+                        .foregroundStyle(ColorRole.ink)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .help(name)
+                    if let marker {
+                        FrameGlyph(marker, side: FigureListRole.markerIcon, ink: ColorRole.ink3, label: markerHelp.isEmpty ? nil : markerHelp)
+                            .help(markerHelp)
+                            .fixedSize()
+                    }
+                }
                 subLine
                     .typeRole(.quiet)
                     .foregroundStyle(ColorRole.ink3)

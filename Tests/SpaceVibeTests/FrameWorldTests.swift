@@ -51,7 +51,7 @@ struct FrameWorldTests {
         #expect(w.figure(for: .inbox, loading: [], failed: []) == .count(w.groups.map(\.findings.count).reduce(0, +), tone: .critical))
         #expect(w.figure(for: .skills, loading: [], failed: []) == .count(w.rows(.skill).count, tone: nil))
         #expect(w.figure(for: .subagents, loading: [], failed: []) == .count(w.rows(.agent).count, tone: nil))
-        #expect(w.figure(for: .hooks, loading: [], failed: []) == .count(2, tone: .critical))
+        #expect(w.figure(for: .hooks, loading: [], failed: []) == .count(w.deadHooks.count, tone: .critical) && w.deadHooks.count == 1)
         #expect(w.figure(for: .rules, loading: [], failed: []) == .count(0, tone: nil))
         #expect(w.figure(for: .limits, loading: [], failed: []) == .unmeasurable)
         #expect(w.figure(for: .activity, loading: [], failed: []) == .count(0, tone: nil))

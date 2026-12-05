@@ -112,6 +112,11 @@ enum FigureListRole {
     static let twoLineGap = SpaceRole.step4
     static let idleDot: CGFloat = 4
     static let idleDotOpacity = 0.7
+
+    // Hooks (`src/pages/hooks.mjs`): a Hook row (`.hk .all li`, grid `20px 1fr 84px 44px`): the runs right-aligned in 84,
+    // the errors in 44.
+    static let hookRunsColumn: CGFloat = 84
+    static let hookErrorsColumn: CGFloat = 44
 }
 
 extension OpacityRole {

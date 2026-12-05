@@ -183,10 +183,6 @@ struct FrameIntegrationTests {
     func monoFacts() {
         #expect(InspectorFact(key: "File", value: "~/.claude/settings.json", isMono: true).valueRole == .mono)
         #expect(InspectorFact(key: "Runs", value: "4").valueRole == .quiet)
-        let rows = HooksListModel(world: FrameWorld(snapshot: D.snapshot(D.loadout(hooks: [D.hook("h1", cells: ["claude": D.runs(2)])])), now: D.now),
-                                  loading: [], failed: [], failure: nil, view: HooksViewState(), now: D.now)
-        let facts = HooksInspectorFacts.facts(rows.all[0], cli: nil, now: D.now)
-        #expect(facts.first { $0.key == "File" }?.isMono == true)
     }
 
     // MARK: 5. The tile grid in the inspector
@@ -260,9 +256,9 @@ struct FrameIntegrationTests {
         let hooks = D.loadout(hooks: [D.hook("h1", command: "~/.claude/hooks/lint.sh", cells: ["claude": D.runs(1)]),
                                       D.hook("h2", command: "~/.claude/hooks/notify.sh", cells: ["claude": D.runs(1)])])
         let hooksWorld = FrameWorld(snapshot: D.snapshot(hooks), now: D.now)
-        let lint = HooksListModel(world: hooksWorld, loading: [], failed: [], failure: nil, view: HooksViewState(), query: FrameSearchQuery("lint"), now: D.now)
+        let lint = HooksListModel(world: hooksWorld, loading: [], failed: [], failure: nil, view: HooksViewState(), query: FrameSearchQuery("lint"))
         #expect(lint.visible.map(\.id) == ["hook::h1@claude"] && !lint.isSearchMiss)
-        #expect(HooksListModel(world: hooksWorld, loading: [], failed: [], failure: nil, view: HooksViewState(), query: FrameSearchQuery("zzz"), now: D.now).isSearchMiss)
+        #expect(HooksListModel(world: hooksWorld, loading: [], failed: [], failure: nil, view: HooksViewState(), query: FrameSearchQuery("zzz")).isSearchMiss)
 
         var snapshot = D.snapshot(D.loadout())
         snapshot.rules = [.global: D.rules([D.rule("Bash"), D.rule("Read(./.env)", verdict: .deny)])]

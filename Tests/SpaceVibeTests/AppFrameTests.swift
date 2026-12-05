@@ -343,8 +343,8 @@ struct FrameRoundTwoTests {
         var snapshot = FrameSnapshot(registry: FrameTestData.registry)
         snapshot.loadout = FrameTestData.loadout(hooks: [hook])
         let hooks = HooksListModel(world: FrameWorld(snapshot: snapshot, facts: FrameFacts(hidden: ["codex"]), now: FrameTestData.now),
-                                   loading: [], failed: [], failure: nil, view: HooksViewState(cli: "codex"), now: FrameTestData.now)
-        #expect(hooks.stages.flatMap(\.rows).map(\.id) == ["hook::h@claude"], "Hooks is not left filtered to the hidden CLI")
+                                   loading: [], failed: [], failure: nil, view: HooksViewState(cli: "codex"))
+        #expect(hooks.visible.map(\.id) == ["hook::h@claude"], "Hooks is not left filtered to the hidden CLI")
         let equip = EquipListModel.make(kind: .skills, world: FrameWorld(snapshot: FrameSnapshot(registry: FrameTestData.registry,
             loadout: FrameTestData.loadout([FrameTestData.item("s", cells: ["claude": FrameTestData.sessions(1), "codex": FrameTestData.sessions(1)])])),
             facts: FrameFacts(hidden: ["codex"]), now: FrameTestData.now), loading: [], failed: [], failure: nil,

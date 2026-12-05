@@ -6,14 +6,6 @@ import CoreGraphics
 enum TableColumnWidth {
     /// A state glyph or a kind icon before the name.
     static let glyph: CGFloat = 20
-    /// A CLI logo column: the 28 pt cell of a 20 pt logo.
-    static let logo: CGFloat = SizeRole.hitCell
-    /// Runs: a thin bar and its count.
-    static let runs: CGFloat = 148
-    /// The count after a Runs bar.
-    static let runsFigure: CGFloat = 44
-    /// Status: a state glyph and a short sentence.
-    static let status: CGFloat = 168
     /// The selected row's action buttons; every row keeps the room, so selecting a row moves nothing.
     static let action: CGFloat = 172
     /// Activity › Sessions: the selected row's Stop (`112px`).
@@ -28,9 +20,6 @@ enum TableColumnWidth {
     static let failureAction: CGFloat = 148
     /// A table's header line: the hit cell's 28 (the mock's final `.th{height:var(--h-hit)}`, which overrides its 30).
     static let headerHeight = SizeRole.hitCell
-    /// The list width from which a table shows its wide columns (the mock's `ctx.wide`, `mw >= 940`): below it Hooks folds
-    /// its Status column into the row's sub-line and Activity drops its Current tool and Age columns.
-    static let wideListWidth: CGFloat = 940
     /// Rules: a rule's permission, glyph and word (`104px`).
     static let permission: CGFloat = 104
     /// Rules: a capability's name (`120px`).
