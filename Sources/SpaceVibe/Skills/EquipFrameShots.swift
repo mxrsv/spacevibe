@@ -24,7 +24,9 @@ enum EquipFrameShots {
     struct Shot {
         let name: String
         let scenario: EquipShotCore.Scenario
-        var width: CGFloat = ShotRenderer.size.width
+        var size: CGSize = ShotRenderer.size
+        /// Below 1100 wide: a row was opened, so the panel shows as the sheet (mock S96).
+        var opensPanel = false
         /// Hide Sidebar pressed (RD47).
         var sidebarHidden = false
         /// The file name before the width when it is not `frame-<page>-<name>` (an overlay shot).
@@ -52,6 +54,8 @@ enum EquipFrameShots {
                 state.setSelecting(true)
                 for id in [never, "agent::security-scan"] { state.toggle(id) }
             },
+            // No mock pair: the compact window with the top row opened as the sheet (`system.md` section 6).
+            Shot(name: "compact", scenario: .normal, size: ShotRenderer.compactSize, opensPanel: true) { _, state in state.select(top) },
         ]
         return pageStates + [
             Shot(name: "scanning", scenario: .scanning),
@@ -89,6 +93,12 @@ enum EquipFrameShots {
                 state.select(never)
             },
             Shot(name: "c-add", scenario: .normal) { _, state in state.select(worth) },
+            // The compact window (`system.md` section 6): the top row opened as the sheet, the idle list, the long name opened.
+            Shot(name: "compact", scenario: .normal, size: ShotRenderer.compactSize, opensPanel: true) { _, state in state.select(top) },
+            Shot(name: "compact-idle", scenario: .normal, size: ShotRenderer.compactSize) { _, state in state.closePanel() },
+            Shot(name: "compact-long", scenario: .long, size: ShotRenderer.compactSize, opensPanel: true) { _, state in
+                state.select("skill::\(EquipShotData.longSkillName)")
+            },
         ]
     }
 
@@ -108,6 +118,20 @@ enum EquipFrameShots {
             state.isCLIMenuOpen = true
         },
     ]
+
+    /// The shared states sheet (`StatesShots`): Skills' scanning, failed and stale shots as `frame-states-<state>-1440-…`,
+    /// beside `out/states-<state>.png`.
+    static func runStates(into directory: URL) throws {
+        for shot in shots(.skills) where ["scanning", "failed", "stale"].contains(shot.name) {
+            var states = shot
+            states.fileStem = "frame-states-\(shot.name)"
+            for choice in ShotRenderer.appearances {
+                for look in ShotRenderer.frameLooks {
+                    try write(states, kind: .skills, look: look, choice: choice, into: directory)
+                }
+            }
+        }
+    }
 
     static func runOverlays(into directory: URL) throws {
         for shot in overlayShots {
@@ -148,11 +172,12 @@ enum EquipFrameShots {
             ready = true
         }
         try ShotHarness.wait("the \(kind.page.title) shot \(shot.name)") { ready }
-        let view = AppFrame(model: model, look: look, sidebarValues: .from(model.store), sidebarHidden: shot.sidebarHidden)
+        let view = AppFrame(model: model, look: look, sidebarValues: .from(model.store), sidebarHidden: shot.sidebarHidden,
+                            inspectorOpen: shot.opensPanel, windowSize: shot.size)
             .spaceVibeRoot(appearance: AppearanceStore(forced: choice), toasts: toasts, env: env)
-            .frame(width: shot.width, height: ShotRenderer.size.height)
+            .frame(width: shot.size.width, height: shot.size.height)
         let stem = shot.fileStem ?? ["frame", kind.page.rawValue, shot.name].filter { !$0.isEmpty }.joined(separator: "-")
-        try ShotRenderer.write(view, name: "\(stem)-\(Int(shot.width))-\(look)", choice: choice, to: directory)
+        try ShotRenderer.write(view, name: "\(stem)-\(Int(shot.size.width))-\(look)", choice: choice, to: directory)
     }
 
     /// Until `loadout.rows` answered or failed (a scanning core never finishes its scan, so the scan is not waited for).

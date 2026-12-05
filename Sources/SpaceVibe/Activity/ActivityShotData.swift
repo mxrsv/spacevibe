@@ -29,8 +29,8 @@ enum ActivityShots {
                         on: .activity, look: look, choice: choice, env: AppEnvironment.shared,
                         content: { page, model in page == .activity ? ActivityPage.content(model, preview: preview) : .region(page, model: model) },
                         sidebarValues: FrameSidebarValues(values: [.activity: FrameSidebarValue(figure: preview.figure, page: .activity)]),
-                        toasts: toasts)
-                    try ShotRenderer.write(view, name: "\(state.fileStem)-\(Int(ShotRenderer.size.width))-\(look)", choice: choice, to: directory)
+                        toasts: toasts, size: state.size, opensPanel: true)
+                    try ShotRenderer.write(view, name: "\(state.fileStem)-\(Int(state.size.width))-\(look)", choice: choice, to: directory)
                 }
             }
         }
@@ -49,6 +49,8 @@ enum ActivityShotState: String, CaseIterable, Sendable {
     case stopDialog = "stop-dialog"
     /// The running session's context menu (`overlay-context`).
     case context
+    /// The compact window with the waiting session opened as the sheet (`compact-activity`, `system.md` section 6).
+    case compact
     // Not in the mock: the stale reading, the failed read, select mode, and the break-ui extremes.
     case stale, failed, select, worst
 
@@ -61,6 +63,9 @@ enum ActivityShotState: String, CaseIterable, Sendable {
         default: "frame-activity-\(rawValue)"
         }
     }
+
+    /// The window: the compact state's 960 x 600, every other state's 1440 x 900.
+    var size: CGSize { self == .compact ? ShotRenderer.compactSize : ShotRenderer.size }
 
     /// The toast the state shows, in the words and tone the real Stop gives (`ActivityStopAnswer` through `FrameWrites`).
     var toast: (message: String, tone: ToastTone)? {
@@ -87,7 +92,7 @@ enum ActivityShotState: String, CaseIterable, Sendable {
         var contextMenu: String?
         var ticked: Set<String>?
         switch self {
-        case .normal: break
+        case .normal, .compact: break
         case .running, .stopAlive, .stopRefused: selection = ActivityShotData.runID
         case .unmeasurable: selection = ActivityShotData.codexID
         case .stopping: selection = ActivityShotData.runID; stopping = [ActivityShotData.runID]

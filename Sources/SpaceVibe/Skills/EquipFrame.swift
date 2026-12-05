@@ -20,6 +20,9 @@ enum EquipFrame {
             body: AnyView(EquipListCard(state: state)),
             inspector: AnyView(EquipPanel(state: state)),
             ownsPanel: true,
+            // As `EquipPanel` decides: one row or the review, else the (pending) task lists.
+            panelIsIdle: list.phase != .normal || list.isScanning
+                || (!list.view.isSelecting && list.row(model.router.route.selection) == nil),
             overlayActions: nil,
             dialog: state.sheet.map { _ in
                 FrameDialog(id: "\(kind.page.rawValue).sheet", cancel: { state.cancelSheet() }) { EquipSheetDialog(state: state) }

@@ -18,6 +18,8 @@ enum HooksFrame {
             body: AnyView(HooksListCard(state: state)),
             inspector: AnyView(HooksPanel(state: state)),
             ownsPanel: true,
+            // As `HooksPanel` decides: one Hook or the review, else the task lists.
+            panelIsIdle: list.phase != .normal || (!list.view.isSelecting && list.row(model.router.route.selection) == nil),
             overlayActions: nil)
     }
 

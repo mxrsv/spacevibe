@@ -205,13 +205,14 @@ struct MockPartsBSpecimen: View {
 
     private var selectList: some View {
         section("Select mode · ticked rows (no ring), unticked, plugin items (disabled box) · compact bottom fade") {
-            ListCard("All skills · most used first", caption: "Sessions · last 24 days", fades: true) {
+            ListCard("All skills · most used first", caption: "Sessions · last 24 days") {
                 ForEach(Array(Self.picked.enumerated()), id: \.offset) { index, row in
                     rankedRow(row, index: index, rows: Self.picked,
                               tick: .init(isChecked: row.selection == .ticked, isDisabled: row.marker == .lockSimple, toggle: {}))
                 }
             }
             .frame(width: FrameRole.listColumnWidthCompact, height: 300)
+            .environment(\.isCompactWindow, true)
         }
     }
 

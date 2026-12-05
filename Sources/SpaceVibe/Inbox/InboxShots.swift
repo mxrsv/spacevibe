@@ -22,7 +22,9 @@ enum InboxShots {
         let name: String
         let state: InboxSynthetic.State
         var clis = 2
-        var width: CGFloat = ShotRenderer.size.width
+        var size: CGSize = ShotRenderer.size
+        /// Below 1100 wide: a row was opened, so the panel shows as the sheet (mock S96).
+        var opensPanel = false
         var withKept = false
         /// The read failed (the store's `failedEmpty`): the failed card alone.
         var failed = false
@@ -52,6 +54,10 @@ enum InboxShots {
         }),
         Shot(name: "session", state: .normal, withKept: true, selection: { _ in "S:claude:s-waiting" }),
         Shot(name: "clear", state: .empty),
+        // The compact window (`system.md` section 6): at the docking edge the panel is still docked; below it the first
+        // finding opened as the sheet.
+        Shot(name: "compact", state: .normal, size: ShotRenderer.dockingSize, withKept: true),
+        Shot(name: "compact-sheet", state: .normal, size: ShotRenderer.compactSize, opensPanel: true, withKept: true),
         Shot(name: "scanning", state: .scanning),
         Shot(name: "failed", state: .normal, failed: true),
         Shot(name: "unreadable", state: .error),
@@ -108,13 +114,14 @@ enum InboxShots {
                               only: state.only, cli: state.cli, now: InboxSynthetic.now)
         let selection = FrameFirstRow.selection(current: shot.selection(world), rows: shown.order)
         let inputs = InboxInputs(world: world, figure: figure, failure: failure, now: InboxSynthetic.now, selection: selection)
-        let view = AppFrame(model: model, look: look, sidebarValues: sidebar(world, state: shot.state)) { page, model in
+        let view = AppFrame(model: model, look: look, sidebarValues: sidebar(world, state: shot.state), inspectorOpen: shot.opensPanel,
+                            windowSize: shot.size) { page, model in
             page == .inbox ? .inbox(model: model, fixed: inputs, host: host(shot.state), state: state) : .notBuilt(page)
         }
         .spaceVibeRoot(appearance: AppearanceStore(forced: choice), toasts: toasts, env: env)
-        .frame(width: shot.width, height: ShotRenderer.size.height)
+        .frame(width: shot.size.width, height: shot.size.height)
         let name = shot.name.isEmpty ? "frame-inbox" : "frame-inbox-\(shot.name)"
-        try ShotRenderer.write(view, name: "\(name)-\(Int(shot.width))-\(look)", choice: choice, to: directory)
+        try ShotRenderer.write(view, name: "\(name)-\(Int(shot.size.width))-\(look)", choice: choice, to: directory)
     }
 
     /// The sidebar of an Inbox shot: the same world with the Clean scan the store reads at launch (RD45), so Clean shows its

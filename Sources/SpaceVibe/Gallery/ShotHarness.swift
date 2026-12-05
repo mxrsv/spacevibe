@@ -30,17 +30,16 @@ enum ShotHarness {
         guard done() else { throw Failure("\(what) did not finish in \(Int(seconds)) s") }
     }
 
-    /// The redesign's frame on `page` in `look` as one 1440x900 frame with the services of `env`
-    /// in the environment.
+    /// The redesign's frame on `page` in `look` as one window of `size` (1440x900 unless named), with the services of `env` in
+    /// the environment; below 1100 wide `opensPanel` shows the panel sheet, as a row click does.
     /// A page state shot passes its own `content`, the matching `sidebarValues` and the `toasts` it has shown.
     static func frame(on page: FramePage, look: MaterialLook, choice: AppearanceChoice, env: AppEnvironment,
                       content: AppFrame.PageContent? = nil, sidebarValues: FrameSidebarValues? = nil,
-                      toasts: ToastCenter? = nil, width: CGFloat = ShotRenderer.size.width) -> some View {
-        AppFrame(page: page, env: env, look: look, sidebarValues: sidebarValues,
-                 windowSize: CGSize(width: width, height: ShotRenderer.size.height),
+                      toasts: ToastCenter? = nil, size: CGSize = ShotRenderer.size, opensPanel: Bool = false) -> some View {
+        AppFrame(page: page, env: env, look: look, sidebarValues: sidebarValues, windowSize: size, inspectorOpen: opensPanel,
                  content: content ?? { page, model in .region(page, model: model) })
             .spaceVibeRoot(appearance: AppearanceStore(forced: choice),
                            toasts: toasts ?? ToastCenter(announce: false), env: env)
-            .frame(width: width, height: ShotRenderer.size.height)
+            .frame(width: size.width, height: size.height)
     }
 }

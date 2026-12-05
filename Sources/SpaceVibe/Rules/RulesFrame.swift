@@ -19,6 +19,8 @@ enum RulesFrame {
             body: AnyView(RulesListCard(state: state)),
             inspector: AnyView(RulesPanel(state: state)),
             ownsPanel: true,
+            // As `RulesPanel` decides: one file or a read-only agent, else the wide allows.
+            panelIsIdle: list?.phase != .normal || (list?.shown == nil && list?.shownReadOnly == nil),
             overlayActions: nil,
             dialog: state.shownAddDraft.map { draft in
                 FrameDialog(id: "rules.add", cancel: { state.closeAdd() }) {

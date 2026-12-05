@@ -8,14 +8,15 @@ enum InspectorPresentation: Equatable, Sendable {
     /// The panel column beside the list, at `FrameRole.sheetBelowWidth` and wider: always shown on a page that has one.
     case docked
     /// Narrower: a sheet from the right over the list, open only while a row was opened (a click, Return, ⌘I) until Esc or
-    /// its close button.
+    /// its close button, and only while the panel holds one item or the removal review (mock S96).
     case sheet
 }
 
 /// The panel's open state. Pure: every answer is a function of the window width, so the 1100 pt rule is tested alone.
 ///
 /// - At 1100 pt and wider the panel is docked and always shown (the mock has no way to hide it).
-/// - Below, it starts closed and opens as a sheet; Esc closes it. Arrows never open it (RD-R16).
+/// - Below, it starts closed and opens as a sheet; Esc closes it. Arrows never open it (RD-R16). An idle panel (the task
+///   lists, the Agents pins) has no sheet: it stays hidden even when opened (mock S96).
 /// - Another page closes the sheet (its selection starts empty, RD41).
 struct FrameInspectorState: Equatable, Sendable {
     var isSheetOpen = false
@@ -24,9 +25,9 @@ struct FrameInspectorState: Equatable, Sendable {
         windowWidth < FrameRole.sheetBelowWidth
     }
 
-    func presentation(windowWidth: CGFloat, pageHasInspector: Bool) -> InspectorPresentation {
+    func presentation(windowWidth: CGFloat, pageHasInspector: Bool, panelIsIdle: Bool = false) -> InspectorPresentation {
         guard pageHasInspector else { return .hidden }
-        if Self.isSheetWidth(windowWidth) { return isSheetOpen ? .sheet : .hidden }
+        if Self.isSheetWidth(windowWidth) { return isSheetOpen && !panelIsIdle ? .sheet : .hidden }
         return .docked
     }
 
@@ -61,6 +62,9 @@ struct FrameRegionLayout: Equatable, Sendable {
     let bottomPadding: CGFloat
     /// Below 700 high (mock S97): no subtitle, the sidebar search and workspace card hidden, tighter gaps.
     let isShort: Bool
+    /// Below 1360 wide or below 700 high (`system.md` section 6): a list card that scrolls fades at its bottom (S98). The
+    /// collapsed sidebar alone does not make the window compact.
+    let isCompact: Bool
     let presentation: InspectorPresentation
     /// The main column inside its padding.
     let mainColumnWidth: CGFloat
@@ -97,6 +101,7 @@ struct FrameRegionLayout: Equatable, Sendable {
         return FrameRegionLayout(
             isRail: rail, sidebarWidth: sidebar, mainPadding: padding,
             bottomPadding: short ? FrameRole.mainBottomPaddingShort : FrameRole.mainBottomPadding, isShort: short,
+            isCompact: short || windowWidth < FrameRole.compactBelowWidth,
             presentation: presentation, mainColumnWidth: column, listWidth: list, panelWidth: panel,
             headerGap: short ? FrameRole.headerToHeroGapShort : FrameRole.headerToHeroGap,
             filtersGap: short ? FrameRole.headerToHeroGapShort : FrameRole.heroToFiltersGap,
@@ -116,6 +121,8 @@ final class FrameChrome {
     private(set) var windowHeight: CGFloat = 0
     /// Whether the page showing has a panel (its region gave one).
     var pageHasInspector = false
+    /// Whether that panel is idle (`FramePageContent.panelIsIdle`): below 1100 pt it has no sheet.
+    var pagePanelIsIdle = false
     /// Whether the page showing has a search field (its region named what it finds), so ⌘F has something to focus.
     var pageHasSearch = false
     /// Whether a page's dialog covers the window (`FramePageContent.dialog`): the menu bar's commands wait for it.
@@ -141,25 +148,26 @@ final class FrameChrome {
 
     /// The menu bar's view of the panel: the page showing, with what its region last gave.
     var presentation: InspectorPresentation {
-        presentation(on: shownPage, hasInspector: pageHasInspector)
+        presentation(on: shownPage, hasInspector: pageHasInspector, panelIsIdle: pagePanelIsIdle)
     }
 
     /// Where `page`'s panel is drawn, from what the page gives in this very render (`hasInspector`). The frame asks this
     /// instead of `presentation`, whose `pageHasInspector` follows a page change one render late (RB-F4).
-    func presentation(on page: FramePage?, hasInspector: Bool) -> InspectorPresentation {
-        let shown = inspector.presentation(windowWidth: windowWidth, pageHasInspector: hasInspector)
+    func presentation(on page: FramePage?, hasInspector: Bool, panelIsIdle: Bool = false) -> InspectorPresentation {
+        let shown = inspector.presentation(windowWidth: windowWidth, pageHasInspector: hasInspector, panelIsIdle: panelIsIdle)
         guard shown == .sheet, let sheetPage, sheetPage != page else { return shown }
         return .hidden
     }
 
     var isInspectorShown: Bool { presentation != .hidden }
 
-    /// Whether ⌘I does anything now: only below 1100 pt, where the panel is a sheet.
-    var canToggleInspector: Bool { pageHasInspector && FrameInspectorState.isSheetWidth(windowWidth) }
+    /// Whether ⌘I does anything now: only below 1100 pt, where the panel is a sheet, and only on a panel that is not idle.
+    var canToggleInspector: Bool { pageHasInspector && !pagePanelIsIdle && FrameInspectorState.isSheetWidth(windowWidth) }
 
-    /// The frame's regions for `page` in this render, from what the page gives now (`hasInspector`).
-    func layout(on page: FramePage, hasInspector: Bool) -> FrameRegionLayout {
-        FrameRegionLayout.make(presentation: presentation(on: page, hasInspector: hasInspector), windowWidth: windowWidth,
+    /// The frame's regions for `page` in this render, from what the page gives now (`hasInspector`, `panelIsIdle`).
+    func layout(on page: FramePage, hasInspector: Bool, panelIsIdle: Bool = false) -> FrameRegionLayout {
+        FrameRegionLayout.make(presentation: presentation(on: page, hasInspector: hasInspector, panelIsIdle: panelIsIdle),
+                               windowWidth: windowWidth,
                                windowHeight: windowHeight, isSidebarCollapsed: isSidebarHidden, wideList: page.hasWideList)
     }
 

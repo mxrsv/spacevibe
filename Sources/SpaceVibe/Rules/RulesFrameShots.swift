@@ -15,7 +15,9 @@ enum RulesFrameShots {
         /// The name after `frame-rules`; empty for the mock's `rules`.
         let name: String
         let scenario: RulesShotCore.Scenario
-        var width: CGFloat = ShotRenderer.size.width
+        var size: CGSize = ShotRenderer.size
+        /// Below 1100 wide: a row was opened, so the panel shows as the sheet (mock S96).
+        var opensPanel = false
         var prepare: @MainActor (FrameModel, RulesPageState) async -> Void = { _, _ in }
     }
 
@@ -45,6 +47,8 @@ enum RulesFrameShots {
         },
         Shot(name: "write", scenario: .normal) { model, state in await changeWide(model: model, state: state) },
         Shot(name: "refused", scenario: .refused) { model, state in await changeWide(model: model, state: state) },
+        // No mock pair: the compact window with the shared file opened as the sheet (`system.md` section 6).
+        Shot(name: "compact", scenario: .normal, size: ShotRenderer.compactSize, opensPanel: true) { _, state in state.select(academy) },
     ]
 
     static func run(into directory: URL) throws {
@@ -75,11 +79,11 @@ enum RulesFrameShots {
             ready = true
         }
         try ShotHarness.wait("the Rules shot \(shot.name)") { ready }
-        let view = AppFrame(model: model, look: look, sidebarValues: .from(model.store))
+        let view = AppFrame(model: model, look: look, sidebarValues: .from(model.store), inspectorOpen: shot.opensPanel, windowSize: shot.size)
             .spaceVibeRoot(appearance: AppearanceStore(forced: choice), toasts: toasts, env: env)
-            .frame(width: shot.width, height: ShotRenderer.size.height)
+            .frame(width: shot.size.width, height: shot.size.height)
         let name = shot.name.isEmpty ? "frame-rules" : "frame-rules-\(shot.name)"
-        try ShotRenderer.write(view, name: "\(name)-\(Int(shot.width))-\(look)", choice: choice, to: directory)
+        try ShotRenderer.write(view, name: "\(name)-\(Int(shot.size.width))-\(look)", choice: choice, to: directory)
     }
 
     /// Until the global file and every project file answered or failed (a scanning core never answers, so it is not waited

@@ -72,6 +72,37 @@ struct AppFrameTests {
                 "Esc never hides a docked panel")
     }
 
+    @Test("below 1100 pt an idle panel (task lists, Agents pins) has no sheet, even opened; one item or the review has (mock S96)")
+    func idlePanelHasNoSheet() {
+        let narrow: CGFloat = 960, wide: CGFloat = 1100
+        let open = FrameInspectorState().opened(windowWidth: narrow)
+        #expect(open.presentation(windowWidth: narrow, pageHasInspector: true, panelIsIdle: true) == .hidden)
+        #expect(open.presentation(windowWidth: narrow, pageHasInspector: true, panelIsIdle: false) == .sheet)
+        #expect(FrameInspectorState().presentation(windowWidth: wide, pageHasInspector: true, panelIsIdle: true) == .docked,
+                "the docked panel shows its idle lists")
+        let chrome = FrameChrome()
+        chrome.pageHasInspector = true
+        chrome.setWindowWidth(narrow)
+        #expect(chrome.canToggleInspector)
+        chrome.pagePanelIsIdle = true
+        #expect(!chrome.canToggleInspector, "⌘I has nothing to show")
+        chrome.openInspector()
+        #expect(chrome.layout(on: .skills, hasInspector: true, panelIsIdle: true).presentation == .hidden)
+        #expect(chrome.layout(on: .skills, hasInspector: true, panelIsIdle: false).presentation == .sheet, "selecting a row shows it")
+    }
+
+    @Test("compact (list fade, S98) is below 1360 wide or below 700 high; the collapsed sidebar alone is not")
+    func compactWindow() {
+        func layout(_ width: CGFloat, _ height: CGFloat, collapsed: Bool = false) -> FrameRegionLayout {
+            FrameRegionLayout.make(presentation: .docked, windowWidth: width, windowHeight: height, isSidebarCollapsed: collapsed)
+        }
+        #expect(!layout(1440, 900).isCompact)
+        #expect(layout(1359, 900).isCompact && layout(1359, 900).isRail)
+        #expect(layout(1440, 699).isCompact && layout(1440, 699).isShort && !layout(1440, 699).isRail)
+        #expect(layout(1440, 900, collapsed: true).isRail && !layout(1440, 900, collapsed: true).isCompact)
+        #expect(layout(960, 600).isCompact && layout(1100, 700).isCompact && !layout(1100, 700).isShort)
+    }
+
     @Test("the chrome closes the sheet when the window crosses 1100 pt and when the page changes; Esc reports what it closed")
     func chrome() {
         let chrome = FrameChrome()

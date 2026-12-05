@@ -15,6 +15,7 @@ enum AgentsShots {
         var registryState: FrameSourceState? = .ready
         var hidden: Set<String> = []
         var pins: [String]?
+        var size: CGSize = ShotRenderer.size
     }
 
     static let shots: [Shot] = [
@@ -22,6 +23,8 @@ enum AgentsShots {
         Shot(name: "reading", clis: 0, registryState: .loading),
         Shot(name: "failed", clis: 0, registryState: .failed("The core stopped before it answered. SpaceVibe starts it again on the next refresh.")),
         Shot(name: "many", clis: 10, hidden: ["codex"], pins: ["claude", "codex", "cursor"]),
+        // No mock pair: the compact window (`system.md` section 6; the pins panel has no sheet, mock S96).
+        Shot(name: "compact", size: ShotRenderer.compactSize),
     ]
 
     static func run(into directory: URL) throws {
@@ -51,12 +54,12 @@ enum AgentsShots {
         sidebar.values[.agents] = FrameSidebarValue(figure: inputs.trackedFigure, page: .agents)
         let env = AppEnvironment.shared
         let model = FrameModel(core: env.goCore, toasts: env.toasts, route: FrameRoute(page: .agents))
-        let view = AppFrame(model: model, look: look, sidebarValues: sidebar) { page, model in
+        let view = AppFrame(model: model, look: look, sidebarValues: sidebar, windowSize: shot.size) { page, model in
             page == .agents ? .agents(model: model, fixed: inputs, preferences: preferences) : .notBuilt(page)
         }
         .spaceVibeRoot(appearance: AppearanceStore(forced: choice), toasts: ToastCenter(announce: false), env: env)
-        .frame(width: ShotRenderer.size.width, height: ShotRenderer.size.height)
+        .frame(width: shot.size.width, height: shot.size.height)
         let name = shot.name.isEmpty ? "frame-agents-config" : "frame-agents-config-\(shot.name)"
-        try ShotRenderer.write(view, name: "\(name)-\(Int(ShotRenderer.size.width))-\(look)", choice: choice, to: directory)
+        try ShotRenderer.write(view, name: "\(name)-\(Int(shot.size.width))-\(look)", choice: choice, to: directory)
     }
 }

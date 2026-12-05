@@ -55,8 +55,11 @@ enum EquipShotData {
 
     /// One mock item: its counts in Claude Code and Codex (nil is Missing), the folders it lives in beyond those two, the
     /// sessions of the other CLIs, and its age and owner.
+    /// The mock's long skill name (`compact-skills-long`, `clean-long`).
+    static let longSkillName = CleanSynthetic.longName
+
     struct Spec {
-        let name: String
+        var name: String
         let description: String
         var claude: Int?
         var codex: Int?

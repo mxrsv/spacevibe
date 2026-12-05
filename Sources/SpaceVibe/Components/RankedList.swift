@@ -17,10 +17,21 @@ private struct ListRowLightKey: EnvironmentKey {
     static let defaultValue = ListRowLight()
 }
 
+/// The window is compact (`system.md` section 6: below 1360 wide or below 700 high). The frame sets it on its main column;
+/// a list card that scrolls its rows then draws the 28 pt bottom fade (mock S98).
+private struct CompactWindowKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
 extension EnvironmentValues {
     var listRowLight: ListRowLight {
         get { self[ListRowLightKey.self] }
         set { self[ListRowLightKey.self] = newValue }
+    }
+
+    var isCompactWindow: Bool {
+        get { self[CompactWindowKey.self] }
+        set { self[CompactWindowKey.self] = newValue }
     }
 }
 
@@ -394,8 +405,8 @@ struct GroupHeadNote: View {
 
 /// The list card (`.all-card`): `groupSurface`, a 1 pt `hairline`, 14 corner, the 20 side inset (mock D47), a card head
 /// (13 pt 500 title at the left, 12 pt `ink3` caption at the right) and the rows, which scroll inside the card (D14 O6). The
-/// rows' column sits 12 in, so a row's highlight bleeds 8 past the text edge. `fades` adds the 28 pt bottom fade of a
-/// compact window (S98). `banner` sits over the card head (the stale banner, mock S75); `foot` under the rows, pinned to the
+/// rows' column sits 12 in, so a row's highlight bleeds 8 past the text edge. In a compact window (`isCompactWindow`) a card
+/// that scrolls its rows draws the 28 pt bottom fade (S98; a card that hugs its rows has none, as the mock's `.fit`). `banner` sits over the card head (the stale banner, mock S75); `foot` under the rows, pinned to the
 /// card's bottom (the reading foot, S73).
 ///
 /// - `headTrailing`: a view where the caption goes, on the title's baseline (Limits' meter key).
@@ -408,7 +419,6 @@ struct GroupHeadNote: View {
 struct ListCard<Rows: View, Banner: View, Foot: View>: View {
     let title: String
     var caption = ""
-    var fades = false
     let rows: Rows
     let banner: Banner
     let foot: Foot
@@ -416,6 +426,7 @@ struct ListCard<Rows: View, Banner: View, Foot: View>: View {
     private var trailingIsControl = false
     private var leading: AnyView?
     private var hugs = false
+    @Environment(\.isCompactWindow) private var isCompactWindow
 
     /// The card head's right end is `view` instead of the caption.
     func headTrailing<V: View>(@ViewBuilder _ view: () -> V) -> ListCard {
@@ -447,11 +458,10 @@ struct ListCard<Rows: View, Banner: View, Foot: View>: View {
         return copy
     }
 
-    init(_ title: String, caption: String = "", fades: Bool = false, @ViewBuilder rows: () -> Rows, @ViewBuilder banner: () -> Banner,
+    init(_ title: String, caption: String = "", @ViewBuilder rows: () -> Rows, @ViewBuilder banner: () -> Banner,
          @ViewBuilder foot: () -> Foot) {
         self.title = title
         self.caption = caption
-        self.fades = fades
         self.rows = rows()
         self.banner = banner()
         self.foot = foot()
@@ -473,7 +483,7 @@ struct ListCard<Rows: View, Banner: View, Foot: View>: View {
                 }
             }
             .overlay(alignment: .bottom) {
-                if fades {
+                if isCompactWindow && !hugs {
                     LinearGradient(colors: [ColorRole.groupSurface.opacity(0), ColorRole.groupSurface], startPoint: .top, endPoint: .bottom)
                         .frame(height: FigureListRole.listFade)
                         .allowsHitTesting(false)
@@ -532,19 +542,19 @@ private struct HuggingRowsLayout: Layout {
 }
 
 extension ListCard where Banner == EmptyView, Foot == EmptyView {
-    init(_ title: String, caption: String = "", fades: Bool = false, @ViewBuilder rows: () -> Rows) {
-        self.init(title, caption: caption, fades: fades, rows: rows, banner: { EmptyView() }, foot: { EmptyView() })
+    init(_ title: String, caption: String = "", @ViewBuilder rows: () -> Rows) {
+        self.init(title, caption: caption, rows: rows, banner: { EmptyView() }, foot: { EmptyView() })
     }
 }
 
 extension ListCard where Foot == EmptyView {
-    init(_ title: String, caption: String = "", fades: Bool = false, @ViewBuilder rows: () -> Rows, @ViewBuilder banner: () -> Banner) {
-        self.init(title, caption: caption, fades: fades, rows: rows, banner: banner, foot: { EmptyView() })
+    init(_ title: String, caption: String = "", @ViewBuilder rows: () -> Rows, @ViewBuilder banner: () -> Banner) {
+        self.init(title, caption: caption, rows: rows, banner: banner, foot: { EmptyView() })
     }
 }
 
 extension ListCard where Banner == EmptyView {
-    init(_ title: String, caption: String = "", fades: Bool = false, @ViewBuilder rows: () -> Rows, @ViewBuilder foot: () -> Foot) {
-        self.init(title, caption: caption, fades: fades, rows: rows, banner: { EmptyView() }, foot: foot)
+    init(_ title: String, caption: String = "", @ViewBuilder rows: () -> Rows, @ViewBuilder foot: () -> Foot) {
+        self.init(title, caption: caption, rows: rows, banner: { EmptyView() }, foot: foot)
     }
 }

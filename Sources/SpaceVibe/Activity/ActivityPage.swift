@@ -53,6 +53,9 @@ enum ActivityPage {
             body: AnyView(ActivityListCard(context: context)),
             inspector: failed ? nil : AnyView(ActivityPanel(context: context)),
             ownsPanel: true,
+            // As `ActivityPanel` decides: one session or failure, or the select review.
+            panelIsIdle: data.isReading || !((data.input.isSelecting && data.input.tab == .sessions)
+                || data.selectedSession != nil || data.selectedFailure != nil),
             dialog: dialogOpen ? FrameDialog(id: "activity.stop", cancel: { state.cancelStop() }) {
                 ActivityStopDialog(context: context, targets: targets)
             } : nil)

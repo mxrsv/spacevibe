@@ -121,6 +121,7 @@ extension FramePageContent {
             inspector: AnyView(InboxPanel(row: page.isClear || !page.showsList ? nil : selected, world: inputs.world, now: inputs.now,
                                           actions: actions)),
             ownsPanel: true,
+            panelIsIdle: page.isClear || !page.showsList || selected == nil,
             overlayActions: nil,
             dialog: state.confirming.flatMap { $0.routeRevision == model.router.revision ? $0 : nil }.map { confirmation in
                 FrameDialog(id: "inbox.confirm", cancel: actions.cancelConfirmation) {

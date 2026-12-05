@@ -19,7 +19,9 @@ enum CleanShots {
         let name: String
         let state: CleanSynthetic.State
         var clis = 2
-        var width: CGFloat = ShotRenderer.size.width
+        var size: CGSize = ShotRenderer.size
+        /// Below 1100 wide: a row was opened, so the panel shows as the sheet (mock S96).
+        var opensPanel = false
         var failed = false
         var rescanFailure: String?
         var move: CleanMoveRun.Snapshot?
@@ -48,6 +50,8 @@ enum CleanShots {
         Shot(name: "long", state: .normal, selection: "skill::\(CleanSynthetic.longName)"),
         Shot(name: "logs", state: .normal, selection: "logs:codex"),
         Shot(name: "hook", state: .normal, selection: "hook::h1@claude"),
+        // The compact window (`system.md` section 6): the first row opened as the sheet (`compact-clean`).
+        Shot(name: "compact", state: .normal, size: ShotRenderer.compactSize, opensPanel: true),
         Shot(name: "failed", state: .normal, failed: true),
         Shot(name: "stale", state: .normal, rescanFailure: "The core stopped before it answered."),
         Shot(name: "worst", state: .worst),
@@ -122,12 +126,13 @@ enum CleanShots {
         let shown = CleanPage(inputs, ticked: state.ticked, isSelecting: state.isSelecting, move: inputs.move ?? .idle)
         inputs.selection = shown.isSelecting ? nil : FrameFirstRow.selection(current: shot.selection, rows: shown.order)
         let fixed = inputs
-        let view = AppFrame(model: model, look: look, sidebarValues: InboxShots.sidebar(fixed.world)) { page, model in
+        let view = AppFrame(model: model, look: look, sidebarValues: InboxShots.sidebar(fixed.world), inspectorOpen: shot.opensPanel,
+                            windowSize: shot.size) { page, model in
             page == .clean ? .clean(model: model, fixed: fixed, state: state) : .notBuilt(page)
         }
         .spaceVibeRoot(appearance: AppearanceStore(forced: choice), toasts: toasts, env: env)
-        .frame(width: shot.width, height: ShotRenderer.size.height)
+        .frame(width: shot.size.width, height: shot.size.height)
         let name = stem ?? (shot.name.isEmpty ? "frame-clean" : "frame-clean-\(shot.name)")
-        try ShotRenderer.write(view, name: "\(name)-\(Int(shot.width))-\(look)", choice: choice, to: directory)
+        try ShotRenderer.write(view, name: "\(name)-\(Int(shot.size.width))-\(look)", choice: choice, to: directory)
     }
 }

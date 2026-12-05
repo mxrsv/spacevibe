@@ -26,13 +26,19 @@ struct AppFrame: View {
     /// - `sidebarHidden`: a screenshot of the collapsed sidebar (RD47); the app reads the window's stored state instead.
     /// - `inspectorOpen`: a screenshot below 1100 pt with the panel sheet open (mock S96); the app opens it by a row click,
     ///   Return or ⌘I.
+    /// - `windowSize`: a screenshot's window, known before the first layout (see the next initializer). A window lays out
+    ///   again once its size is known, so the app passes nil.
     @MainActor
     init(model: FrameModel, look: MaterialLook? = nil, sidebarValues: FrameSidebarValues? = nil, sidebarHidden: Bool = false,
-         inspectorOpen: Bool = false,
+         inspectorOpen: Bool = false, windowSize: CGSize? = nil,
          content: @escaping PageContent = { page, model in .region(page, model: model) }) {
         _model = State(initialValue: model)
         let chrome = FrameChrome(page: model.router.route.page)
         chrome.isSidebarHidden = sidebarHidden
+        if let windowSize {
+            chrome.setWindowWidth(windowSize.width)
+            chrome.setWindowHeight(windowSize.height)
+        }
         if inspectorOpen { chrome.openInspector() }
         _chrome = State(initialValue: chrome)
         forcedLook = look
@@ -41,19 +47,16 @@ struct AppFrame: View {
     }
 
     /// A frame with a model of its own on `page`, over `env`'s core and toasts (a screenshot). `windowSize` seeds the window's
-    /// size before the first layout: a headless render lays out once at the measured size, and a text cut at the width of a
-    /// first pass made before the size was known keeps that cut (a single line ran past its column).
+    /// size before the first layout: `ImageRenderer` draws one frame and keeps the line a text got in a first pass made before
+    /// the size was known. At width 0 the panel is not docked, so a long name fitted the whole column uncut and then drew past
+    /// the narrower list (`clean-long`). An `NSHostingView` lays the text out again and cuts it.
     @MainActor
     init(page: FramePage = .inbox, env: AppEnvironment? = nil, look: MaterialLook? = nil,
-         sidebarValues: FrameSidebarValues? = nil, windowSize: CGSize? = nil,
+         sidebarValues: FrameSidebarValues? = nil, windowSize: CGSize? = nil, inspectorOpen: Bool = false,
          content: @escaping PageContent = { page, model in .region(page, model: model) }) {
         let env = env ?? .shared
         self.init(model: FrameModel(core: env.goCore, toasts: env.toasts, route: FrameRoute(page: page)), look: look,
-                  sidebarValues: sidebarValues, content: content)
-        if let windowSize {
-            chrome.setWindowWidth(windowSize.width)
-            chrome.setWindowHeight(windowSize.height)
-        }
+                  sidebarValues: sidebarValues, inspectorOpen: inspectorOpen, windowSize: windowSize, content: content)
     }
 
     var body: some View {
@@ -101,7 +104,7 @@ private struct FrameWindow: View {
         let page = model.router.route.page
         let parts = content(page, model)
         // RB-F4: every region's place from this page's own parts, never from the page before (`FrameRegionLayout`).
-        let layout = chrome.layout(on: page, hasInspector: parts.inspector != nil)
+        let layout = chrome.layout(on: page, hasInspector: parts.inspector != nil, panelIsIdle: parts.panelIsIdle)
         let modal = parts.dialog != nil
         ZStack(alignment: .topLeading) {
             FrameWindowSurface(sidebarWidth: layout.sidebarWidth)
@@ -113,6 +116,7 @@ private struct FrameWindow: View {
                              openAgentSettings: { model.router.go(to: FrameRoute(page: .settings, selection: SettingsPane.clis.rawValue)) })
                     .frame(width: layout.sidebarWidth)
                 main(page: page, parts: parts, layout: layout, modal: modal)
+                    .environment(\.isCompactWindow, layout.isCompact)
                     .padding(.horizontal, layout.mainPadding)
                     .padding(.bottom, layout.bottomPadding)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -148,6 +152,7 @@ private struct FrameWindow: View {
         }
         .onChange(of: chrome.isSidebarHidden) { _, hidden in if !isShotRendering { storedSidebarHidden = hidden } }
         .onChange(of: parts.inspector != nil, initial: true) { _, has in chrome.pageHasInspector = has }
+        .onChange(of: parts.panelIsIdle, initial: true) { _, idle in chrome.pagePanelIsIdle = idle }
         .onChange(of: parts.searchItems != nil, initial: true) { _, has in chrome.pageHasSearch = has }
         .onChange(of: model.search.focusRequest) { isSearchUnfolded = true }
         .onChange(of: parts.dialog?.id, initial: true) { old, new in

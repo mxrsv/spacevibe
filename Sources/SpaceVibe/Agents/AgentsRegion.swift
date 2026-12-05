@@ -63,7 +63,9 @@ extension FramePageContent {
             searchItems: "agents",
             body: AnyView(AgentsTable(page: page, state: state, search: model.search, actions: actions)),
             inspector: AnyView(AgentsPanel(page: page, actions: actions)),
-            ownsPanel: true)
+            ownsPanel: true,
+            // The pins panel has no sheet below 1100 wide (mock S96).
+            panelIsIdle: true)
     }
 }
 

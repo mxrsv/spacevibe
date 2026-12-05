@@ -76,6 +76,12 @@ enum SettingsFrameShots {
                     try ShotRenderer.write(view(scenario, look: look, choice: choice, glance: glance, updates: updates),
                                            name: "frame-settings\(state)-\(Int(ShotRenderer.size.width))-\(look)",
                                            choice: choice, to: directory)
+                    // No mock pair: General in the compact window (`system.md` section 6), its pane opened as the sheet.
+                    if scenario == .normal {
+                        let compact = ShotRenderer.compactSize
+                        try ShotRenderer.write(view(scenario, look: look, choice: choice, glance: glance, updates: updates, size: compact),
+                                               name: "frame-settings-compact-\(Int(compact.width))-\(look)", choice: choice, to: directory)
+                    }
                 }
                 if key == "all" || key == journalKey {
                     for (name, facts) in journalStates() {
@@ -90,20 +96,21 @@ enum SettingsFrameShots {
     }
 
     private static func view(_ scenario: Scenario, look: MaterialLook, choice: AppearanceChoice, glance: GlancePreferences,
-                             updates: UpdateController) -> some View {
+                             updates: UpdateController, size: CGSize = ShotRenderer.size) -> some View {
         let context = context(glance: glance)
         let row = SettingsUpdateRow.of(updates.status, lastCheck: updates.lastCheck, version: updates.version,
                                        isRunning: updates.isRunning, now: now)
         let appearance = AppearanceStore(forced: choice)
         appearance.look = look
-        return AppFrame(page: .settings, env: AppEnvironment.shared, look: look, sidebarValues: FrameSidebarValues.none) { _, _ in
+        return AppFrame(page: .settings, env: AppEnvironment.shared, look: look, sidebarValues: FrameSidebarValues.none, windowSize: size,
+                        inspectorOpen: true) { _, _ in
             FramePageContent(searchItems: "settings",
                              body: AnyView(SettingsListCard(selection: scenario.pane, update: row)),
                              inspector: AnyView(SettingsPanel(pane: scenario.pane, context: context)),
                              ownsPanel: true)
         }
         .spaceVibeRoot(appearance: appearance, toasts: ToastCenter(announce: false), env: AppEnvironment.shared)
-        .frame(width: ShotRenderer.size.width, height: ShotRenderer.size.height)
+        .frame(width: size.width, height: size.height)
     }
 
     /// Two CLIs (the core reads two, PT-R5), a snapshot 12 minutes old, four Journal entries, Open at login off.

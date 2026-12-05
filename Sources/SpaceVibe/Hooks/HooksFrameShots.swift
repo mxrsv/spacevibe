@@ -17,7 +17,9 @@ enum HooksFrameShots {
         /// The name after `frame-hooks`; empty for the mock's `hooks`.
         let name: String
         let scenario: HooksShotCore.Scenario
-        var width: CGFloat = ShotRenderer.size.width
+        var size: CGSize = ShotRenderer.size
+        /// Below 1100 wide: a row was opened, so the panel shows as the sheet (mock S96).
+        var opensPanel = false
         var prepare: @MainActor (FrameModel, HooksPageState) async -> Void = { _, _ in }
     }
 
@@ -48,6 +50,8 @@ enum HooksFrameShots {
         Shot(name: "refused", scenario: .refused) { model, state in await remove("~/old-dotfiles/notify.sh", model: model, state: state) },
         Shot(name: "worst", scenario: .worst),
         Shot(name: "many", scenario: .many),
+        // No mock pair: the compact window with the first dead Hook opened as the sheet (`system.md` section 6).
+        Shot(name: "compact", scenario: .normal, size: ShotRenderer.compactSize, opensPanel: true, prepare: selecting("~/old-dotfiles/notify.sh")),
     ]
 
     static func run(into directory: URL) throws {
@@ -80,11 +84,11 @@ enum HooksFrameShots {
             ready = true
         }
         try ShotHarness.wait("the Hooks shot \(shot.name)") { ready }
-        let view = AppFrame(model: model, look: look, sidebarValues: .from(model.store))
+        let view = AppFrame(model: model, look: look, sidebarValues: .from(model.store), inspectorOpen: shot.opensPanel, windowSize: shot.size)
             .spaceVibeRoot(appearance: AppearanceStore(forced: choice), toasts: toasts, env: env)
-            .frame(width: shot.width, height: ShotRenderer.size.height)
+            .frame(width: shot.size.width, height: shot.size.height)
         let name = shot.name.isEmpty ? "frame-hooks" : "frame-hooks-\(shot.name)"
-        try ShotRenderer.write(view, name: "\(name)-\(Int(shot.width))-\(look)", choice: choice, to: directory)
+        try ShotRenderer.write(view, name: "\(name)-\(Int(shot.size.width))-\(look)", choice: choice, to: directory)
     }
 
     /// Until `loadout.rows` answered or failed (a scanning core never finishes its scan, so the scan is not waited for).

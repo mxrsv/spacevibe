@@ -5,7 +5,8 @@ import SwiftUI
 /// focus is taken and no Screen Recording permission is needed. Then the process exits.
 ///
 /// `SPACEVIBE_SHOT_SCREEN` selects shell, a page key (inbox, clean, skills, subagents, hooks, rules, limits, activity, agents,
-/// settings), overlays (`OverlayShots`), gallery or glance. The keys that draw the window draw the frame (`framePages`), `shell` adds the specimens, and
+/// settings), overlays (`OverlayShots`), states (`StatesShots`), gallery or glance. Each page key also draws its compact
+/// window shots (`-compact-960-`, Inbox's `-compact-1100-`; `system.md` section 6). The keys that draw the window draw the frame (`framePages`), `shell` adds the specimens, and
 /// `gallery` draws only those (`frameGalleryParts`). `activity` draws that page's states from synthetic data (`ActivityShots`,
 /// one with `SPACEVIBE_SHOT_STATE`); `settings` the Settings page's and the Journal window's (`SettingsFrameShots`, one
 /// with `SPACEVIBE_SHOT_STATE`).
@@ -15,6 +16,10 @@ import SwiftUI
 enum ShotRenderer {
     /// The mock's window (PT-A1): every frame shot is drawn at this size unless its state names another width.
     nonisolated static let size = CGSize(width: 1440, height: 900)
+    /// The smallest window the app supports (`system.md` section 6): the icon rail, the short-window rules and the panel sheet.
+    nonisolated static let compactSize = CGSize(width: 960, height: 600)
+    /// The width the panel docks from, at the mock's `compact-inbox` height.
+    nonisolated static let dockingSize = CGSize(width: 1100, height: 700)
     /// The app draws dark only (PT4), so the shots do too.
     nonisolated static let appearances: [AppearanceChoice] = [.dark]
     static let scale: CGFloat = 2
@@ -89,6 +94,12 @@ enum ShotRenderer {
                 try InboxShots.run(into: directory)
                 exit(0)
             }
+            // The shared states sheet (`StatesShots`): Skills scanning, failed, stale, and the controls in every state.
+            if screen == StatesShots.screen {
+                try requireSyntheticHome(environment)
+                try StatesShots.run(into: directory)
+                exit(0)
+            }
             // The overlays over the pages the mock draws them over (PT-R4, `OverlayShots`).
             if screen == OverlayShots.screen {
                 try requireSyntheticHome(environment)
@@ -110,7 +121,7 @@ enum ShotRenderer {
                 exit(0)
             }
             guard screen == "glance" else {
-                throw ShotHarness.Failure("unknown SPACEVIBE_SHOT_SCREEN \(screen) (shell, a page key, settings, gallery or glance)")
+                throw ShotHarness.Failure("unknown SPACEVIBE_SHOT_SCREEN \(screen) (shell, a page key, overlays, states, gallery or glance)")
             }
             try requireSyntheticHome(environment)
             try GlanceShots.run(into: directory, tokens: .redesign)

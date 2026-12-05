@@ -21,6 +21,8 @@ final class EquipShotCore: CoreService, @unchecked Sendable {
         case worst
         /// A write the core refuses (the mock's `writefail` for Skills).
         case refused
+        /// The mock's items with changelog-writer under the mock's long name (`compact-skills-long`).
+        case long
         /// `loadout.rows` answers, then every read after `failLaterReads()` fails: the rows shown are the last read (mock S75).
         case stale
     }
@@ -56,6 +58,11 @@ final class EquipShotCore: CoreService, @unchecked Sendable {
         switch scenario {
         case .empty: []
         case .worst: EquipShotData.worst(kind)
+        case .long where kind == .skill: EquipShotData.skills.map { spec in
+            var spec = spec
+            if spec.name == "changelog-writer" { spec.name = EquipShotData.longSkillName }
+            return spec
+        }
         default: kind == .skill ? EquipShotData.skills : EquipShotData.subagents
         }
     }

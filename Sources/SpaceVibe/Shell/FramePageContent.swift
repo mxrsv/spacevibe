@@ -21,6 +21,9 @@ struct FramePageContent {
     /// section the frame wraps: the frame places it as given beside the list, and in the sheet below 1100 pt without the
     /// frame's close row (the panel has its own ×), with `isPanelSheet` set.
     var ownsPanel = false
+    /// The panel shows no one item and no removal review (the idle task lists, a pending or empty panel, the Agents pins):
+    /// below 1100 pt it has no sheet, which shows only while the panel holds an item or the review (mock S96).
+    var panelIsIdle = false
     /// The selected row's actions, repeated at the top of the panel sheet below 1100 pt, where the sheet covers the row
     /// (mock S96).
     var overlayActions: AnyView?

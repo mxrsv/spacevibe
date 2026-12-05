@@ -23,17 +23,23 @@ enum LimitsFrameShots {
                                            name: "frame-limits\(state)-\(Int(ShotRenderer.size.width))-\(look)",
                                            choice: choice, to: directory)
                 }
+                // `compact-limits`: the compact window (`system.md` section 6) with the hero Window opened as the sheet.
+                let compact = ShotRenderer.compactSize
+                try ShotRenderer.write(view(.normal, look: look, choice: choice, size: compact),
+                                       name: "frame-limits-compact-\(Int(compact.width))-\(look)", choice: choice, to: directory)
             }
         }
     }
 
-    private static func view(_ scenario: LimitsFrameShotData.Scenario, look: MaterialLook, choice: AppearanceChoice) -> some View {
+    private static func view(_ scenario: LimitsFrameShotData.Scenario, look: MaterialLook, choice: AppearanceChoice,
+                             size: CGSize = ShotRenderer.size) -> some View {
         let page = scenario.page
         let now = LimitsFrameShotData.now
         let selection = page.hero?.id
         let sidebar = FrameSidebarValues(values: [.limits: scenario.sidebarValue])
         let failed: Bool = if case .failed = page.phase { true } else { false }
-        return AppFrame(page: .limits, env: AppEnvironment.shared, look: look, sidebarValues: sidebar) { _, _ in
+        return AppFrame(page: .limits, env: AppEnvironment.shared, look: look, sidebarValues: sidebar, windowSize: size,
+                        inspectorOpen: true) { _, _ in
             FramePageContent(
                 hero: failed ? nil : AnyView(LimitsHeroRow(page: page)),
                 searchItems: failed ? nil : "windows",
@@ -43,7 +49,7 @@ enum LimitsFrameShots {
         }
         .spaceVibeRoot(appearance: AppearanceStore(forced: choice),
                        toasts: ToastCenter(announce: false), env: AppEnvironment.shared)
-        .frame(width: ShotRenderer.size.width, height: ShotRenderer.size.height)
+        .frame(width: size.width, height: size.height)
     }
 }
 

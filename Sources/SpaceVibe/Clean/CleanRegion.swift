@@ -21,6 +21,9 @@ extension FramePageContent {
             body: AnyView(CleanListCard(page: page, selection: selection, state: state, actions: actions, measuresOnOpen: fixed == nil)),
             inspector: AnyView(CleanPanel(page: page, selection: selection, world: inputs.world, now: inputs.now, actions: actions)),
             ownsPanel: true,
+            // As `CleanPanel` decides: one row or the review, else nothing.
+            panelIsIdle: !(page.phase == .ready || page.phase == .moving) || page.isEmpty
+                || (!page.isSelecting && page.row(selection) == nil),
             overlayActions: nil,
             dialog: state.confirming.flatMap { $0.routeRevision == model.router.revision ? $0 : nil }.map { confirmation in
                 FrameDialog(id: "clean.confirm", cancel: actions.cancelConfirmation) {
