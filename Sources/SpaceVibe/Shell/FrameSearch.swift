@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// The toolbar's search on the page showing (⌘F; the spec's "Inferred, not decided" line Search, D49): its text, and a
+/// The header's search on the page showing (⌘F; the spec's "Inferred, not decided" line Search, D49): its text, and a
 /// request to take the keyboard focus that ⌘F sends to the field. The text filters the page's list by name, description,
 /// command and path (`FrameSearchQuery`); the hero and the sidebar keep counting everything (AR3). Another page starts with
 /// an empty field, as its selection starts empty (RD41).

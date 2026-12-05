@@ -91,6 +91,45 @@ struct AppFrameTests {
         #expect(chrome.layout(on: .skills, hasInspector: true, panelIsIdle: false).presentation == .sheet, "selecting a row shows it")
     }
 
+    @Test("Return opens the sheet only on a panel that is not idle, as ⌘I; a click still opens it")
+    func returnRespectsIdle() {
+        let chrome = FrameChrome(page: .skills)
+        chrome.pageHasInspector = true
+        chrome.setWindowWidth(960)
+        chrome.pagePanelIsIdle = true
+        #expect(!chrome.openInspectorByKey(), "Return on an idle panel does nothing and the key goes on")
+        #expect(!chrome.inspector.isSheetOpen, "no sheet waits to appear when the panel stops being idle")
+        chrome.pagePanelIsIdle = false
+        #expect(chrome.openInspectorByKey() && chrome.presentation == .sheet)
+        chrome.closeOverlays()
+        chrome.pageHasInspector = false
+        #expect(!chrome.openInspectorByKey(), "a page with no panel")
+    }
+
+    @Test("select mode below 1100 pt with ticks: the header button reads Review N and opens the review sheet; else Done or Select")
+    func selectButtonReviews() {
+        let narrow: CGFloat = 960, wide: CGFloat = 1100
+        #expect(FrameHeaderButton.title(isSelecting: false, ticked: 0, windowWidth: narrow) == "Select")
+        #expect(FrameHeaderButton.title(isSelecting: true, ticked: 0, windowWidth: narrow) == "Done")
+        #expect(FrameHeaderButton.title(isSelecting: true, ticked: 2, windowWidth: narrow) == "Review 2")
+        #expect(FrameHeaderButton.title(isSelecting: true, ticked: 2, windowWidth: wide) == "Done", "docked: nothing changes")
+        #expect(FrameHeaderButton.title(isSelecting: false, ticked: 2, windowWidth: narrow) == "Select")
+        #expect(FrameHeaderButton.press(isSelecting: true, ticked: 2, windowWidth: wide) == .toggle)
+
+        let chrome = FrameChrome(page: .clean)
+        chrome.pageHasInspector = true
+        chrome.setWindowWidth(narrow)
+        var toggles = 0
+        chrome.pressSelectButton(isSelecting: true, ticked: 1) { toggles += 1 }
+        #expect(toggles == 0 && chrome.presentation == .sheet, "Review N opens the sheet and stays in select mode")
+        chrome.closeOverlays()
+        chrome.pressSelectButton(isSelecting: true, ticked: 0) { toggles += 1 }
+        #expect(toggles == 1 && chrome.presentation == .hidden, "Done leaves select mode")
+        chrome.setWindowWidth(1280)
+        chrome.pressSelectButton(isSelecting: true, ticked: 3) { toggles += 1 }
+        #expect(toggles == 2, "at 1100 and wider the button stays Done")
+    }
+
     @Test("compact (list fade, S98) is below 1360 wide or below 700 high; the collapsed sidebar alone is not")
     func compactWindow() {
         func layout(_ width: CGFloat, _ height: CGFloat, collapsed: Bool = false) -> FrameRegionLayout {

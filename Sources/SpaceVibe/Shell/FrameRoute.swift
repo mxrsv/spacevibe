@@ -23,7 +23,7 @@ struct FrameRoute: Equatable, Sendable {
     /// A row on the same page; the page never changes.
     func selecting(_ id: String?) -> FrameRoute { FrameRoute(page: page, selection: id) }
 
-    /// ⌘1 to ⌘8 in sidebar order (RD39): 1 is Inbox, 7 Limits, 8 Activity; Settings has ⌘, instead
+    /// ⌘1 to ⌘9 in sidebar order (RD39): 1 is Inbox, 7 Limits, 8 Activity, 9 Agents; Settings has ⌘, instead
     /// (`FramePage.shortcutPages`). Nil outside the numbered pages, and never past 9.
     static func page(forShortcut number: Int) -> FramePage? {
         let pages = FramePage.shortcutPages
@@ -38,13 +38,13 @@ struct FrameRoute: Equatable, Sendable {
 }
 
 /// The holder of the one route value, for everything that sets it from outside a page: the sidebar, the menu bar and its
-/// ⌘1 to ⌘8, the glance widget and the countdown pill.
+/// ⌘1 to ⌘9, the glance widget and the countdown pill.
 ///
-/// Wired: the sidebar (`AppFrame`), the menu bar with ⌘1 to ⌘8 (`FrameCommands`), and the glance widget with its
+/// Wired: the sidebar (`AppFrame`), the menu bar with ⌘1 to ⌘9 (`FrameCommands`), and the glance widget with its
 /// countdown pill (`GlanceController.frame`, set by `SpaceVibeApp` at launch), which call `go(to:)` with `FrameRoute.session` or `FrameRoute.window`.
 ///
 /// Two steps run before the route changes, so the new page's first-row rule (RD44) never judges with what the old page
-/// left: another page clears the toolbar's search (`search`), and an outside route (`go(to:)`) first asks the page's
+/// left: another page clears the header's search (`search`), and an outside route (`go(to:)`) first asks the page's
 /// revealer (`setRevealer`) to clear whatever of its own view state would hide the row it names (Activity's tab and CLI
 /// menu).
 @MainActor
@@ -56,7 +56,7 @@ final class FrameRouter {
     /// it), so it never comes back over another page; the automatic first-row selection (RD44) never closes it.
     private(set) var revision = 0
 
-    /// The toolbar's search: cleared when another page opens, before that page's rows are first judged.
+    /// The header's search: cleared when another page opens, before that page's rows are first judged.
     @ObservationIgnored weak var search: FrameSearch?
     @ObservationIgnored private var revealers: [FramePage: @MainActor (String) -> Void] = [:]
     /// Rows a write under way is taking off the page (a removal, Keep), and the row to select if the selected one is among

@@ -157,7 +157,7 @@ private struct EquipDetailPanel: View {
     }
 
     /// Opens the item's Markdown file in the app the user chose for Markdown (a document, never run: only `.md` files are
-    /// offered, `EquipPanelFacts.openFile`). The real file behind any link must be plain text that is not executable, or
+    /// offered, `EquipPanelFacts.openFile`). The real file behind any link must be a Markdown file that is not executable, or
     /// nothing opens (S-R4: the app never runs what it shows).
     private func open(_ file: String) {
         let url = URL(fileURLWithPath: (file as NSString).expandingTildeInPath).resolvingSymlinksInPath()
@@ -443,11 +443,17 @@ private struct EquipReviewPanel: View {
 }
 
 extension EquipPanelFacts {
-    /// Whether `Open SKILL.md` may hand the file to LaunchServices: a regular, non-executable plain-text file (Markdown is).
+    /// Markdown as the system types `.md` and `.markdown`.
+    static let markdownType = UTType("net.daringfireball.markdown")
+
+    /// Whether `Open SKILL.md` may hand the file to LaunchServices: `url` is the real file behind any link, and it must be a
+    /// regular, non-executable Markdown file. Plain text alone is not enough: a script (`.py`, `.sh`, `.js`, `.applescript`)
+    /// is plain text too, and a `SKILL.md` link to one must never reach the app that would run it (S-R4).
     static func isOpenableDocument(_ url: URL) -> Bool {
-        guard let values = try? url.resourceValues(forKeys: [.contentTypeKey, .isRegularFileKey, .isExecutableKey]),
+        guard let markdownType,
+              let values = try? url.resourceValues(forKeys: [.contentTypeKey, .isRegularFileKey, .isExecutableKey]),
               values.isRegularFile == true, values.isExecutable != true,
               let type = values.contentType else { return false }
-        return type.conforms(to: .plainText)
+        return type.conforms(to: markdownType) && !type.conforms(to: .script) && !type.conforms(to: .executable)
     }
 }

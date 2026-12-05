@@ -256,7 +256,8 @@ private struct FrameWindow: View {
                 }
             }
             if layout.presentation == .sheet, let inspector = parts.inspector {
-                PanelSheet {
+                // A click on the scrim closes the sheet as Esc does.
+                PanelSheet(onScrimTap: { chrome.closeOverlays() }) {
                     if parts.ownsPanel {
                         inspector.environment(\.isPanelSheet, true)
                     } else {
@@ -285,10 +286,9 @@ private struct FrameWindow: View {
             .focusable(!modal)
             .focused($focus, equals: .content)
             .focusEffectDisabled()
-            // Return opens the panel on the selected row (RD-R16); a region's list keys do the same.
+            // Return opens the panel on the selected row (RD-R16), never an idle one (as ⌘I); a region's list keys do the same.
             .onKeyPress(.return) {
-                guard model.router.route.selection != nil, parts.inspector != nil else { return .ignored }
-                chrome.openInspector()
+                guard model.router.route.selection != nil, parts.inspector != nil, chrome.openInspectorByKey() else { return .ignored }
                 return .handled
             }
             // A row action's plain letter (S for Stop, RD39) acts only while the list has the focus, so typing in the search

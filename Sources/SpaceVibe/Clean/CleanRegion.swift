@@ -45,7 +45,8 @@ struct CleanConfirmationDialog: View {
     }
 }
 
-/// The header's button (`btn('listChecks', 'Select')` / `btn('check', 'Done')`, mock S32, S47): select mode on and off.
+/// The header's button (`btn('listChecks', 'Select')` / `btn('check', 'Done')`, mock S32, S47): select mode on and off; below 1100 pt
+/// with rows ticked, `Review N` (`FrameSelectButton`).
 /// Disabled while the sizes are measured, when nothing is listed, and while a Clean write runs.
 struct CleanSelectButton: View {
     let page: CleanPage
@@ -53,10 +54,8 @@ struct CleanSelectButton: View {
 
     var body: some View {
         let selecting = page.isSelecting
-        CommandButton(selecting ? "Done" : FrameHeaderButton.selectTitle, icon: selecting ? .check : .listChecks, size: .header) {
-            actions.toggleSelecting()
-        }
-        .disabled(!(page.canSelect || selecting) || actions.isWriting)
-        .help(selecting ? "Leave select mode" : "Tick items to clean several at once")
+        FrameSelectButton(isSelecting: selecting, ticked: page.ticked.count,
+                          isDisabled: !(page.canSelect || selecting) || actions.isWriting,
+                          selectHelp: "Tick items to clean several at once") { actions.toggleSelecting() }
     }
 }

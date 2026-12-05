@@ -41,7 +41,7 @@ struct FrameShortcut: Hashable, Sendable, CustomStringConvertible {
     /// A failed command's Dismiss (Activity › Failures).
     static let dismiss = FrameShortcut("d", modifiers: [.command, .shift])
 
-    /// What the frame's own commands hold (`FrameCommands`): ⌘1 to ⌘8, ⌘I, ⌃⌘S, ⌘R, ⌘,, ⌘F and the two Undo keys, and the
+    /// What the frame's own commands hold (`FrameCommands`): ⌘1 to ⌘9, ⌘I, ⌃⌘S, ⌘R, ⌘,, ⌘F and the two Undo keys, and the
     /// plain letters the frame reads itself (RD39): j and k move the selection, Z undoes, A toggles the focused logo. A row
     /// action may not take one of these.
     static let reserved: [FrameShortcut] =
@@ -105,7 +105,7 @@ struct FrameRowAction: Identifiable {
 
 /// The frame's plain-letter keys (Z for Undo, a row action's letter such as S for Stop, RD39): they act only when no text is
 /// being edited. SwiftUI hands a key press to every `onKeyPress` from the focused view up to the window root before a text
-/// field inserts the character, so a handler that is an ancestor of the toolbar's search field would see its typing; the
+/// field inserts the character, so a handler that is an ancestor of the header's search field would see its typing; the
 /// frame asks this first.
 enum FramePlainKeys {
     /// A text field or text view has the keyboard: the window's first responder is AppKit's field editor (an `NSText`).
@@ -124,7 +124,7 @@ enum FramePlainKeys {
 
     /// Whether an Item menu command may act now. Chosen with the pointer or by moving through the menu it always may; fired
     /// by its key equivalent (⇧⌘⌫ Remove, ⌘K Keep, ⇧⌘A, ⌥⌘A, ⇧⌘C, ⇧⌘T), only while no text is being edited: a menu key
-    /// equivalent fires even with the toolbar's search field focused, and the keys typed there are the field's, never a write
+    /// equivalent fires even with the header's search field focused, and the keys typed there are the field's, never a write
     /// on the selected row.
     static func menuCommandMayAct(isKeyEquivalent: Bool, firstResponder: NSResponder?) -> Bool {
         !isKeyEquivalent || !isEditingText(firstResponder)

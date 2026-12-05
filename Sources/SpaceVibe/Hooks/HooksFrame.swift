@@ -112,7 +112,8 @@ struct HooksFilterRow: View {
     }
 }
 
-/// The header's button (`btn('listChecks', 'Select')` / `btn('check', 'Done')`, mock S32, S47): select mode on and off.
+/// The header's button (`btn('listChecks', 'Select')` / `btn('check', 'Done')`, mock S32, S47): select mode on and off; below 1100 pt
+/// with rows ticked, `Review N` (`FrameSelectButton`).
 /// Disabled while the rows are read or judged, and when no Hook can be written.
 struct HooksSelectButton: View {
     let state: HooksPageState
@@ -120,10 +121,7 @@ struct HooksSelectButton: View {
     var body: some View {
         let list = state.list()
         let selecting = list.view.isSelecting
-        CommandButton(selecting ? "Done" : FrameHeaderButton.selectTitle, icon: selecting ? .check : .listChecks, size: .header) {
-            state.setSelecting(!selecting)
-        }
-        .disabled(!(list.canSelect || selecting))
-        .help(selecting ? "Leave select mode" : "Tick hooks to remove several at once")
+        FrameSelectButton(isSelecting: selecting, ticked: list.removal.count, isDisabled: !(list.canSelect || selecting),
+                          selectHelp: "Tick hooks to remove several at once") { state.setSelecting(!selecting) }
     }
 }

@@ -179,7 +179,8 @@ struct CleanPage: Equatable, Sendable {
     let isSearchMiss: Bool
     /// The log age the list card's dropdown shows (30, 90 or 180 days).
     let logAge: Int
-    /// The ticked open rows, in list order: what the review lists and the write takes.
+    /// The ticked open rows the search shows, in list order: what the review lists, the counts and figures add up and the
+    /// write takes.
     let ticked: [String]
     let selectedBytes: Int64
     let cleanableBytes: Int64
@@ -220,8 +221,33 @@ struct CleanPage: Equatable, Sendable {
         let openAll = plan.openIDs
         tickable = openAll
         let open = phase == .ready && !isWriting ? openAll : []
+        let mb = { (bytes: Int64) in NumberWording.megabytes(bytes) }
+        let openLogs = plan.logs.filter { openAll.contains($0.id) }.map(\.bytes).reduce(0, +)
+        let openCaches = plan.caches.filter { openAll.contains($0.id) }.map(\.cache.bytes).reduce(0, +)
+        let openEquipment = plan.agentRows.filter { openAll.contains($0.id) }.compactMap(\.bytes).reduce(0, +)
+
+        let rowsOf = CleanRows(world: world, wording: wording, now: inputs.now, measuring: measuring, open: open)
+        let built: [CleanGroupKind: [CleanRowModel]] = [
+            .equipment: plan.agentRows.map(rowsOf.agent),
+            .logs: measuring && plan.logs.isEmpty ? rowsOf.countingLogs() : plan.logs.map(rowsOf.logs),
+            .caches: plan.caches.map(rowsOf.cache),
+        ]
+        let meters = CleanRows.meters(built.values.flatMap { $0 })
+        let totals: [CleanGroupKind: Int64] = [.equipment: openEquipment, .logs: openLogs, .caches: openCaches]
+        var groups: [CleanGroupKind: CleanGroup] = [:]
+        for kind in CleanGroupKind.allCases {
+            let rows = CleanRows.ordered((built[kind] ?? []).map { meters($0) })
+            let shown = query.filter(rows) { [$0.title, $0.kind.word] }
+            let skeletons = measuring && kind == .caches && rows.isEmpty ? 2 : 0
+            groups[kind] = CleanGroup(kind: kind, rows: shown, total: measuring ? nil : mb(totals[kind] ?? 0), skeletons: skeletons)
+        }
+        let all = CleanGroupKind.allCases.compactMap { groups[$0] }
+
+        // Only ticked rows the search shows count: a tick the search hides is kept for when it shows again, but no press,
+        // count or figure takes it (as Inbox, Skills and Hooks do).
+        let shownIDs = Set(all.flatMap(\.rows).map(\.id))
         let listOrder = plan.agentRows.map(\.id) + plan.logs.map(\.id) + plan.caches.map(\.id)
-        self.ticked = listOrder.filter { openAll.contains($0) && ticked.contains($0) }
+        self.ticked = listOrder.filter { openAll.contains($0) && shownIDs.contains($0) && ticked.contains($0) }
         selectedBytes = plan.selectedBytes(Set(self.ticked)) ?? 0
         cleanableBytes = plan.cleanableBytes ?? 0
         logAge = plan.logs.first(where: { !$0.isUnreadable })?.ageDays
@@ -231,10 +257,6 @@ struct CleanPage: Equatable, Sendable {
             : nil
 
         // Hero and tiles (mock `heroTile` and `tileB` x3; C4: in select mode the sub-line says what is selected).
-        let mb = { (bytes: Int64) in NumberWording.megabytes(bytes) }
-        let openLogs = plan.logs.filter { openAll.contains($0.id) }.map(\.bytes).reduce(0, +)
-        let openCaches = plan.caches.filter { openAll.contains($0.id) }.map(\.cache.bytes).reduce(0, +)
-        let openEquipment = plan.agentRows.filter { openAll.contains($0.id) }.compactMap(\.bytes).reduce(0, +)
         let lockedLogs = plan.logs.filter { $0.isLocked && !$0.isUnreadable }.map(\.bytes).reduce(0, +)
         let lockedCaches = plan.caches.filter(\.isLocked).map(\.cache.bytes).reduce(0, +)
         let readOnly = plan.agentRows.filter(\.isReadOnly).count
@@ -266,22 +288,6 @@ struct CleanPage: Equatable, Sendable {
         if let stranded = world.snapshot.clean?.problems, !stranded.isEmpty { banners.append(.stranded(stranded)) }
         self.banners = banners
 
-        let rowsOf = CleanRows(world: world, wording: wording, now: inputs.now, measuring: measuring, open: open)
-        let built: [CleanGroupKind: [CleanRowModel]] = [
-            .equipment: plan.agentRows.map(rowsOf.agent),
-            .logs: measuring && plan.logs.isEmpty ? rowsOf.countingLogs() : plan.logs.map(rowsOf.logs),
-            .caches: plan.caches.map(rowsOf.cache),
-        ]
-        let meters = CleanRows.meters(built.values.flatMap { $0 })
-        let totals: [CleanGroupKind: Int64] = [.equipment: openEquipment, .logs: openLogs, .caches: openCaches]
-        var groups: [CleanGroupKind: CleanGroup] = [:]
-        for kind in CleanGroupKind.allCases {
-            let rows = CleanRows.ordered((built[kind] ?? []).map { meters($0) })
-            let shown = query.filter(rows) { [$0.title, $0.kind.word] }
-            let skeletons = measuring && kind == .caches && rows.isEmpty ? 2 : 0
-            groups[kind] = CleanGroup(kind: kind, rows: shown, total: measuring ? nil : mb(totals[kind] ?? 0), skeletons: skeletons)
-        }
-        let all = CleanGroupKind.allCases.compactMap { groups[$0] }
         isSearchMiss = !query.isEmpty && !all.contains { !$0.rows.isEmpty } && built.values.contains { !$0.isEmpty }
         // A group with no row shown is left out; while measuring the caches show skeleton rows.
         self.groups = phase == .failed || isEmpty ? [] : all.filter { !$0.rows.isEmpty || $0.skeletons > 0 }

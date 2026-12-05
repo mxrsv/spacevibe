@@ -208,6 +208,24 @@ final class FrameChrome {
         sheetPage = shownPage
     }
 
+    /// Return on a selected row: opens the panel as a click does, but, as ⌘I, never on an idle panel (it has no sheet, and
+    /// an open sheet would appear later by itself). False when it did nothing, so the key goes on.
+    @discardableResult
+    func openInspectorByKey() -> Bool {
+        guard pageHasInspector, !pagePanelIsIdle else { return false }
+        openInspector()
+        return true
+    }
+
+    /// The select-mode header button (`FrameSelectButton`): opens the sheet with the review where
+    /// `FrameHeaderButton.press` says so, else runs `toggle`.
+    func pressSelectButton(isSelecting: Bool, ticked: Int, toggle: () -> Void) {
+        switch FrameHeaderButton.press(isSelecting: isSelecting, ticked: ticked, windowWidth: windowWidth) {
+        case .review: openInspector()
+        case .toggle: toggle()
+        }
+    }
+
     /// A row click: the selection moved by pointer, so no row shows the focus bar.
     func pointerSelected() { keyboardRow = nil }
 

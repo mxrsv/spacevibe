@@ -246,6 +246,24 @@ struct CleanPageTests {
         #expect(miss.isSearchMiss && !miss.isEmpty && miss.groups.isEmpty)
     }
 
+    @Test("a tick the search hides is never taken: the review, the button, the hero, Stays and the request hold only shown ticks")
+    func searchNarrowsTicks() {
+        let world = S.world(.normal, clis: 2)
+        let both: Set<String> = ["logs:codex", "codex:cache"]
+        let all = page(.normal, ticked: both, selecting: true)
+        let searched = page(.normal, ticked: both, selecting: true, query: "cache")
+        #expect(searched.rows.map(\.id).contains("codex:cache") && !searched.rows.map(\.id).contains("logs:codex"))
+        #expect(searched.ticked == ["codex:cache"])
+        #expect(searched.selectedBytes == 108_000_000 && all.selectedBytes == 226_000_000)
+        #expect(searched.heroSub == "108 MB selected")
+        let request = searched.request(world)
+        #expect(request.logs.isEmpty && request.caches == ["codex:cache"] && request.rows.isEmpty, "the press takes only the shown tick")
+        let review = CleanReview(page: searched, world: world)
+        #expect(review.count == 1 && review.buttonTitle == "Move 1 to Trash")
+        #expect(review.staysBytes == searched.cleanableBytes - 108_000_000)
+        #expect(page(.normal, ticked: both, selecting: true).ticked == ["logs:codex", "codex:cache"], "cleared search: both again")
+    }
+
     @Test("select mode: a press ticks an open row only; Space ticks only there; leaving it drops every tick")
     @MainActor
     func selectMode() throws {

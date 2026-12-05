@@ -562,17 +562,24 @@ struct PanelNote: View {
 /// The panel as a sheet from the right (mock S96, below `FrameRole.sheetBelowWidth`): the `sheetScrimFill` scrim over the
 /// split (radius 14, like the cards under it) and the panel, `min(460, 100%)` wide, at the trailing edge, full height. Hand
 /// it a `RightPanel(scrolls: true, isSheet: true)`. It exists only while an item is selected or in the removal review; the
-/// screen decides that and closes it with the panel's `×` (Cancel in the review).
+/// screen decides that and closes it with the panel's `×` (Cancel in the review), Esc, or a click on the scrim
+/// (`onScrimTap`), as every overlay closes on an outside click.
 struct PanelSheet<Panel: View>: View {
     private let panel: Panel
+    private let onScrimTap: (() -> Void)?
 
-    init(@ViewBuilder panel: () -> Panel) { self.panel = panel() }
+    init(onScrimTap: (() -> Void)? = nil, @ViewBuilder panel: () -> Panel) {
+        self.onScrimTap = onScrimTap
+        self.panel = panel()
+    }
 
     var body: some View {
         GeometryReader { geometry in
             ZStack(alignment: .trailing) {
                 RoundedRectangle(cornerRadius: RadiusRole.step14)
                     .fill(ColorRole.sheetScrimFill)
+                    .contentShape(RoundedRectangle(cornerRadius: RadiusRole.step14))
+                    .onTapGesture { onScrimTap?() }
                     .accessibilityHidden(true)
                 panel
                     .frame(width: PanelRole.sheetWidth(available: geometry.size.width))

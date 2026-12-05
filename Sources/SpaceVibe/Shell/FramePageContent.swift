@@ -46,7 +46,56 @@ struct FramePageContent {
 enum FrameHeaderButton {
     /// Before any row is ticked. Disabled: the rows' boxes do the selecting until the pages get the mock's select mode.
     static let selectTitle = "Select"
+    static let doneTitle = "Done"
     static let selectHelp = "Tick rows to select them"
+    static let reviewHelp = "Open the review of the ticked rows"
+
+    /// What a press of the select-mode button does.
+    enum Press: Equatable, Sendable {
+        /// Select mode on or off.
+        case toggle
+        /// Opens the panel sheet that holds the review: below 1100 pt a row click only ticks, so this is the visible way to it.
+        case review
+    }
+
+    /// Below `FrameRole.sheetBelowWidth`, in select mode with at least one shown row ticked, the button opens the review;
+    /// otherwise it toggles select mode. `ticked` counts only ticked rows the search shows.
+    static func press(isSelecting: Bool, ticked: Int, windowWidth: CGFloat) -> Press {
+        isSelecting && ticked > 0 && FrameInspectorState.isSheetWidth(windowWidth) ? .review : .toggle
+    }
+
+    /// `Select`; `Done` in select mode; `Review N` where the press opens the review.
+    static func title(isSelecting: Bool, ticked: Int, windowWidth: CGFloat) -> String {
+        guard isSelecting else { return selectTitle }
+        return press(isSelecting: true, ticked: ticked, windowWidth: windowWidth) == .review
+            ? "Review \(NumberWording.count(ticked))" : doneTitle
+    }
+}
+
+/// The select-mode button of a page's header (Clean, Skills, Subagents, Hooks; mock S32, S47): `Select`, `Done`, and below
+/// 1100 pt with rows ticked `Review N`, which opens the sheet holding the review (`FrameChrome.pressSelectButton`). The way
+/// out of select mode there is the review's Cancel, or unticking every row, which brings `Done` back.
+struct FrameSelectButton: View {
+    @Environment(FrameChrome.self) private var chrome
+    let isSelecting: Bool
+    /// The ticked rows the search shows.
+    let ticked: Int
+    /// Select mode cannot be turned on or off now. `Review N` stays enabled: a running write's progress and Cancel are in
+    /// the review.
+    let isDisabled: Bool
+    /// The help outside select mode.
+    let selectHelp: String
+    let toggle: () -> Void
+
+    var body: some View {
+        let press = FrameHeaderButton.press(isSelecting: isSelecting, ticked: ticked, windowWidth: chrome.windowWidth)
+        CommandButton(FrameHeaderButton.title(isSelecting: isSelecting, ticked: ticked, windowWidth: chrome.windowWidth),
+                      icon: press == .review ? .listChecks : isSelecting ? .check : .listChecks, size: .header) {
+            chrome.pressSelectButton(isSelecting: isSelecting, ticked: ticked, toggle: toggle)
+        }
+        .disabled(press == .toggle && isDisabled)
+        .help(press == .review ? FrameHeaderButton.reviewHelp : isSelecting ? "Leave select mode" : selectHelp)
+    }
 }
 
 /// A sheet or a confirmation a page has open (RD-R16 Dialogs; the mock's `.scrim`): the frame draws it above the sidebar,

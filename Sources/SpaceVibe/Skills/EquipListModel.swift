@@ -144,7 +144,7 @@ struct EquipListModel: Sendable {
     /// Shown CLIs whose folder could not be read.
     let unreadable: [CoreRegistryCLI]
     let roots: [String: String]
-    /// The toolbar's search (⌘F): `visible` and `suggested` keep only the rows it matches; the figures count every row.
+    /// The header's search (⌘F): `visible` and `suggested` keep only the rows it matches; the figures count every row.
     var query = FrameSearchQuery("")
     /// The rows the CLI pick leaves, before the pill and the search: what the pill counts count.
     var inScope: [EquipListRow] = []

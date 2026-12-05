@@ -132,7 +132,7 @@ struct InboxRowModel: Identifiable, Equatable, Sendable {
 
     var id: String { finding.id }
 
-    /// What the toolbar's search reads: the drawn name, sub-line and evidence, and the subject's own name, description,
+    /// What the header's search reads: the drawn name, sub-line and evidence, and the subject's own name, description,
     /// command and path.
     var searchFields: [String?] {
         var fields: [String?] = [title, sub, evidence]
@@ -260,12 +260,12 @@ struct InboxPage: Equatable, Sendable {
     let ticked: [String]
     /// False while scanning or failed: the list is skeleton rows or nothing.
     let showsList: Bool
-    /// The toolbar's search hides every open and kept row while there are some: "No findings match" with Clear Search.
+    /// The header's search hides every open and kept row while there are some: "No findings match" with Clear Search.
     let isSearchMiss: Bool
     /// Every open finding, before the filters: the hero's count and the "of N" of a filtered head.
     let openCount: Int
 
-    /// What the toolbar's search finds.
+    /// What the header's search finds.
     static let searchItems = "findings"
 
     /// The open rows in page order.
@@ -292,7 +292,7 @@ struct InboxPage: Equatable, Sendable {
     /// - `failure`: the store's sentence for a failed source, shown when `figure` is `.failed`.
     /// - `hasHost`: whether a session pid has a host app to bring forward (`HostAppResolver`), so a missing one is drawn
     ///   disabled before it is pressed.
-    /// - `only`, `cli`, `query`: the job tile, the agent pick and the toolbar's search; the groups, the kept rows and what
+    /// - `only`, `cli`, `query`: the job tile, the agent pick and the header's search; the groups, the kept rows and what
     ///   `Remove N` takes keep only the rows they let through, while the hero and the tiles count every open finding (AR3).
     init(world: FrameWorld, figure: PageFigure, failure: String? = nil, ticked: Set<String> = [], showsKept: Bool = false,
          only: InboxJob? = nil, cli: String? = nil, hasHost: (Int) -> Bool = { _ in true },

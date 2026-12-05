@@ -128,7 +128,7 @@ struct ActivityListCard: View {
                 }
             }
         } foot: {
-            ReadingFoot(path: Self.readingPath)
+            ReadingFoot(step: Self.readingStep)
         }
         .headLeading { pills(data, counts: false) }
         .hugsRows()
@@ -137,8 +137,9 @@ struct ActivityListCard: View {
     /// Skeleton rows while the first read runs (the mock draws four under the first agent, one under the next).
     static let skeletonRowsFirst = 4
     static let skeletonRowsOther = 1
-    /// Where Claude Code's sessions are read from (activity.md: the status files).
-    static let readingPath = "~/.claude/sessions"
+    /// What the first read reads, named without a path: the folders move with `CLAUDE_CONFIG_DIR` and `CODEX_HOME`, and
+    /// Activity reads every agent's sessions, not only Claude Code's (PT-R5).
+    static let readingStep = "your agents' sessions"
 
     // MARK: Parts
 

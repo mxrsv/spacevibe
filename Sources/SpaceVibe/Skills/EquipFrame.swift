@@ -177,17 +177,15 @@ struct EquipSharedDialog: View {
     }
 }
 
-/// The header's button (`btn('listChecks', 'Select')` / `btn('check', 'Done')`, mock S32, S47): select mode on and off.
+/// The header's button (`btn('listChecks', 'Select')` / `btn('check', 'Done')`, mock S32, S47): select mode on and off; below 1100 pt
+/// with rows ticked, `Review N` (`FrameSelectButton`).
 /// Disabled while the rows are read or counted (mock S73) and when nothing can be listed.
 struct EquipSelectButton: View {
     let state: EquipPageState
 
     var body: some View {
         let list = state.list()
-        CommandButton(list.selectTitle, icon: list.view.isSelecting ? .check : .listChecks, size: .header) {
-            state.setSelecting(!list.view.isSelecting)
-        }
-        .disabled(!list.canSelect)
-        .help(list.view.isSelecting ? "Leave select mode" : "Tick \(list.kind.plural.lowercased()) to remove them")
+        FrameSelectButton(isSelecting: list.view.isSelecting, ticked: list.picked.count, isDisabled: !list.canSelect,
+                          selectHelp: "Tick \(list.kind.plural.lowercased()) to remove them") { state.setSelecting(!list.view.isSelecting) }
     }
 }

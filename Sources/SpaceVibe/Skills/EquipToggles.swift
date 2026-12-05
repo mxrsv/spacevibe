@@ -25,7 +25,7 @@ struct EquipKind: Hashable, Sendable {
     var neverTitle: String { variant == .skills ? "Never used" : "Never ran" }
     /// Whether the page marks Balance gaps violet ("Worth adding", mock S21, S31). Subagents draws a missing agent dimmed only.
     var marksGaps: Bool { variant == .skills }
-    /// What the toolbar's search finds ("skills"): its placeholder and "No skills match".
+    /// What the header's search finds ("skills"): its placeholder and "No skills match".
     var searchItems: String { plural.lowercased() }
 }
 
