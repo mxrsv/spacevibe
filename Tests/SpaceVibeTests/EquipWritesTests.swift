@@ -430,9 +430,9 @@ struct EquipWritesTests {
         let (_, model, _, _) = await setUp()
         for page in [FramePage.skills, .subagents] {
             let content = FramePageContent.region(page, model: model)
-            #expect(content.help == page.help && content.inspector != nil && content.primary != nil)
-            // The fake holds Skills only: Subagents is the empty state, which has no toolbar controls (the mock's `mid`).
-            #expect((content.toolbarControls != nil) == (page == .skills))
+            #expect(content.inspector != nil && content.headerButton != nil)
+            // The fake holds Skills only: Subagents is the empty state, which has no filter row (the mock's `mid`).
+            #expect((content.filters != nil) == (page == .skills))
         }
     }
 }

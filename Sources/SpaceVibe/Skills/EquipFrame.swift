@@ -2,19 +2,18 @@ import SwiftUI
 
 /// The Skills and Subagents regions of the redesign's frame (RB-R2; RD14–RD16, RD21/D53, RD31, RD-R11, RD-R12, RD-R13, RD-A6;
 /// the mock's `pageEquip`, `src/c-inbox-equip.js`): the parts one page hands the frame. Both pages are this one implementation
-/// with their `EquipKind` (`SkillsFrame`, `SubagentsFrame`). The list, the toolbar's `All / Never ran` control, `All CLIs` menu
-/// and `Remove N…`, and the inspector share the page's one `EquipPageState`.
+/// with their `EquipKind` (`SkillsFrame`, `SubagentsFrame`). The list, the filter row's `All / Never ran` pills and agent
+/// dropdown, the header's `Select` / `Remove N…`, and the panel share the page's one `EquipPageState`.
 enum EquipFrame {
     @MainActor
     static func content(_ kind: EquipKind, model: FrameModel) -> FramePageContent {
         let state = EquipPageState.of(model, kind: kind)
         let list = state.list()
         return FramePageContent(
-            help: kind.page.help,
-            toolbarControls: list.phase == .empty ? nil : AnyView(EquipToolbarControls(state: state)),
+            filters: list.phase == .empty ? nil : AnyView(EquipFilterRow(state: state)),
             // The mock draws no search on the empty page (`mid` is empty there).
             searchItems: list.phase == .empty ? nil : kind.searchItems,
-            primary: AnyView(EquipRemoveSelectedButton(state: state)),
+            headerButton: AnyView(EquipRemoveSelectedButton(state: state)),
             body: AnyView(EquipList(state: state)),
             inspector: AnyView(EquipInspector(state: state)),
             // The rows draw no action buttons (their logos are the actions, as the mock's), so the overlay repeats none.
@@ -39,29 +38,28 @@ enum EquipFrame {
     }
 }
 
-/// The toolbar's own controls (the mock's `mid`): `All / Never ran` and the `All CLIs` menu (RD22, RD-R10 Toolbar).
-struct EquipToolbarControls: View {
+/// The filter row (`system.md` section 2 "Filter row"): `All · N` and `Never ran · N` as filter pills (the counts of the rows
+/// the agent pick leaves, before the search; none while the first scan counts), then the agent dropdown at the right edge
+/// ("All agents", or the agent picked).
+struct EquipFilterRow: View {
     let state: EquipPageState
 
     var body: some View {
         @Bindable var state = state
         let list = state.list()
         let options = list.clis.map { CLIMenuEntries.Option(cli: CLIIdentity(id: $0.id, name: $0.name), isSupported: $0.supports.supports(list.kind.kind)) }
-        let chosen = options.first { $0.cli.id == state.view.cli }?.cli
-        HStack(spacing: SpaceRole.step8) {
-            FrameSegmentedControl(segments: EquipFilter.allCases.map { FrameSegment(id: $0.rawValue, title: $0.title) },
-                                  selection: state.view.filter.rawValue, label: "\(list.kind.plural) shown") { id in
-                if let filter = EquipFilter(rawValue: id) { state.filter(filter) }
-            }
-            MenuTrigger(title: CLIMenuEntries.scopeTitle(options, scope: state.view.cli), lead: chosen.map { .cli($0) } ?? .none,
-                        isOpen: state.isCLIMenuOpen, label: "CLIs shown") { state.isCLIMenuOpen.toggle() }
-                .help("Choose the CLIs these lists cover")
-                .popover(isPresented: $state.isCLIMenuOpen, arrowEdge: .bottom) {
-                    MenuPanel(heading: CLIMenuEntries.scopeHeading, entries: CLIMenuEntries.scope(options, scope: state.view.cli),
-                              pick: { id in state.scope(id == CLIMenuEntries.allID ? nil : id) },
-                              close: { state.isCLIMenuOpen = false })
-                }
+        ForEach(EquipFilter.allCases, id: \.self) { filter in
+            FilterPill(filter.title, count: list.filterCount(filter), isOn: state.view.filter == filter) { state.filter(filter) }
         }
+        Spacer(minLength: 0)
+        DropdownPill(CLIMenuEntries.scopeTitle(options, scope: state.view.cli)) { state.isCLIMenuOpen.toggle() }
+            .help("Choose the agents these lists cover")
+            .accessibilityLabel("Agents shown")
+            .popover(isPresented: $state.isCLIMenuOpen, arrowEdge: .bottom) {
+                MenuPanel(heading: CLIMenuEntries.scopeHeading, entries: CLIMenuEntries.scope(options, scope: state.view.cli),
+                          pick: { id in state.scope(id == CLIMenuEntries.allID ? nil : id) },
+                          close: { state.isCLIMenuOpen = false })
+            }
     }
 }
 
@@ -80,24 +78,23 @@ struct EquipSheetDialog: View {
     }
 }
 
-/// The toolbar's destructive slot (RD-R17 Layout: one width): `Remove N…` opens the per-CLI sheet for the ticked
-/// rows shown, so it names who loses them before anything is written (the mock's `dstBtn(… 'bkopen')`); empty while the
-/// first scan runs or the page is empty, so the controls beside it never move.
+/// The header's button (`head(…, btn('listChecks', 'Select'))`): `Select` while no row is ticked, disabled, as the rows'
+/// boxes do the selecting; `Remove N…` once rows are ticked, which opens the per-CLI sheet for the ticked rows shown, so it
+/// names who loses them before anything is written. Empty while the first scan runs or the page is empty.
 struct EquipRemoveSelectedButton: View {
     let state: EquipPageState
 
     var body: some View {
         let list = state.list()
         if let title = list.primaryTitle {
-            Button { state.openSheet(.remove, rows: list.picked.map(\.id)) } label: {
-                PushButtonLabel(title, icon: .trash).lineLimit(1)
+            let picked = list.picked
+            CommandButton(title,
+                          icon: picked.isEmpty ? .listChecks : .trash, size: .header,
+                          isLoading: state.isPending(EquipControl.sheet(list.kind.page))) {
+                state.openSheet(.remove, rows: picked.map(\.id))
             }
-            .buttonStyle(PushButtonStyle(.destructive, isLoading: state.isPending(EquipControl.sheet(list.kind.page))))
-            .focusEffectDisabled()
-            .disabled(list.picked.isEmpty)
-            .help(title)
-        } else {
-            Color.clear.accessibilityHidden(true)
+            .disabled(picked.isEmpty)
+            .help(picked.isEmpty ? FrameHeaderButton.selectHelp : title)
         }
     }
 }

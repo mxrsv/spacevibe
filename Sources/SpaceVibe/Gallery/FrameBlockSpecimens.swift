@@ -118,18 +118,12 @@ struct FrameBlockSpecimens: View {
     // MARK: Switch, search, segmented control, dial, chip, field
 
     private var controls: some View {
-        FrameSpecimenGroup(title: "Switch, search field, segmented control, Permission dial, chip and text field: every state") {
+        FrameSpecimenGroup(title: "Switch, segmented control, Permission dial, chip and text field: every state") {
             line {
                 FrameSwitch("On", isOn: true) {}
                 FrameSwitch("Off", isOn: false) {}
                 FrameSwitch("Disabled", isOn: true) {}.disabled(true)
                 FrameSwitch("Disabled off", isOn: false) {}.disabled(true)
-            }
-            line {
-                SearchField(text: .constant(""), label: "Search skills")
-                SearchField(text: .constant(""), label: "Search, focused").specimen(.focus)
-                SearchField(text: .constant("pdf extract"), label: "Search with text")
-                SearchField(text: .constant(""), label: "Search, folded", folded: true)
             }
             line {
                 FrameSegmentedControl(segments: [FrameSegment(id: "all", title: "All"), FrameSegment(id: "never", title: "Never ran")],

@@ -27,21 +27,15 @@ enum SpaceRole {
 
     static let steps: [CGFloat] = [step2, step4, step6, step8, step12, step16, step20, step24, step32]
 
-    /// How far content starts below the top: the toolbar is the system's, 68 in Glass and 64 in Solid.
-    static func toolbarClearance(_ look: MaterialLook) -> CGFloat { look == .glass ? 68 : 64 }
     /// How far content starts below a window's title bar (the Settings window, a sheet).
     static let titleBarClearance: CGFloat = 36
     /// Where an empty state starts.
     static let emptyStateTop: CGFloat = 72
-    /// Below this window width the inspector is an overlay that covers the list (RD-R13).
-    static let inspectorOverlayBelowWindowWidth: CGFloat = 1100
-    /// The Glass sidebar's inset from the window edge; 26 = 18 + 8, so its corners are concentric with the window's.
-    static func sidebarInset(_ look: MaterialLook) -> CGFloat { look == .glass ? step8 : 0 }
 }
 
-/// The trailing inspector's width at any window width from `SpaceRole.inspectorOverlayBelowWindowWidth` up: `wide` on the
-/// pages whose inspector holds the CLI tile grid (Skills, Subagents, Inbox; `FramePage.inspectorWidth`), `standard` on every
-/// other page (the mock's `iw`, owner 2026-11-21: no 1600 rule).
+/// The redesign v2 inspector's widths (the mock's `iw`): `wide` where it held the CLI tile grid, `standard` elsewhere. The
+/// dark frame's panel takes the rest of the split (PT-R3); these stay as the reference width the tile grid is sized against
+/// until the grid moves into the panel.
 enum InspectorWidth: Hashable, Sendable {
     case standard, wide
 
@@ -68,16 +62,12 @@ enum RadiusRole {
     static let step10: CGFloat = 10
     /// Cards, tiles, the right panel, sheet, workspace card, menu.
     static let step14: CGFloat = 14
-    /// legacy: goes when its last reader moves to the mock (PT2).
-    static let step18: CGFloat = 18
 
     /// A dot: a capsule on a square box is a circle.
     static let circle = CornerRole.capsule
 
     static let steps: [CornerRole] = [.radius(step4), .radius(step6), .radius(step8), .radius(step10), .radius(step14), .capsule]
 
-    /// The sidebar: a floating 18 in Glass, square and flush in Solid. (The window's own corner, 26 / 12, is the system's.)
-    static func sidebarCorner(_ look: MaterialLook) -> CornerRole { .radius(look == .glass ? step18 : 0) }
     static func groupCorner(_ look: MaterialLook) -> CornerRole { .radius(look == .glass ? step14 : step10) }
     /// Buttons, toolbar controls, segmented controls and fields.
     static func controlCorner(_ look: MaterialLook) -> CornerRole { look == .glass ? .capsule : .radius(step6) }

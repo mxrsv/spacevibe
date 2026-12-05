@@ -37,16 +37,16 @@ struct CleanPageTests {
         #expect(shown.barShare == Double(780_000_000) / Double(cleanable))
         #expect(shown.barText == "780 MB selected · 6.49 GB more in use", "Claude logs 6.2 GB + its caches 50 MB + Codex cache 240 MB")
         #expect(shown.primary == .remove(bytes: 780_000_000, count: 1))
-        #expect(shown.primary.title(narrow: false) == "Remove 780 MB")
+        #expect(shown.primary.title == "Remove 780 MB")
     }
 
     @Test("the button: nothing ticked asks to select; only Hooks ticked counts rows; a locked tick never counts")
     func primary() {
-        #expect(page(.normal).primary.title(narrow: false) == "Select rows to remove")
+        #expect(page(.normal).primary.title == "Select")
         #expect(!page(.normal).primary.isEnabled)
         let hooks = page(.normal).rows.filter { $0.section == .agents && $0.isMono && $0.isOpen }.map(\.id)
         let onlyHooks = page(.normal, ticked: Set(hooks))
-        #expect(onlyHooks.primary.title(narrow: false) == "Remove \(hooks.count)", "RD52")
+        #expect(onlyHooks.primary.title == "Remove \(hooks.count)", "RD52")
         let locked = page(.normal, ticked: ["logs:claude", "claude:debug"])
         #expect(locked.ticked.isEmpty && !locked.primary.isEnabled)
     }
@@ -175,7 +175,7 @@ struct CleanPageTests {
         let shown = page(.normal, ticked: ["logs:codex"], move: CleanMoveRun.Snapshot(isRunning: true, progress: progress))
         #expect(shown.phase == .moving && shown.ticked == ["logs:codex"])
         #expect(shown.rows.allSatisfy { !$0.isOpen } && shown.sections.allSatisfy { $0.pick == .none })
-        #expect(shown.primary.title(narrow: false) == "Moving 50%" && !shown.canScanAgain)
+        #expect(shown.primary.title == "Moving 50%" && !shown.canScanAgain)
         #expect(shown.moveBand?.text == "Moving 655 of 1,310 files · 390 MB of 780 MB")
         let reading = CleanMoveBand(progress: CoreCleanProgress(phase: "reading", done: 3, total: 9, bytes: 0), selectedBytes: 1, isCancelling: false)
         #expect(reading.text == "Keeping the usage of 3 of 9 logs" && CleanMoveBand.percent(nil) == nil)
@@ -240,7 +240,7 @@ struct CleanPageTests {
     func worst() {
         for clis in [2, 10] {
             let shown = page(.worst, clis: clis, ticked: Set(S.world(.worst, clis: clis).clean.openIDs))
-            let texts = shown.rows.flatMap { [$0.title, $0.sub ?? ""] } + [shown.barText, shown.primary.title(narrow: false), shown.heroLabel]
+            let texts = shown.rows.flatMap { [$0.title, $0.sub ?? ""] } + [shown.barText, shown.primary.title, shown.heroLabel]
             #expect(!texts.contains { $0.contains("NaN") || $0.contains("nil") })
             #expect(shown.primary.isEnabled)
         }
@@ -260,7 +260,7 @@ struct CleanPageTests {
 
     @Test("RD52: a three-digit count stays short in the 196 slot: Remove 104")
     func shortRemove() {
-        #expect(CleanPrimary.remove(bytes: 0, count: 104).title(narrow: false) == "Remove 104")
-        #expect(InboxPrimary.remove(count: 1_006).title(narrow: false) == "Remove 1,006")
+        #expect(CleanPrimary.remove(bytes: 0, count: 104).title == "Remove 104")
+        #expect(InboxPrimary.remove(count: 1_006).title == "Remove 1,006")
     }
 }

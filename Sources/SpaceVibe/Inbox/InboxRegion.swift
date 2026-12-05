@@ -89,9 +89,8 @@ extension FramePageContent {
         if fixed == nil { actions.liveWorld = { model.store.world() } }
         let selected = page.row(selection)
         return FramePageContent(
-            help: FramePage.inbox.help,
             searchItems: InboxPage.searchItems,
-            primary: page.primary == .hidden ? nil : AnyView(InboxRemoveButton(page: page, actions: actions)),
+            headerButton: page.primary == .hidden ? nil : AnyView(InboxRemoveButton(page: page, actions: actions)),
             body: AnyView(InboxList(page: page, selection: selection, state: state, actions: actions)),
             inspector: AnyView(InboxInspector(row: selected, world: inputs.world, now: inputs.now, actions: actions,
                                               hasRows: !page.rows.isEmpty || !page.kept.isEmpty)),

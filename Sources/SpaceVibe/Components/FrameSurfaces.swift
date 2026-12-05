@@ -100,63 +100,36 @@ private struct FrameGlassSurface: ViewModifier {
     }
 }
 
-// MARK: - Window, sidebar, toolbar, inspector
+// MARK: - Window and sidebar
 
-/// The window's one solid surface (design notes, 2026-11-21 fix): the canvas everywhere, and in Glass only the floating
-/// sidebar's own rounded shape cut out, so the sidebar is the one place the desktop shows through. No band, no stepped corner.
-/// A window without a sidebar (Settings) passes `hasSidebar: false` and is the canvas throughout.
+/// The window's ground (`--bg`, `canvasSurface`) under everything. In Glass the sidebar's column is left out, so the sidebar
+/// is the one place the desktop shows through (PT5); in Solid, and in a window without a sidebar (Settings, the Journal,
+/// `sidebarWidth` 0), it is the canvas throughout.
 struct FrameWindowSurface: View {
-    var hasSidebar = true
+    var sidebarWidth: CGFloat = 0
     @Environment(\.materialLook) private var look
 
     var body: some View {
-        FrameWindowShape(sidebarWidth: FrameRole.sidebarWidth(look), inset: hasSidebar ? SpaceRole.sidebarInset(look) : 0,
-                         corner: RadiusRole.sidebarCorner(look))
-            .fill(ColorRole.canvasSurface, style: FillStyle(eoFill: true))
-            .ignoresSafeArea()
-            .accessibilityHidden(true)
-    }
-}
-
-/// The window's rectangle minus the sidebar's rounded rectangle (even-odd). With no inset (Solid) nothing is cut out.
-private struct FrameWindowShape: Shape {
-    let sidebarWidth: CGFloat
-    let inset: CGFloat
-    let corner: CornerRole
-
-    func path(in rect: CGRect) -> Path {
-        var path = Path(rect)
-        guard inset > 0 else { return path }
-        let sidebar = CGRect(x: rect.minX + inset, y: rect.minY + inset,
-                             width: sidebarWidth - inset * 2, height: rect.height - inset * 2)
-        path.addPath(CornerRoleShape(corner).path(in: sidebar))
-        return path
+        HStack(spacing: 0) {
+            if look == .glass && sidebarWidth > 0 { Color.clear.frame(width: sidebarWidth) }
+            ColorRole.canvasSurface
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
     }
 }
 
 extension View {
-    /// The main window's own background: cleared in Glass, so the desktop shows through the one hole `FrameWindowSurface`
-    /// leaves (the floating sidebar's shape); the system's in Solid, which `FrameWindowSurface` covers.
+    /// The main window's own background: cleared in Glass, so the desktop shows through the sidebar column that
+    /// `FrameWindowSurface` leaves out; the system's in Solid, which `FrameWindowSurface` covers.
     func frameWindowBackground() -> some View {
         modifier(FrameWindowBackground())
     }
 
-    /// The sidebar column (RD-R1): in Glass a floating glass shape inset from the window's edges; in Solid the sidebar
-    /// ground flush with the edges and a hairline on its trailing side (`style.css` `.sb`).
+    /// The sidebar column (`.side`): no fill of its own in Solid (the window's `--bg` shows), the system glass in Glass, and a
+    /// 1 pt `--line` on its trailing side in both.
     func frameSidebarSurface() -> some View {
         modifier(FrameSidebarSurface())
-    }
-
-    /// The toolbar strip (`style.css` `.tb`): nothing of its own in Glass, where each control is glass; the canvas with a
-    /// hairline under it in Solid.
-    func frameToolbarSurface() -> some View {
-        modifier(FrameToolbarSurface())
-    }
-
-    /// The trailing inspector (`style.css` `.in`, `.in.ov`): docked, the group ground in the sidebar's corner (Glass) or the
-    /// canvas with a leading hairline (Solid); as an overlay below 1100 pt, the same with a hairline ring and the float shadow.
-    func frameInspectorSurface(overlay: Bool) -> some View {
-        modifier(FrameInspectorSurface(overlay: overlay))
     }
 }
 
@@ -176,62 +149,21 @@ private struct FrameSidebarSurface: ViewModifier {
     @Environment(\.materialLook) private var look
 
     func body(content: Content) -> some View {
-        switch look {
-        case .glass:
-            content
-                .frameGlass(in: RadiusRole.sidebarCorner(look), solid: ColorRole.sidebarSurface, tint: ColorRole.sidebarGlassTint)
-                .padding(SpaceRole.sidebarInset(look))
-        case .solid:
-            content
-                .background(ColorRole.sidebarSurface)
-                .overlay(alignment: .trailing) { FrameHairline(axis: .vertical) }
-        }
-    }
-}
-
-private struct FrameToolbarSurface: ViewModifier {
-    @Environment(\.materialLook) private var look
-
-    func body(content: Content) -> some View {
-        switch look {
-        case .glass: content
-        case .solid:
-            content
-                .background(ColorRole.canvasSurface)
-                .overlay(alignment: .bottom) { FrameHairline(axis: .horizontal) }
-        }
-    }
-}
-
-private struct FrameInspectorSurface: ViewModifier {
-    let overlay: Bool
-    @Environment(\.materialLook) private var look
-
-    func body(content: Content) -> some View {
-        let corner = RadiusRole.sidebarCorner(look)
-        let inset = SpaceRole.sidebarInset(look)
-        let ground = look == .glass ? ColorRole.groupSurface : ColorRole.canvasSurface
         content
-            .background(ground, in: CornerRoleShape(corner))
-            .overlay {
-                if overlay { CornerRoleShape(corner).strokeBorder(ColorRole.hairline) }
+            .frame(maxHeight: .infinity, alignment: .top)
+            .background {
+                if look == .glass {
+                    Rectangle().fill(.clear)
+                        .frameGlass(in: .radius(0), solid: ColorRole.canvasSurface, tint: ColorRole.sidebarGlassTint)
+                        .ignoresSafeArea()
+                }
             }
-            .overlay(alignment: .leading) {
-                if look == .solid && !overlay { FrameHairline(axis: .vertical) }
+            .overlay(alignment: .trailing) {
+                Rectangle()
+                    .fill(ColorRole.hairline)
+                    .frame(width: StrokeRole.hairline)
+                    .ignoresSafeArea()
+                    .accessibilityHidden(true)
             }
-            .floatShadow(when: overlay)
-            .padding([.top, .bottom, .trailing], inset)
-    }
-}
-
-/// The one-point edge between frame regions in Solid.
-private struct FrameHairline: View {
-    let axis: Axis
-
-    var body: some View {
-        Rectangle()
-            .fill(ColorRole.hairline)
-            .frame(width: axis == .vertical ? 1 : nil, height: axis == .horizontal ? 1 : nil)
-            .accessibilityHidden(true)
     }
 }

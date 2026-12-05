@@ -26,7 +26,7 @@ struct ActivityPreview: Sendable {
 /// The redesign's Activity page (RB-R7; the mock's `pageActivity`): the hero `1 waiting for you` (or the running count),
 /// Sessions grouped by CLI with waiting first and Failures, each tab with its own inspector, Stop from the selected row or the
 /// ticked ones, and Show Terminal in the inspector. Hands the frame its parts (`FramePageContent`); every part reads the
-/// same `ActivityPageData`, so the hero, the rows, the toolbar's Stop and the inspector cannot disagree.
+/// same `ActivityPageData`, so the hero, the rows, the header's Stop and the panel cannot disagree.
 enum ActivityPage {
     @MainActor
     static func content(_ model: FrameModel, preview: ActivityPreview? = nil) -> FramePageContent {
@@ -34,10 +34,9 @@ enum ActivityPage {
         if let hostApp = preview?.hostApp { state.hostApp = hostApp }
         let context = ActivityPageContext(model: model, state: state, preview: preview)
         return FramePageContent(
-            help: FramePage.activity.help,
-            toolbarControls: AnyView(ActivityToolbarControls(context: context)),
+            filters: AnyView(ActivityFilterRow(context: context)),
             searchItems: context.data().searchItems,
-            primary: AnyView(ActivityStopButton(context: context)),
+            headerButton: AnyView(ActivityStopButton(context: context)),
             body: AnyView(ActivityPageBody(context: context)),
             inspector: AnyView(ActivityInspector(context: context)),
             overlayActions: AnyView(ActivityOverlayActions(context: context)))
@@ -100,50 +99,49 @@ struct ActivityPageContext {
     }
 }
 
-/// The toolbar's own controls (the mock's `mid`): the Sessions / Failures control and the `All CLIs` menu.
-private struct ActivityToolbarControls: View {
+/// The filter row: the Sessions / Failures pills and the agent dropdown at the right edge.
+private struct ActivityFilterRow: View {
     let context: ActivityPageContext
 
     var body: some View {
         @Bindable var state = context.state
         let clis = context.preview?.clis ?? context.model.store.world().clis
         let options = clis.map { CLIMenuEntries.Option(cli: CLIIdentity(id: $0.id, name: $0.name), isSupported: $0.supports.logs) }
-        let chosen = options.first { $0.cli.id == state.scope }?.cli
-        // A shot that pins the tab shows it in the switch too.
+        // A shot that pins the tab shows it in the pills too.
         let tab = context.preview?.tab ?? state.tab
-        HStack(spacing: SpaceRole.step8) {
-            FrameSegmentedControl(
-                segments: ActivityTable.allCases.map { FrameSegment(id: $0.rawValue, title: $0.title) },
-                selection: tab.rawValue, label: "Activity list"
-            ) { id in
-                if let tab = ActivityTable(rawValue: id) { state.show(tab, router: context.model.router) }
-            }
-            MenuTrigger(title: CLIMenuEntries.scopeTitle(options, scope: state.scope), lead: chosen.map(MenuPanelEntry.Lead.cli) ?? .none,
-                        isOpen: state.isScopeMenuOpen, label: "CLIs shown") { state.isScopeMenuOpen.toggle() }
-                .popover(isPresented: $state.isScopeMenuOpen, arrowEdge: .bottom) {
-                    MenuPanel(heading: CLIMenuEntries.scopeHeading, entries: CLIMenuEntries.scope(options, scope: state.scope),
-                              pick: { id in state.setScope(id == CLIMenuEntries.allID ? nil : id) },
-                              close: { state.isScopeMenuOpen = false })
-                }
+        ForEach(ActivityTable.allCases) { table in
+            FilterPill(table.title, isOn: tab == table) { state.show(table, router: context.model.router) }
         }
+        Spacer(minLength: 0)
+        DropdownPill(CLIMenuEntries.scopeTitle(options, scope: state.scope)) { state.isScopeMenuOpen.toggle() }
+            .help("Choose the agents this page covers")
+            .accessibilityLabel("Agents shown")
+            .popover(isPresented: $state.isScopeMenuOpen, arrowEdge: .bottom) {
+                MenuPanel(heading: CLIMenuEntries.scopeHeading, entries: CLIMenuEntries.scope(options, scope: state.scope),
+                          pick: { id in state.setScope(id == CLIMenuEntries.allID ? nil : id) },
+                          close: { state.isScopeMenuOpen = false })
+            }
     }
 }
 
-/// The toolbar's destructive slot (the mock's `.dst.slot`): `Stop N…` while rows are ticked, an empty slot
-/// otherwise, so the controls beside it never move (FE-L1, RD-R17 Layout).
+/// The header's button: `Select`, disabled, while no session is ticked (the rows' boxes select); `Stop N…` once sessions are
+/// ticked on the Sessions tab, the one red action (S109). It keeps its place on both tabs.
 private struct ActivityStopButton: View {
     let context: ActivityPageContext
 
     var body: some View {
         let data = context.data()
         if let title = data.primaryTitle {
-            Button { context.state.requestStop(data.picks) } label: { PushButtonLabel(title, icon: .stopCircle) }
-                .buttonStyle(PushButtonStyle(.destructive, isLoading: context.model.writes.isPending(ActivityPageState.stopManyControl)))
-                .focusEffectDisabled()
-                .help(data.primaryHelp ?? title)
-                .accessibilityLabel(data.primaryHelp ?? title)
+            CommandButton(title, icon: .stopCircle, size: .header, tone: .stop,
+                          isLoading: context.model.writes.isPending(ActivityPageState.stopManyControl)) {
+                context.state.requestStop(data.picks)
+            }
+            .help(data.primaryHelp ?? title)
+            .accessibilityLabel(data.primaryHelp ?? title)
         } else {
-            Color.clear.accessibilityHidden(true)
+            CommandButton(FrameHeaderButton.selectTitle, icon: .listChecks, size: .header) {}
+                .disabled(true)
+                .help(FrameHeaderButton.selectHelp)
         }
     }
 }
@@ -233,7 +231,7 @@ private struct ActivityPageBody: View {
     /// The mock's `ctx.wide`: the main column (the window less the sidebar and a docked inspector, `FrameChrome.listWidth`, the
     /// mock's `mw`) is at least 940, measured outside the content's safe-area padding. A shot without a window width is wide.
     private var isWide: Bool {
-        let width = chrome.listWidth(sidebar: FrameRole.sidebarWidth(look), inspector: FramePage.activity.inspectorWidth.points)
+        let width = chrome.listWidth(hasInspector: FramePage.activity.hasInspector)
         return chrome.windowWidth == 0 || width >= TableColumnWidth.wideListWidth
     }
 

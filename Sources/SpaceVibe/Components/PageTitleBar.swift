@@ -16,14 +16,22 @@ struct PageIconTile: View {
 /// The header search (`.field`): 260 by 40 on the surface with a 1 pt line and a 10 radius, the search icon and the
 /// placeholder "Search <page>" in `ink3`. `compact` (a window under `FrameRole.compactBelowWidth`, S94) folds it to a 40 pt
 /// icon button that calls `onExpand`.
+///
+/// Keys: `focusRequest` changing moves the focus into the field (⌘F), and `focusOnAppear` does when the field replaces the
+/// folded button; Esc clears the text, and on an empty field gives the focus up and calls `onLeave` (the frame hands it to
+/// the page's list).
 struct HeaderSearchBox: View {
     let placeholder: String
     @Binding var text: String
     var compact = false
     var face: ControlFace = .rest
+    var focusRequest = 0
+    var focusOnAppear = false
     var onExpand: () -> Void = {}
+    var onLeave: () -> Void = {}
     /// A headless shot cannot draw an AppKit text field, so it draws the placeholder alone.
     @Environment(\.isShotRendering) private var isShot
+    @FocusState private var focused: Bool
 
     var body: some View {
         if compact {
@@ -38,6 +46,8 @@ struct HeaderSearchBox: View {
             SearchBoxBody(label: field, forced: face, height: ChromeRole.headerSearchHeight,
                           leading: ChromeRole.headerSearchInset, trailing: ChromeRole.headerSearchInset)
                 .frame(width: ChromeRole.headerSearchWidth)
+                .onChange(of: focusRequest) { focused = true }
+                .onAppear { if focusOnAppear { focused = true } }
         }
     }
 
@@ -55,9 +65,21 @@ struct HeaderSearchBox: View {
                         .typeRole(.pageText)
                         .foregroundStyle(ColorRole.ink)
                         .labelsHidden()
+                        .focused($focused)
+                        .focusEffectDisabled()
+                        .onExitCommand { escape() }
                 }
             }
         }
+    }
+
+    private func escape() {
+        guard text.isEmpty else {
+            text = ""
+            return
+        }
+        focused = false
+        onLeave()
     }
 }
 

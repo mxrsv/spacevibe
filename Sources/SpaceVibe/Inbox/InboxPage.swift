@@ -144,17 +144,16 @@ enum InboxBanner: Equatable, Sendable {
     }
 }
 
-/// The toolbar's slot: empty while scanning or with nothing to remove from, otherwise `Remove N` (RD-R2: the primary carries
+/// The header's button: none while scanning or with nothing to remove from, otherwise `Remove N` (RD-R2: the primary carries
 /// the real number, FE-D3), disabled at zero.
 enum InboxPrimary: Equatable, Sendable {
     case hidden
     case remove(count: Int)
 
-    /// "Remove 104" (RD52: short enough never to be cut in the 196 slot); at zero "Select rows to remove" (the mock's
-    /// `dstBtn`), "Select rows" in a list under 700 pt.
-    func title(narrow: Bool) -> String? {
+    /// "Remove 104" once rows are ticked; at zero the header's disabled `Select` (mock S47).
+    var title: String? {
         guard case .remove(let count) = self else { return nil }
-        if count == 0 { return narrow ? "Select rows" : "Select rows to remove" }
+        if count == 0 { return FrameHeaderButton.selectTitle }
         return "Remove \(NumberWording.count(count))"
     }
 }

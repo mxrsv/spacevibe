@@ -1,25 +1,23 @@
 import SwiftUI
 
 /// The Rules region of the redesign's frame (RB-R4; RD-R10 Rules, RD26, RD-R2 Rules row, RD-R17 Honesty): the parts it hands
-/// the frame. A CLI pop-up picks the page: Claude Code's is editable (grid, rules, inspector, `Add Rule…`), every other
+/// the frame. The filter row's agent dropdown picks the page: Claude Code's is editable (grid, rules, inspector, `Add Rule…`), every other
 /// CLI's is read only in its own terms and has no inspector. The views share the page's one `RulesPageState`.
 enum RulesFrame {
     @MainActor
     static func content(model: FrameModel) -> FramePageContent {
         let state = RulesPageState.of(model)
         let list = RulesListModel.from(model.store, view: state.view, file: model.router.route.scope, query: model.search.query)
-        let controls = AnyView(RulesToolbarControls(model: model, state: state))
+        let controls = AnyView(RulesFilterRow(model: model, state: state))
         // Another CLI's page lists no rules, so it has nothing to search (the mock's `srch()` filters the rule table).
         guard list.isClaudePage else {
-            return FramePageContent(help: FramePage.rules.help, toolbarControls: controls,
-                                    body: AnyView(RulesReadOnlyList(model: model, state: state)))
+            return FramePageContent(filters: controls, body: AnyView(RulesReadOnlyList(model: model, state: state)))
         }
         let selected = list.row(model.router.route.selection)
         return FramePageContent(
-            help: FramePage.rules.help,
-            toolbarControls: controls,
+            filters: controls,
             searchItems: Self.searchItems,
-            primary: AnyView(RulesPrimaryButton(model: model, state: state)),
+            headerButton: AnyView(RulesPrimaryButton(model: model, state: state)),
             body: AnyView(RulesList(model: model, state: state)),
             inspector: AnyView(RulesInspector(model: model, state: state)),
             overlayActions: selected.map { row in
@@ -65,44 +63,39 @@ enum RulesFrame {
     /// d: w })`).
     static func buttonKind(_ action: FrameRowAction) -> PushButtonStyle.Kind { action.isDestructive ? .destructive : .quiet }
 
-    /// Short enough never to be cut in the 196 slot (RD52: "Remove 104"); the tooltip and VoiceOver say the whole thing.
+    /// The header button once rules are ticked ("Remove 104"); the tooltip and VoiceOver say the whole thing.
     static func removeSelectedTitle(_ count: Int) -> String { "Remove \(NumberWording.count(count))" }
 
     /// "Remove 104 selected rules".
     static func removeSelectedHelp(_ count: Int) -> String { "Remove \(NumberWording.plural(count, "selected rule"))" }
 }
 
-/// The toolbar's controls (the mock's `rulesCliBtn`, `segCtl('rules', …)`): the CLI pop-up, and on Claude Code's page the
-/// Global / Project switch.
-struct RulesToolbarControls: View {
+/// The filter row: on Claude Code's page the Global / Project pills, then the agent dropdown at the right edge (the mock's
+/// `drop('All agents')`; Rules shows one agent at a time, so it names the agent shown).
+struct RulesFilterRow: View {
     let model: FrameModel
     let state: RulesPageState
 
     var body: some View {
         @Bindable var state = state
         let list = RulesListModel.from(model.store, view: state.view, file: model.router.route.scope, query: model.search.query)
-        HStack(spacing: SpaceRole.step8) {
-            MenuTrigger(title: list.cli.name, lead: .cli(CLIIdentity(id: list.cli.id, name: list.cli.name)), isOpen: state.isCLIMenuOpen,
-                        label: "CLI") { state.isCLIMenuOpen.toggle() }
-                .help("Choose the CLI")
-                .popover(isPresented: $state.isCLIMenuOpen, arrowEdge: .bottom) {
-                    MenuPanel(entries: CLIMenuEntries.picker(list.cliOptions, chosen: list.cli.id),
-                              pick: { state.pick(cli: $0) }, close: { state.isCLIMenuOpen = false })
-                }
-            if list.isClaudePage {
-                FrameSegmentedControl(segments: Self.scopes, selection: list.isGlobal ? Self.global : Self.project, label: "Rules scope") { id in
-                    state.pick(scopeIsProject: id == Self.project, projects: list.projects)
-                }
-            }
+        if list.isClaudePage {
+            FilterPill("Global", isOn: list.isGlobal) { state.pick(scopeIsProject: false, projects: list.projects) }
+            FilterPill("Project", isOn: !list.isGlobal) { state.pick(scopeIsProject: true, projects: list.projects) }
         }
+        Spacer(minLength: 0)
+        DropdownPill(list.cli.name) { state.isCLIMenuOpen.toggle() }
+            .help("Choose the agent")
+            .accessibilityLabel("Agent")
+            .popover(isPresented: $state.isCLIMenuOpen, arrowEdge: .bottom) {
+                MenuPanel(entries: CLIMenuEntries.picker(list.cliOptions, chosen: list.cli.id),
+                          pick: { state.pick(cli: $0) }, close: { state.isCLIMenuOpen = false })
+            }
     }
-
-    static let global = "global", project = "project"
-    static let scopes = [FrameSegment(id: global, title: "Global"), FrameSegment(id: project, title: "Project")]
 }
 
-/// The toolbar's fixed slot: `Add Rule…`, the page's one primary in `#0B6FE4` (RD11), or `Remove N selected` once rules are
-/// ticked (destructive, never primary, RD-R9).
+/// The header's button: `Add Rule…` on a file the page may write, or `Remove N` once rules are ticked (never primary,
+/// RD-R9). The mock's one filled button sits in the panel, so this stays a neutral header button.
 struct RulesPrimaryButton: View {
     let model: FrameModel
     let state: RulesPageState
@@ -113,16 +106,13 @@ struct RulesPrimaryButton: View {
         case .none:
             EmptyView()
         case .addRule:
-            Button { state.openAdd() } label: { PushButtonLabel(RulesFrame.addTitle, icon: .plus).lineLimit(1) }
-                .buttonStyle(PushButtonStyle(.primary))
-                .focusEffectDisabled()
+            CommandButton(RulesFrame.addTitle, icon: .plus, size: .header) { state.openAdd() }
                 .help("Add an Allow, Ask or Deny rule to \(list.fileName)")
         case .removeSelected(let count):
-            Button { state.removeSelected(list.removal, fileName: list.fileName) } label: {
-                PushButtonLabel(RulesFrame.removeSelectedTitle(count), icon: .trash).lineLimit(1)
+            CommandButton(RulesFrame.removeSelectedTitle(count), icon: .trash, size: .header,
+                          isLoading: state.isPending(RulesPageState.removeControl(list.file))) {
+                state.removeSelected(list.removal, fileName: list.fileName)
             }
-            .buttonStyle(PushButtonStyle(.destructive, isLoading: state.isPending(RulesPageState.removeControl(list.file))))
-            .focusEffectDisabled()
             .help(RulesFrame.removeSelectedHelp(count))
             .accessibilityLabel(RulesFrame.removeSelectedHelp(count))
         }

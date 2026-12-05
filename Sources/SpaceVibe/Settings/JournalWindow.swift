@@ -116,7 +116,7 @@ struct JournalWindow: View {
         let facts = preview ?? SettingsFacts(store: store)
         let list = JournalList(history: facts.journal, state: facts.journalState, now: Date())
         ZStack(alignment: .top) {
-            FrameWindowSurface(hasSidebar: false)
+            FrameWindowSurface()
             VStack(alignment: .leading, spacing: SpaceRole.step16) {
                 Text("Journal")
                     .typeRole(.pageTitle)

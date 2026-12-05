@@ -46,10 +46,10 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Spac
 
 ## Frame
 
-- [ ] **BL-FRAME-1** Toolbar spans the full width right of the sidebar (`RD57`) · `P1` `ui` · from BL1
-  - [AppFrame.swift](../Sources/SpaceVibe/Shell/AppFrame.swift) and [FrameChrome.swift](../Sources/SpaceVibe/Shell/FrameChrome.swift) place `FrameToolbar` inside the main column: the right toolbar group jumps `28–336 pt` on page switches, and at `960–1099 pt` overlay widths the toolbar is squeezed to `384 pt` with its title hidden. → Span `FrameToolbar` across the area right of the sidebar, start the docked and the overlay `FrameInspector` beneath `toolbarHeight(look)`, and drop `.padding(.trailing, inspectorWidth)` and `hidesTitle` when `.overlay`.
-- [ ] **BL-FRAME-2** Inspector button has its own glyph · `P1` `ui` · from BL1
-  - [FrameToolbar.swift](../Sources/SpaceVibe/Shell/FrameToolbar.swift) draws the same left-sidebar glyph for Hide Sidebar and for Inspector. → Use a mirrored or right-sidebar Phosphor Bold glyph for Inspector.
+- [x] **BL-FRAME-1** Toolbar spans the full width right of the sidebar (`RD57`) · `P1` `ui` · from BL1
+  - Superseded 2026-12-05 by the dark mock's skeleton (PT-R3): the toolbar is gone; the page header sits in the main column and the panel starts under it in [AppFrame.swift](../Sources/SpaceVibe/Shell/AppFrame.swift).
+- [x] **BL-FRAME-2** Inspector button has its own glyph · `P1` `ui` · from BL1
+  - Superseded 2026-12-05 by PT-R3: the inspector button is gone; the panel is docked from 1100 pt and a sheet with its own close button below.
 - [ ] **BL-FRAME-3** List keeps keyboard focus after a page switch or a closed overlay · `P1` `bug` · from BL3
   - Nested `.focusable()` between [AppFrame.swift](../Sources/SpaceVibe/Shell/AppFrame.swift) and [ListSelection.swift](../Sources/SpaceVibe/Components/ListSelection.swift) leaves `↑/↓/j/k/Space` dead after switching pages or closing a dialog or overlay, until the list is clicked. → Unify list focus coordination so both cases hand focus back to the active list.
 - [ ] **BL-FRAME-4** Selected row scrolls into view · `P1` `bug` · from BL3
@@ -84,7 +84,7 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Spac
 - [ ] **BL-COMP-7** Sticky group headers have a bottom hairline · `P1` `ui` · from BL2
   - The audit recorded the fix only. → Add a bottom hairline to sticky `RowGroup` headers.
 - [ ] **BL-COMP-8** Search field has a clear button · `P1` `ui` · from BL3
-  - [SearchField.swift](../Sources/SpaceVibe/Components/SearchField.swift) has no `×`. → Add it, and give focus back to the list on `Esc`.
+  - The header search ([PageTitleBar.swift](../Sources/SpaceVibe/Components/PageTitleBar.swift) `HeaderSearchBox`) has no `×`; `Esc` already clears it and gives focus back to the list. → Add the `×`.
 - [ ] **BL-COMP-9** Focus bar fits round controls · `P1` `ui` · from BL3
   - [FocusBar.swift](../Sources/SpaceVibe/Components/FocusBar.swift) clips the 3 pt bar into a thin crescent on `.capsule` and circular buttons. → Adjust the `FocusBarMark` geometry for those shapes.
 - [ ] **BL-COMP-10** Switch reaches the minimum hit height (`DS-R5`) · `P1` `a11y` · from BL3

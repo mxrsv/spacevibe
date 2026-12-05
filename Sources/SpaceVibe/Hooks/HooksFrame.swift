@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The Hooks region of the redesign's frame (RB-R3; RD-R2 Hooks row, RD-R10, RD-R17, RD26): the parts it hands the frame.
-/// The list, the toolbar's `All CLIs` menu and `Remove N selected`, and the inspector share the page's one `HooksPageState`.
+/// The list, the filter row's agent dropdown, the header's `Select` / `Remove N`, and the panel share the page's one
+/// `HooksPageState`.
 enum HooksFrame {
     @MainActor
     static func content(model: FrameModel) -> FramePageContent {
@@ -9,13 +10,11 @@ enum HooksFrame {
         let list = HooksListModel.from(model.store, view: state.view, query: model.search.query)
         let selected = list.row(model.router.route.selection)
         return FramePageContent(
-            subtitle: list.subtitle,
-            help: FramePage.hooks.help,
-            toolbarControls: list.hasToolbarControls ? AnyView(HooksCLIMenu(model: model, state: state)) : nil,
+            filters: list.hasToolbarControls ? AnyView(HooksFilterRow(model: model, state: state)) : nil,
             // The mock draws no search on the empty page (`mid` is empty there), and a page that read no Hook has nothing to
             // search.
             searchItems: list.hasToolbarControls ? searchItems : nil,
-            primary: AnyView(HooksRemoveSelectedButton(model: model, state: state)),
+            headerButton: AnyView(HooksRemoveSelectedButton(model: model, state: state)),
             body: AnyView(HooksList(model: model, state: state)),
             inspector: AnyView(HooksInspector(model: model, state: state)),
             overlayActions: selected.map { AnyView(HooksOverlayActions(state: state, row: $0)) }
@@ -52,35 +51,31 @@ enum HooksFrame {
     /// The selected project row's action cell (the mock's `Read-only (project)`).
     static let projectReadOnly = "Read-only (project)"
 
-    /// The primary slot's title: what it removes, or what to do first. Short enough never to be cut in the 196 slot (RD52:
-    /// "Remove 104"); the tooltip and VoiceOver say the whole thing (`removeSelectedHelp`).
+    /// The header button's title: what it removes ("Remove 104"), or `Select` before a row is ticked (mock S47); the tooltip
+    /// and VoiceOver say the whole thing (`removeSelectedHelp`).
     static func removeSelectedTitle(_ count: Int) -> String {
-        count > 0 ? "Remove \(NumberWording.count(count))" : "Select rows to remove"
+        count > 0 ? "Remove \(NumberWording.count(count))" : FrameHeaderButton.selectTitle
     }
 
     /// "Remove 104 selected Hooks".
     static func removeSelectedHelp(_ count: Int) -> String {
-        count > 0 ? "Remove \(NumberWording.count(count)) selected \(count == 1 ? "Hook" : "Hooks")" : "Select rows to remove"
+        count > 0 ? "Remove \(NumberWording.count(count)) selected \(count == 1 ? "Hook" : "Hooks")" : FrameHeaderButton.selectHelp
     }
 }
 
-/// The toolbar's `Remove N selected` (RD-R17 Layout: one width, the fixed slot): the ticked rows shown, as one write.
+/// The header's `Select` / `Remove N`: the ticked rows shown, as one write.
 struct HooksRemoveSelectedButton: View {
     let model: FrameModel
     let state: HooksPageState
 
     var body: some View {
         let list = HooksListModel.from(model.store, view: state.view, query: model.search.query)
-        if !list.hasRemoveSelected {
-            EmptyView()
-        } else {
+        if list.hasRemoveSelected {
             let rows = list.removal
-            Button { state.removeSelected(rows) } label: {
-                PushButtonLabel(HooksFrame.removeSelectedTitle(rows.count), icon: .trash)
-                    .lineLimit(1)
+            CommandButton(HooksFrame.removeSelectedTitle(rows.count), icon: rows.isEmpty ? .listChecks : .trash, size: .header,
+                          isLoading: state.isPending(HooksRemoval.selectedControl)) {
+                state.removeSelected(rows)
             }
-            .buttonStyle(PushButtonStyle(.destructive, isLoading: state.isPending(HooksRemoval.selectedControl)))
-            .focusEffectDisabled()
             .disabled(rows.isEmpty)
             .help(HooksFrame.removeSelectedHelp(rows.count))
             .accessibilityLabel(HooksFrame.removeSelectedHelp(rows.count))
@@ -88,19 +83,25 @@ struct HooksRemoveSelectedButton: View {
     }
 }
 
-/// The toolbar's `All CLIs` pop-up (RD-R10 Toolbar): every shown CLI in the fixed order, a CLI without Hooks listed disabled
-/// as Not supported. Picking one shows only its Hooks and clears the ticks.
-struct HooksCLIMenu: View {
+/// The filter row: the event picked on the lifecycle strip as an on pill ("Stop only"), and the agent dropdown at the right
+/// edge (`drop('All agents')`): every shown CLI in the fixed order, a CLI
+/// without Hooks listed disabled as Not supported. Picking one shows only its Hooks and clears the ticks.
+struct HooksFilterRow: View {
     let model: FrameModel
     let state: HooksPageState
 
     var body: some View {
         @Bindable var state = state
         let list = HooksListModel.from(model.store, view: state.view, query: model.search.query)
-        let chosen = list.cliOptions.first { $0.cli.id == state.view.cli }?.cli
-        MenuTrigger(title: CLIMenuEntries.scopeTitle(list.cliOptions, scope: state.view.cli), lead: chosen.map { .cli($0) } ?? .none,
-                    isOpen: state.isCLIMenuOpen, label: "CLIs shown") { state.isCLIMenuOpen.toggle() }
-            .help("Choose the CLIs these lists cover")
+        // An event picked on the lifecycle strip shows as the one pill that is on; pressing it shows every event again.
+        if let subtitle = list.subtitle {
+            FilterPill(subtitle, isOn: true) { state.filter(event: nil) }
+                .help("Show every event")
+        }
+        Spacer(minLength: 0)
+        DropdownPill(CLIMenuEntries.scopeTitle(list.cliOptions, scope: state.view.cli)) { state.isCLIMenuOpen.toggle() }
+            .help("Choose the agents these lists cover")
+            .accessibilityLabel("Agents shown")
             .popover(isPresented: $state.isCLIMenuOpen, arrowEdge: .bottom) {
                 MenuPanel(heading: CLIMenuEntries.scopeHeading, entries: CLIMenuEntries.scope(list.cliOptions, scope: state.view.cli),
                           pick: { id in state.filter(cli: id == CLIMenuEntries.allID ? nil : id) },

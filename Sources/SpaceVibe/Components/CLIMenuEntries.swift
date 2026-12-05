@@ -31,9 +31,9 @@ enum CLIMenuEntries {
         }
     }
 
-    /// The pop-up button's title: "All CLIs", or the chosen CLI's name.
+    /// The filter row's dropdown pill (`drop('All agents')`, mock S5, S43): "All agents", or the chosen agent's name.
     static func scopeTitle(_ options: [Option], scope: String?) -> String {
-        options.first { $0.cli.id == scope }?.cli.name ?? "All CLIs"
+        options.first { $0.cli.id == scope }?.cli.name ?? "All agents"
     }
 
     // MARK: CLI picker (Rules)

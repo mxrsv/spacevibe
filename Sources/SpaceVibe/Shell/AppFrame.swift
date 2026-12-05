@@ -1,9 +1,10 @@
 import AppKit
 import SwiftUI
 
-/// The app's window root. The frame of RD-R1: the floating sidebar, the page's toolbar, the list on one solid window
-/// surface and the trailing inspector, docked from 1100 pt and an overlay below (RD-R13), and above them all the page's
-/// dialog (RD-R16).
+/// The app's window root: the dark mock's window skeleton (PT-R3, `system.md` sections 2 and 6). The sidebar (240, or the
+/// 76 pt icon rail), and the main column with the page header, the page's filter row and the split of the page's body and
+/// its right panel, docked from 1100 pt and a sheet from the right below (mock S96); above them all the page's dialog
+/// (RD-R16).
 ///
 /// The app owns the `FrameModel` (`SpaceVibeApp`) and hands the same one to this window, Settings and the Journal; a
 /// screenshot makes its own. The store reads at first appearance, on app activation and on ⌘R (`FrameCommands`). Each region
@@ -22,9 +23,9 @@ struct AppFrame: View {
     /// - `model`: the app's (`SpaceVibeApp`) or a screenshot's.
     /// - `look`: pins Glass or Solid (a screenshot); nil decides from the OS and Reduce Transparency.
     /// - `sidebarValues`: fixed values (a screenshot); nil reads them from the store.
-    /// - `sidebarHidden`: a screenshot of Hide Sidebar (RD47); the app reads the window's stored state instead.
-    /// - `inspectorOpen`: a screenshot below 1100 pt with the overlay inspector open (RD57); the app opens it by a row click,
-    ///   Return, ⌘I or the toolbar button.
+    /// - `sidebarHidden`: a screenshot of the collapsed sidebar (RD47); the app reads the window's stored state instead.
+    /// - `inspectorOpen`: a screenshot below 1100 pt with the panel sheet open (mock S96); the app opens it by a row click,
+    ///   Return or ⌘I.
     @MainActor
     init(model: FrameModel, look: MaterialLook? = nil, sidebarValues: FrameSidebarValues? = nil, sidebarHidden: Bool = false,
          inspectorOpen: Bool = false,
@@ -78,13 +79,14 @@ private struct FrameWindow: View {
     let chrome: FrameChrome
     let sidebarValues: FrameSidebarValues?
     let content: AppFrame.PageContent
-    @Environment(\.materialLook) private var look
     @Environment(ToastCenter.self) private var toasts
     @Environment(\.openWindow) private var openWindow
     @FocusedValue(\.frameRowActions) private var rowActions
     @FocusState private var focus: FrameFocusTarget?
     @State private var focusBeforeDialog: FrameFocusTarget?
-    /// Hide Sidebar (RD47), kept per window across launches, as macOS keeps a window's sidebar state.
+    /// The header search unfolded from its icon on the rail (S94), by a press or ⌘F.
+    @State private var isSearchUnfolded = false
+    /// The collapsed sidebar (RD47), kept per window across launches, as macOS keeps a window's sidebar state.
     @SceneStorage("frame.sidebarHidden") private var storedSidebarHidden = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isShotRendering) private var isShotRendering
@@ -93,67 +95,25 @@ private struct FrameWindow: View {
         let page = model.router.route.page
         let parts = content(page, model)
         // RB-F4: every region's place from this page's own parts, never from the page before (`FrameRegionLayout`).
-        let layout = chrome.layout(on: page, hasInspector: parts.inspector != nil, look: look)
-        let presentation = layout.presentation
+        let layout = chrome.layout(on: page, hasInspector: parts.inspector != nil)
         let modal = parts.dialog != nil
-        ZStack(alignment: .topTrailing) {
-            FrameWindowSurface(hasSidebar: !chrome.isSidebarHidden)
+        ZStack(alignment: .topLeading) {
+            FrameWindowSurface(sidebarWidth: layout.sidebarWidth)
             HStack(spacing: 0) {
-                if !chrome.isSidebarHidden {
-                    FrameSidebar(current: page, values: sidebarValues ?? .from(model.store),
-                                 open: { model.router.open($0) },
-                                 openSettings: { openWindow(id: SettingsWindowFrame.windowID) })
-                        .frame(width: FrameRole.sidebarWidth(look))
-                        .transition(.move(edge: .leading))
-                }
-                // RD57: the toolbar spans the list and the inspector; the docked inspector starts under it. The toolbar comes
-                // first for VoiceOver and the keyboard, and is drawn over the list, which scrolls under it.
-                ZStack(alignment: .top) {
-                    FrameToolbar(page: page, content: parts, chrome: chrome, leading: layout.toolbarLeading,
-                                 isInspectorShown: presentation != .hidden, search: model.search, searchFolds: layout.searchFolds)
-                        .zIndex(1)
-                    HStack(spacing: 0) {
-                        parts.body
-                            .safeAreaPadding(layout.contentInsets)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                            .focusable(!modal)
-                            .focused($focus, equals: .content)
-                            .focusEffectDisabled()
-                            // Return opens the inspector on the selected row (RD-R16); a region's list keys do the same.
-                            .onKeyPress(.return) {
-                                guard model.router.route.selection != nil, parts.inspector != nil else { return .ignored }
-                                chrome.openInspector()
-                                return .handled
-                            }
-                            // A row action's plain letter (S for Stop, RD39) acts only while the list has the focus, so typing
-                            // in the search field never fires it; the Item menu shows those actions without the key.
-                            .onKeyPress(characters: .letters) { press in
-                                guard FramePlainKeys.rowLetterMayAct(isModal: modal, firstResponder: NSApp.keyWindow?.firstResponder),
-                                      let action = FrameRowAction.plainKey(press.characters, modifiers: press.modifiers,
-                                                                                   in: rowActions?.actions ?? []) else { return .ignored }
-                                action.perform()
-                                return .handled
-                            }
-                        if presentation == .docked, let inspector = parts.inspector {
-                            FrameInspector(content: inspector, overlayActions: nil, isOverlay: false) { chrome.closeOverlays() }
-                                .frame(width: layout.inspectorWidth)
-                                .padding(.top, layout.inspectorTop)
-                        }
-                    }
-                }
+                FrameSidebar(current: page, values: sidebarValues ?? .from(model.store), footer: .from(model.store),
+                             rail: layout.isRail, short: layout.isShort, isCollapsed: chrome.isSidebarHidden,
+                             open: { model.router.open($0) }, search: { model.search.requestFocus() },
+                             toggle: { chrome.toggleSidebar() },
+                             openSettings: { openWindow(id: SettingsWindowFrame.windowID) })
+                    .frame(width: layout.sidebarWidth)
+                main(page: page, parts: parts, layout: layout, modal: modal)
+                    .padding(.horizontal, layout.mainPadding)
+                    .padding(.bottom, layout.bottomPadding)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
-            .animation(reduceMotion ? nil : .easeOut(duration: MotionRole.sidebarDuration), value: chrome.isSidebarHidden)
+            .animation(reduceMotion ? nil : .easeOut(duration: MotionRole.sidebarDuration), value: layout.isRail)
             .accessibilityHidden(modal)
-            if presentation == .overlay, let inspector = parts.inspector {
-                FrameInspector(content: inspector, overlayActions: parts.overlayActions, isOverlay: true) { chrome.closeOverlays() }
-                    .frame(width: layout.inspectorWidth)
-                    .padding(.top, layout.inspectorTop)
-                    .focusable(!modal)
-                    .focused($focus, equals: .inspector)
-                    .focusEffectDisabled()
-                    .accessibilityHidden(modal)
-            }
-            // The write path's toasts (AR4): above the list and the overlay inspector, bottom centre of the window.
+            // The write path's toasts (AR4): above the list and the panel sheet, bottom centre of the window.
             FrameToastHost()
             // The page's dialog over everything, its scrim on the whole window (RD-R16, the mock's `.scrim`).
             if let dialog = parts.dialog {
@@ -167,9 +127,12 @@ private struct FrameWindow: View {
         .overlayHost()
         .ignoresSafeArea()
         .frameWindowBackground()
-        // RB-F4: the traffic lights at the floating sidebar's top, as the mock draws them, not on its rounded corner.
-        .frameWindowButtons(look: look)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { chrome.setWindowWidth($0) }
+        // The traffic lights in the sidebar's light row, as the mock draws them.
+        .frameWindowButtons()
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
+            chrome.setWindowWidth(size.width)
+            chrome.setWindowHeight(size.height)
+        }
         .onAppear {
             // A shot draws the state it was given; the app takes the window's stored one.
             if !isShotRendering, chrome.isSidebarHidden != storedSidebarHidden { chrome.isSidebarHidden = storedSidebarHidden }
@@ -179,6 +142,7 @@ private struct FrameWindow: View {
         .onChange(of: chrome.isSidebarHidden) { _, hidden in if !isShotRendering { storedSidebarHidden = hidden } }
         .onChange(of: parts.inspector != nil, initial: true) { _, has in chrome.pageHasInspector = has }
         .onChange(of: parts.searchItems != nil, initial: true) { _, has in chrome.pageHasSearch = has }
+        .onChange(of: model.search.focusRequest) { isSearchUnfolded = true }
         .onChange(of: parts.dialog?.id, initial: true) { old, new in
             chrome.isDialogOpen = new != nil
             if new != nil, old == nil { focusBeforeDialog = focus }
@@ -193,25 +157,26 @@ private struct FrameWindow: View {
         // The search is cleared by the router itself, before the new page's first-row rule runs (`FrameRouter.open`).
         .onChange(of: page) {
             chrome.pageChanged(to: page)
+            isSearchUnfolded = false
             // The list of the page before is gone and took the focus with it: the new page's list takes the keys.
             chrome.focusList()
         }
-        .onChange(of: presentation) { old, new in
-            let opened = new == .overlay, closed = old == .overlay && !opened
+        .onChange(of: layout.presentation) { old, new in
+            let opened = new == .sheet, closed = old == .sheet && !opened
             if opened { focus = .inspector }
             if closed {
                 focus = .content
                 chrome.focusList()
             }
         }
-        // Esc closes the dialog first, then every overlay the frame holds; popovers and menus close themselves on Esc.
+        // Esc closes the dialog first, then the panel sheet; popovers and menus close themselves on Esc.
         .onExitCommand {
-            switch FrameEscape.target(hasDialog: modal, presentation: presentation, isHelpOpen: chrome.isHelpOpen) {
+            switch FrameEscape.target(hasDialog: modal, presentation: layout.presentation) {
             case .dialog: parts.dialog?.cancel()
             case .overlays, .nothing: chrome.closeOverlays()
             }
         }
-        // Z undoes the newest write (RD39). This root is an ancestor of the toolbar's search field, and SwiftUI offers a key
+        // Z undoes the newest write (RD39). This root is an ancestor of the header's search field, and SwiftUI offers a key
         // press here before the field inserts it, so a z typed while text is edited is left to the field. A dialog waits.
         .onKeyPress(keys: ["z"]) { press in
             guard FramePlainKeys.undoMayAct(modifiers: press.modifiers, isModal: modal, firstResponder: NSApp.keyWindow?.firstResponder),
@@ -219,5 +184,93 @@ private struct FrameWindow: View {
             toasts.undoKey()
             return .handled
         }
+    }
+
+    /// The main column: the header, the page's filter row, then the split.
+    private func main(page: FramePage, parts: FramePageContent, layout: FrameRegionLayout, modal: Bool) -> some View {
+        let splitTop = parts.filters == nil ? layout.headerGap : layout.filtersGap
+        return VStack(alignment: .leading, spacing: 0) {
+            PageTitleBar(icon: page.icon, title: page.title, subtitle: page.subtitle, short: layout.isShort) {
+                if let items = parts.searchItems { search(items: items, folds: layout.isRail) }
+                if let button = parts.headerButton { button }
+            }
+            if let filters = parts.filters {
+                HStack(spacing: SpaceRole.step8) { filters }
+                    .frame(height: SizeRole.pillHeight)
+                    .padding(.top, layout.headerGap)
+            }
+            split(parts: parts, layout: layout, modal: modal)
+                .padding(.top, splitTop)
+        }
+    }
+
+    private func search(items: String, folds: Bool) -> some View {
+        @Bindable var search = model.search
+        return HeaderSearchBox(placeholder: "Search \(items)", text: $search.text,
+                               compact: folds && search.text.isEmpty && !isSearchUnfolded,
+                               focusRequest: search.focusRequest, focusOnAppear: isSearchUnfolded,
+                               onExpand: { isSearchUnfolded = true },
+                               onLeave: {
+                                   isSearchUnfolded = false
+                                   chrome.focusList()
+                               })
+    }
+
+    /// The page's body and its panel: docked beside the list from 1100 pt, a sheet from the right over the list below.
+    private func split(parts: FramePageContent, layout: FrameRegionLayout, modal: Bool) -> some View {
+        let docked = layout.presentation == .docked
+        return ZStack(alignment: .topTrailing) {
+            HStack(alignment: .top, spacing: FrameRole.splitGap) {
+                listColumn(parts: parts, modal: modal)
+                    .frame(width: docked ? layout.listWidth : nil)
+                    .frame(maxWidth: docked ? nil : .infinity, maxHeight: .infinity, alignment: .topLeading)
+                if docked, let inspector = parts.inspector {
+                    RightPanel(scrolls: true) { inspector }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .accessibilityElement(children: .contain)
+                        .accessibilityLabel("Inspector")
+                }
+            }
+            if layout.presentation == .sheet, let inspector = parts.inspector {
+                PanelSheet {
+                    RightPanel(scrolls: true, isSheet: true) {
+                        HStack(spacing: SpaceRole.step8) {
+                            if let actions = parts.overlayActions { actions }
+                            Spacer(minLength: 0)
+                            CommandButton("Close (Esc)", icon: .x, size: .icon) { chrome.closeOverlays() }
+                        }
+                        inspector
+                    }
+                }
+                .focusable(!modal)
+                .focused($focus, equals: .inspector)
+                .focusEffectDisabled()
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("Inspector")
+            }
+        }
+        .frame(maxHeight: .infinity, alignment: .top)
+    }
+
+    private func listColumn(parts: FramePageContent, modal: Bool) -> some View {
+        parts.body
+            .focusable(!modal)
+            .focused($focus, equals: .content)
+            .focusEffectDisabled()
+            // Return opens the panel on the selected row (RD-R16); a region's list keys do the same.
+            .onKeyPress(.return) {
+                guard model.router.route.selection != nil, parts.inspector != nil else { return .ignored }
+                chrome.openInspector()
+                return .handled
+            }
+            // A row action's plain letter (S for Stop, RD39) acts only while the list has the focus, so typing in the search
+            // field never fires it; the Item menu shows those actions without the key.
+            .onKeyPress(characters: .letters) { press in
+                guard FramePlainKeys.rowLetterMayAct(isModal: modal, firstResponder: NSApp.keyWindow?.firstResponder),
+                      let action = FrameRowAction.plainKey(press.characters, modifiers: press.modifiers,
+                                                           in: rowActions?.actions ?? []) else { return .ignored }
+                action.perform()
+                return .handled
+            }
     }
 }

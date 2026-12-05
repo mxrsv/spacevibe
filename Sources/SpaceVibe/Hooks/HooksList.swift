@@ -17,7 +17,7 @@ struct HooksList: View {
         // Below the mock's 940 main column (`ctx.wide`: the window less the sidebar and a docked inspector) the Status column
         // folds into the row's sub-line; until the window is measured, the wide layout.
         let foldsStatus = HooksListModel.foldsStatus(
-            listWidth: chrome.listWidth(sidebar: FrameRole.sidebarWidth(look), inspector: FramePage.hooks.inspectorWidth.points),
+            listWidth: chrome.listWidth(hasInspector: FramePage.hooks.hasInspector),
             windowMeasured: chrome.windowWidth > 0)
         SpaceVibeScrollView {
             VStack(alignment: .leading, spacing: SpaceRole.step12) {

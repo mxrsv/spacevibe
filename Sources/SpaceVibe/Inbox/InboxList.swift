@@ -158,23 +158,22 @@ struct InboxNoteLine<Action: View>: View {
     }
 }
 
-/// The toolbar's `Remove N` (RD-R2, RD-R17 Layout: one width in the slot): the red tint, never primary (RD-R9), the
-/// trash glyph, the real count; disabled with "Select rows to remove" until a row is ticked; pending while the removal runs.
+/// The header's button (mock S47): `Select`, disabled until a row is ticked, then `Remove N` with the trash glyph and the
+/// real count (RD-R2), never primary (RD-R9); pending while the removal runs.
 struct InboxRemoveButton: View {
     let page: InboxPage
     let actions: InboxActions
     @Environment(ToastCenter.self) private var toasts
-    @Environment(FrameChrome.self) private var chrome
-    @Environment(\.materialLook) private var look
 
     var body: some View {
-        let title = page.primary.title(narrow: !FindingRowLayout.showsEvidence(chrome: chrome, look: look)) ?? ""
+        let title = page.primary.title ?? ""
         let count = page.ticked.count
-        Button { actions.using(toasts).removeTicked() } label: { PushButtonLabel(title, icon: .trash) }
-            .buttonStyle(PushButtonStyle(.destructive, isLoading: actions.writes.isPending("removeMany")))
-            .focusEffectDisabled()
-            .disabled(count == 0)
-            .help(count == 0 ? "Select rows to remove" : title)
+        CommandButton(title, icon: count == 0 ? .listChecks : .trash, size: .header,
+                      isLoading: actions.writes.isPending("removeMany")) {
+            actions.using(toasts).removeTicked()
+        }
+        .disabled(count == 0)
+        .help(count == 0 ? FrameHeaderButton.selectHelp : title)
     }
 }
 
@@ -184,6 +183,6 @@ extension FindingRowLayout {
     /// which is 32 pt narrower and loses the column and "Select rows to remove" at 1280 pt.
     @MainActor
     static func showsEvidence(chrome: FrameChrome, look: MaterialLook) -> Bool {
-        showsEvidence(listWidth: chrome.listWidth(sidebar: FrameRole.sidebarWidth(look), inspector: FramePage.inbox.inspectorWidth.points))
+        showsEvidence(listWidth: chrome.listWidth(hasInspector: FramePage.inbox.hasInspector))
     }
 }

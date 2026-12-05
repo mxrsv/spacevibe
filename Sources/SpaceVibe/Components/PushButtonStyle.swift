@@ -134,7 +134,6 @@ private struct PushButtonBody: View {
     @Environment(\.specimenInteraction) private var specimen
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.materialLook) private var look
-    @Environment(\.pushButtonFillsWidth) private var fillsWidth
     @State private var hovering = false
 
     var body: some View {
@@ -152,7 +151,7 @@ private struct PushButtonBody: View {
         .lineLimit(1)
         .foregroundStyle(style.ink(hovered: hovered, enabled: isEnabled))
         .padding(.horizontal, style.sidePadding)
-        .frame(minWidth: style.size.height, maxWidth: fillsWidth ? .infinity : nil, minHeight: style.size.height,
+        .frame(minWidth: style.size.height, minHeight: style.size.height,
                maxHeight: style.size.height)
         .background {
             if let fill = style.fill(hovered: hovered, pressed: pressed, enabled: isEnabled, onGlass: onGlass) { shape.fill(fill) }
@@ -171,18 +170,6 @@ private struct PushButtonBody: View {
         .pointerCursor()
         .onHover { hovering = $0 }
         .accessibilityAddTraits(style.isLoading ? .updatesFrequently : [])
-    }
-}
-
-private struct PushButtonFillsWidthKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
-extension EnvironmentValues {
-    /// A button in the toolbar's fixed slot fills the slot's width (`FrameToolbarSlot`); elsewhere it takes its label's.
-    var pushButtonFillsWidth: Bool {
-        get { self[PushButtonFillsWidthKey.self] }
-        set { self[PushButtonFillsWidthKey.self] = newValue }
     }
 }
 

@@ -85,9 +85,10 @@ struct FrameCommands: Commands {
                     .disabled(target == nil || modal)
             }
             Divider()
+            // Below 1100 pt the panel is a sheet: ⌘I opens and closes it. From 1100 pt it is always docked.
             Button(target?.chrome.isInspectorShown == true ? "Hide Inspector" : "Show Inspector") { target?.chrome.toggleInspector() }
                 .keyboardShortcut(FrameCommandMap.inspector.keyboardShortcut)
-                .disabled(target?.chrome.pageHasInspector != true || modal)
+                .disabled(target?.chrome.canToggleInspector != true || modal)
             Button("Refresh") {
                 guard let store = target?.model.store else { return }
                 Task { await store.refresh(force: true) }

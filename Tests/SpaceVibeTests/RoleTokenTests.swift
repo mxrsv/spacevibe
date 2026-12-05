@@ -173,16 +173,11 @@ struct RoleTokenTests {
     @Test("space, radius, sizes, meters, focus and opacity hold DS-R3 to DS-R7 and RD-R6, RD29")
     func layoutValues() {
         #expect(SpaceRole.steps == [2, 4, 6, 8, 12, 16, 20, 24, 32])
-        #expect(SpaceRole.toolbarClearance(.glass) == 68 && SpaceRole.toolbarClearance(.solid) == 64)
         #expect(SpaceRole.titleBarClearance == 36 && SpaceRole.emptyStateTop == 72)
         #expect(InspectorWidth.standard.points == 308 && InspectorWidth.wide.points == 336)
-        // The mock's `iw`: 336 where the inspector holds the CLI tile grid, 308 on every other page, at any width from 1100.
-        #expect(FramePage.allCases.filter { $0.inspectorWidth == .wide } == [.inbox, .skills, .subagents])
-        #expect(SpaceRole.inspectorOverlayBelowWindowWidth == 1100)
+        #expect(FrameRole.sheetBelowWidth == 1100)
         #expect(RadiusRole.steps == [.radius(4), .radius(6), .radius(8), .radius(10), .radius(14), .capsule])
         #expect(RadiusRole.circle == .capsule)
-        #expect(RadiusRole.sidebarCorner(.glass) == .radius(18) && RadiusRole.sidebarCorner(.solid) == .radius(0))
-        #expect(SpaceRole.sidebarInset(.glass) == 8 && SpaceRole.sidebarInset(.solid) == 0)
         #expect(RadiusRole.groupCorner(.glass) == .radius(14) && RadiusRole.groupCorner(.solid) == .radius(10))
         #expect(RadiusRole.controlCorner(.glass) == .capsule && RadiusRole.controlCorner(.solid) == .radius(6))
         #expect(RadiusRole.popoverCorner(.glass) == .radius(14) && RadiusRole.popoverCorner(.solid) == .radius(10))

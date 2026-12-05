@@ -147,22 +147,22 @@ enum CleanBanner: Equatable, Sendable {
     var isCritical: Bool { if case .failed = self { true } else { false } }
 }
 
-/// The toolbar's slot (RD-R2: the primary carries the real number, FE-D3): `Remove 1.02 GB` while bytes are selected, else
-/// `Remove N` (RD52: short enough never to be cut in the 196 slot), disabled with "Select rows to remove" at zero;
-/// `Measuring…` and `Moving 58%` disabled with their spinner; nothing when the page is Tidy.
+/// The header's button (RD-R2: the primary carries the real number, FE-D3): `Remove 1.02 GB` while bytes are selected, else
+/// `Remove N`, disabled as `Select` at zero (mock S47); `Measuring…` and `Moving 58%` disabled with their spinner; nothing
+/// when the page is Tidy.
 enum CleanPrimary: Equatable, Sendable {
     case hidden
     case measuring
     case moving(percent: Int?)
     case remove(bytes: Int64, count: Int)
 
-    func title(narrow: Bool) -> String {
+    var title: String {
         switch self {
         case .hidden: ""
         case .measuring: "Measuring…"
         case .moving(let percent): percent.map { "Moving \($0)%" } ?? "Moving…"
         case .remove(let bytes, let count):
-            count == 0 ? (narrow ? "Select rows" : "Select rows to remove")
+            count == 0 ? FrameHeaderButton.selectTitle
                 : bytes > 0 ? "Remove \(NumberWording.bytes(bytes))" : "Remove \(NumberWording.count(count))"
         }
     }

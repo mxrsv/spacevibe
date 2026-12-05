@@ -35,8 +35,7 @@ enum LimitsFrameShots {
         let sidebar = FrameSidebarValues(values: [.limits: scenario.sidebarValue])
         let selected = scenario == .selected ? cards.rowIDs.first { $0.hasPrefix("codex:") } : nil
         return AppFrame(page: .limits, env: AppEnvironment.shared, look: look, sidebarValues: sidebar) { _, _ in
-            FramePageContent(help: FramePage.limits.help,
-                             body: AnyView(LimitsCardList(cards: cards, selection: selected, keyboardRow: selected,
+            FramePageContent(body: AnyView(LimitsCardList(cards: cards, selection: selected, keyboardRow: selected,
                                                           pinnedNow: LimitsFrameShotData.now)))
         }
         .spaceVibeRoot(appearance: AppearanceStore(forced: choice),

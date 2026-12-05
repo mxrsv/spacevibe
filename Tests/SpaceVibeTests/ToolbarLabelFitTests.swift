@@ -3,12 +3,13 @@ import SwiftUI
 import Testing
 @testable import SpaceVibe
 
-/// RD52: the toolbar's primary or destructive label is short enough never to be cut in its 196 slot, at worst-case counts,
-/// on the pages of group PAGES-A (Activity's Stop, Hooks' and Rules' Remove). Measured as drawn: the button at its ideal width.
-@Suite("Toolbar labels fit the slot")
+/// RD52: the header button's label stays short at worst-case counts (Activity's Stop, Hooks' and Rules' Remove), so the
+/// header's tools never take more than the search field and one field-wide button beside the title (PT-R3: the header
+/// button has a natural width, min 98). Measured as drawn: the button at its ideal width.
+@Suite("Header button labels stay short")
 @MainActor
 struct ToolbarLabelFitTests {
-    @Test("Stop and Remove at four-digit counts fit the 196 pt slot", arguments: [1_006, 99_999])
+    @Test("Stop and Remove at four- and five-digit counts are no wider than the 260 pt header search", arguments: [1_006, 99_999])
     func fits(count: Int) throws {
         let ticked = (0..<count).map { "claude:s\($0)" }
         let stop = try #require(stopTitle(ticked: ticked))
@@ -19,13 +20,14 @@ struct ToolbarLabelFitTests {
         ]
         for (title, icon) in labels {
             let width = try idealWidth(title, icon: icon)
-            #expect(width <= FrameRole.toolbarSlotWidth, "\(title) is \(width) pt wide")
+            #expect(width <= ChromeRole.headerSearchWidth, "\(title) is \(width) pt wide")
         }
     }
 
     @Test("the whole sentence moves to the tooltip and VoiceOver")
     func help() {
         #expect(HooksFrame.removeSelectedHelp(104) == "Remove 104 selected Hooks" && HooksFrame.removeSelectedHelp(1) == "Remove 1 selected Hook")
+        #expect(HooksFrame.removeSelectedTitle(0) == "Select")
         #expect(RulesFrame.removeSelectedHelp(1_006) == "Remove 1,006 selected rules")
         #expect(RulesFrame.removeSelectedTitle(1_006) == "Remove 1,006" && HooksFrame.removeSelectedTitle(104) == "Remove 104")
     }
@@ -51,8 +53,7 @@ struct ToolbarLabelFitTests {
     }
 
     private func idealWidth(_ title: String, icon: FrameIcon) throws -> CGFloat {
-        let button = Button {} label: { PushButtonLabel(title, icon: icon).lineLimit(1) }
-            .buttonStyle(PushButtonStyle(.destructive))
+        let button = CommandButton(title, icon: icon, size: .header) {}
             .fixedSize()
         let renderer = ImageRenderer(content: button.environment(\.isShotRendering, true))
         renderer.scale = 1

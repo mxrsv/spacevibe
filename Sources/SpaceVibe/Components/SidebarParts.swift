@@ -47,14 +47,24 @@ struct BrandLogoTile: View {
 }
 
 /// The brand row (`.brand`): logo, the product name 15/500 and the panel toggle at the right. On the rail only the logo,
-/// centred.
+/// centred; `railExpands` (the owner collapsed the sidebar, not a narrow window) makes that logo the button that brings the
+/// sidebar back, as the rail draws no toggle.
 struct SidebarBrandRow: View {
     var rail = false
+    var railExpands = false
     var onToggleSidebar: () -> Void = {}
 
     var body: some View {
         HStack(spacing: ChromeRole.brandRowGap) {
-            BrandLogoTile()
+            if rail && railExpands {
+                Button(action: onToggleSidebar) { BrandLogoTile().contentShape(Rectangle()) }
+                    .buttonStyle(.plain)
+                    .pointerCursor()
+                    .help("Show Sidebar")
+                    .accessibilityLabel("Show Sidebar")
+            } else {
+                BrandLogoTile()
+            }
             if !rail {
                 Text(SpaceVibeMark.productName)
                     .typeRole(.leadText)

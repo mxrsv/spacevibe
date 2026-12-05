@@ -56,12 +56,11 @@ struct InboxPageTests {
     func primary() {
         let (start, _) = page(.normal)
         #expect(start.primary == .remove(count: 0))
-        #expect(start.primary.title(narrow: false) == "Select rows to remove")
-        #expect(start.primary.title(narrow: true) == "Select rows")
+        #expect(start.primary.title == "Select", "the header's Select (mock S47), disabled until a row is ticked")
         let ids = start.groups[0].suggested
         let (ticked, _) = page(.normal, ticked: Set(ids + ["R::global:allow:Bash", "gone"]))
         #expect(ticked.ticked == ids)
-        #expect(ticked.primary.title(narrow: false) == "Remove \(ids.count)", "RD52: never cut in the 196 slot")
+        #expect(ticked.primary.title == "Remove \(ids.count)", "RD52: short")
     }
 
     // MARK: Rows and actions
@@ -149,18 +148,19 @@ struct InboxPageTests {
         #expect(scanning.order.isEmpty, "no list while scanning: nothing to select, the inspector stays empty")
     }
 
-    @Test("H1: the evidence column and \"Select rows to remove\" follow the main column, not the list inside the page padding")
+    @Test("H1: the evidence column follows the body's column in the skeleton (PT-R3), not the list inside the page padding")
     @MainActor
     func evidenceWidth() {
         let chrome = FrameChrome()
         chrome.pageHasInspector = true
-        chrome.setWindowWidth(1280)
-        // 1280 less the sidebar and the docked inspector: 704 (Glass) and 720 (Solid), both at least the mock's 700.
-        #expect(FindingRowLayout.showsEvidence(chrome: chrome, look: .glass) && FindingRowLayout.showsEvidence(chrome: chrome, look: .solid))
-        chrome.setWindowWidth(1100)
-        #expect(!FindingRowLayout.showsEvidence(chrome: chrome, look: .glass))
+        // From 1100 the body is the 584 / 520 list column beside the docked panel: under the mock's 700.
+        for width: CGFloat in [1440, 1280, 1100] {
+            chrome.setWindowWidth(width)
+            #expect(!FindingRowLayout.showsEvidence(chrome: chrome, look: .glass) && !FindingRowLayout.showsEvidence(chrome: chrome, look: .solid))
+        }
         chrome.setWindowWidth(1000)
-        #expect(FindingRowLayout.showsEvidence(chrome: chrome, look: .glass), "below 1100 the overlay inspector takes no column")
+        // 1000 less the 76 rail and 2 × 24: 876, the sheet takes no column.
+        #expect(FindingRowLayout.showsEvidence(chrome: chrome, look: .glass), "below 1100 the panel sheet takes no column")
     }
 
     // MARK: States

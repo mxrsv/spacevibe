@@ -15,8 +15,11 @@ struct AppFrameTests {
         #expect(FrameCommandMap.pageShortcuts.map(\.page) == FramePage.allCases)
         #expect(FrameCommandMap.pageShortcuts.map(\.shortcut) == (1...8).map { FrameShortcut(Character(String($0))) })
         #expect(FramePage.SidebarGroup.allCases.flatMap(\.pages) == FramePage.allCases)
-        #expect(FramePage.SidebarGroup.allCases.map(\.title) == ["Triage", "Agents", "Watch"])
-        #expect(FramePage.SidebarGroup.agents.pages == [.skills, .subagents, .hooks, .rules])
+        // The dark mock's nav (PT-R3): Inbox alone, then Equipment, then Upkeep.
+        #expect(FramePage.SidebarGroup.allCases.map(\.title) == [nil, "Equipment", "Upkeep"])
+        #expect(FramePage.SidebarGroup.inbox.pages == [.inbox])
+        #expect(FramePage.SidebarGroup.equipment.pages == [.skills, .subagents, .hooks, .rules])
+        #expect(FramePage.SidebarGroup.upkeep.pages == [.clean, .limits, .activity])
     }
 
     @Test("the frame's own shortcuts are distinct and reserved: ⌘1–⌘8, ⌘I, ⌘R, ⌘, and the Undo keys")
@@ -42,51 +45,50 @@ struct AppFrameTests {
 
     // MARK: Inspector (RD-R13)
 
-    @Test("below 1100 pt the inspector is an overlay that starts closed; from 1100 pt it is docked and shown")
+    @Test("below 1100 pt the panel is a sheet that starts closed; from 1100 pt it is docked and shown")
     func overlayThreshold() {
         let state = FrameInspectorState()
-        #expect(FrameInspectorState.isOverlayWidth(1099.5))
-        #expect(!FrameInspectorState.isOverlayWidth(1100))
+        #expect(FrameInspectorState.isSheetWidth(1099.5))
+        #expect(!FrameInspectorState.isSheetWidth(1100))
         #expect(state.presentation(windowWidth: 1280, pageHasInspector: true) == .docked)
         #expect(state.presentation(windowWidth: 1000, pageHasInspector: true) == .hidden)
         #expect(state.presentation(windowWidth: 1280, pageHasInspector: false) == .hidden)
-        #expect(state.opened(windowWidth: 1000).presentation(windowWidth: 1000, pageHasInspector: true) == .overlay)
+        #expect(state.opened(windowWidth: 1000).presentation(windowWidth: 1000, pageHasInspector: true) == .sheet)
         #expect(state.opened(windowWidth: 1000).presentation(windowWidth: 1000, pageHasInspector: false) == .hidden)
     }
 
-    @Test("the toolbar button and ⌘I toggle at any width; a row click or Return opens; Esc closes only the overlay")
+    @Test("⌘I toggles the sheet below 1100 and leaves a docked panel alone; a row click or Return opens; Esc closes only the sheet")
     func inspectorTransitions() {
         let narrow: CGFloat = 1000, wide: CGFloat = 1280
         let open = FrameInspectorState().toggled(windowWidth: narrow)
-        #expect(open.presentation(windowWidth: narrow, pageHasInspector: true) == .overlay)
+        #expect(open.presentation(windowWidth: narrow, pageHasInspector: true) == .sheet)
         #expect(open.toggled(windowWidth: narrow).presentation(windowWidth: narrow, pageHasInspector: true) == .hidden)
-        #expect(open.closingOverlay().presentation(windowWidth: narrow, pageHasInspector: true) == .hidden)
-        let hidden = FrameInspectorState().toggled(windowWidth: wide)
-        #expect(hidden.presentation(windowWidth: wide, pageHasInspector: true) == .hidden)
-        #expect(hidden.opened(windowWidth: wide).presentation(windowWidth: wide, pageHasInspector: true) == .docked)
-        #expect(FrameInspectorState().closingOverlay().presentation(windowWidth: wide, pageHasInspector: true) == .docked,
-                "Esc never hides a docked inspector")
+        #expect(open.closingSheet().presentation(windowWidth: narrow, pageHasInspector: true) == .hidden)
+        #expect(FrameInspectorState().toggled(windowWidth: wide).presentation(windowWidth: wide, pageHasInspector: true) == .docked,
+                "the mock has no way to hide the docked panel")
+        #expect(FrameInspectorState().opened(windowWidth: wide).presentation(windowWidth: wide, pageHasInspector: true) == .docked)
+        #expect(FrameInspectorState().closingSheet().presentation(windowWidth: wide, pageHasInspector: true) == .docked,
+                "Esc never hides a docked panel")
     }
 
-    @Test("the chrome closes the overlay when the window crosses 1100 pt and when the page changes; Esc reports what it closed")
+    @Test("the chrome closes the sheet when the window crosses 1100 pt and when the page changes; Esc reports what it closed")
     func chrome() {
         let chrome = FrameChrome()
         chrome.pageHasInspector = true
         chrome.setWindowWidth(1000)
         #expect(!chrome.closeOverlays(), "nothing open: the key goes on")
         chrome.openInspector()
-        #expect(chrome.presentation == .overlay)
+        #expect(chrome.presentation == .sheet)
         chrome.setWindowWidth(1300)
         #expect(chrome.presentation == .docked)
         chrome.setWindowWidth(1000)
-        #expect(chrome.presentation == .hidden, "crossing the line closed the overlay")
+        #expect(chrome.presentation == .hidden, "crossing the line closed the sheet")
         chrome.openInspector()
-        chrome.isHelpOpen = true
         chrome.keyboardRow = "a"
         chrome.pageChanged()
-        #expect(chrome.presentation == .hidden && !chrome.isHelpOpen && chrome.keyboardRow == nil)
-        chrome.isHelpOpen = true
-        #expect(chrome.closeOverlays() && !chrome.isHelpOpen)
+        #expect(chrome.presentation == .hidden && chrome.keyboardRow == nil)
+        chrome.openInspector()
+        #expect(chrome.closeOverlays() && chrome.presentation == .hidden)
     }
 
     @Test("the frame's arrow keys move the route's selection by ListSelection; a click clears the focus bar")
@@ -164,13 +166,10 @@ struct AppFrameTests {
         #expect(MaterialLook.decide(glassAvailable: glassAvailable, reduceTransparency: reduceTransparency) == look)
     }
 
-    @Test("a view outside the frame root is Solid, and the frame's look metrics follow the look")
+    @Test("a view outside the frame root is Solid, and the skeleton is the same in both looks (PT5: only the sidebar's material differs)")
     func materialDefaults() {
         #expect(EnvironmentValues().materialLook == .solid)
-        #expect(FrameRole.sidebarWidth(.glass) == 240 && FrameRole.sidebarWidth(.solid) == 224)
-        #expect(FrameRole.toolbarHeight(.glass) == 60 && FrameRole.toolbarHeight(.solid) == 52)
-        #expect(FrameRole.toolbarHeight(.glass) < SpaceRole.toolbarClearance(.glass))
-        #expect(FrameRole.toolbarHeight(.solid) < SpaceRole.toolbarClearance(.solid))
+        #expect(FrameRole.mockSidebarWidth == 240 && FrameRole.iconRailWidth == 76 && FrameRole.pageHeaderHeight == 72)
     }
 
     // MARK: Scenes (AR8)
@@ -183,14 +182,16 @@ struct AppFrameTests {
 
     // MARK: Sidebar values (AR3, RD10, RD-R16)
 
-    @Test("the sidebar shows the page's figure as neutral text; only Inbox carries a severity glyph")
+    @Test("the sidebar shows the page's figure as neutral text; Activity adds its word and the amber dot; pending is the dot")
     func sidebarValues() {
         #expect(FrameSidebarValue(figure: .count(11, tone: .critical), page: .inbox, criticalCount: 2)
-            == FrameSidebarValue(text: "11", mark: .critical, criticalCount: 2))
+            == FrameSidebarValue(text: "11", criticalCount: 2))
         #expect(FrameSidebarValue(figure: .count(3, tone: .attention), page: .skills) == FrameSidebarValue(text: "3"))
-        #expect(FrameSidebarValue(figure: .count(0, tone: nil), page: .inbox).mark == nil)
-        #expect(FrameSidebarValue(figure: .pending, page: .skills).text == "\u{2026}")
-        #expect(FrameSidebarValue(figure: .pending, page: .clean).text == "Measuring")
+        #expect(FrameSidebarValue(figure: .count(3, tone: .attention), page: .skills).trailing == .count("3"))
+        #expect(FrameSidebarValue(figure: .count(1, tone: .attention), page: .activity).trailing == .waiting("1 waiting"))
+        #expect(FrameSidebarValue(figure: .count(2, tone: nil), page: .activity).trailing == .count("2 running"))
+        #expect(FrameSidebarValue(figure: .pending, page: .skills).trailing == .pending)
+        #expect(FrameSidebarValue(figure: .pending, page: .clean) == .pending)
         #expect(FrameSidebarValue(figure: .failed, page: .rules).text == "Unmeasurable")
         #expect(FrameSidebarValue(figure: .unmeasurable, page: .limits).text == "Unmeasurable")
         #expect(FrameSidebarValue(figure: .percentLeft(37.6, tone: .attention), page: .limits) == FrameSidebarValue(text: "37.6% left"))
@@ -201,9 +202,10 @@ struct AppFrameTests {
 
     @Test("VoiceOver reads the Inbox item as \"N need you, M critical\" and other items as their title and value")
     func spokenLabels() {
-        #expect(FrameSidebarValue(text: "11", mark: .critical, criticalCount: 2).spokenLabel(for: .inbox) == "Inbox, 11 need you, 2 critical")
-        #expect(FrameSidebarValue(text: "4", mark: .attention).spokenLabel(for: .inbox) == "Inbox, 4 need you")
-        #expect(FrameSidebarValue(text: "\u{2026}").spokenLabel(for: .inbox) == "Inbox, \u{2026}")
+        #expect(FrameSidebarValue(text: "11", criticalCount: 2).spokenLabel(for: .inbox) == "Inbox, 11 need you, 2 critical")
+        #expect(FrameSidebarValue(text: "4").spokenLabel(for: .inbox) == "Inbox, 4 need you")
+        #expect(FrameSidebarValue.pending.spokenLabel(for: .inbox) == "Inbox, reading")
+        #expect(FrameSidebarValue(text: "1", unit: "waiting", isWaiting: true).spokenLabel(for: .activity) == "Activity, 1 waiting")
         #expect(FrameSidebarValue(text: "3").spokenLabel(for: .hooks) == "Hooks, 3")
         #expect(FrameSidebarValue.none.spokenLabel(for: .clean) == "Clean")
         #expect(FrameSidebarValues.none[.inbox] == .none)
@@ -214,8 +216,8 @@ struct AppFrameTests {
         for page in FramePage.allCases {
             let content = FramePageContent.notBuilt(page)
             #expect((content.inspector != nil) == page.hasInspector)
-            #expect(content.help == page.help && !content.help.isEmpty)
-            #expect(content.primary == nil)
+            #expect(!page.subtitle.isEmpty)
+            #expect(content.headerButton == nil)
         }
         #expect(FramePage.allCases.filter { !$0.hasInspector } == [.clean, .limits])
     }
@@ -291,28 +293,20 @@ struct AppFrameTests {
 
     // MARK: RB-F1 shared fixes
 
-    @Test("RD47: Hide Sidebar toggles the sidebar, names its next state, is ⌃⌘S and frees the sidebar's width for the list")
+    @Test("RD47: Hide Sidebar collapses the sidebar to the icon rail, names its next state, is ⌃⌘S and frees the width for the list")
     func hideSidebar() {
         let chrome = FrameChrome()
-        chrome.setWindowWidth(1280)
-        let sidebar = FrameRole.sidebarWidth(.solid), inspector = InspectorWidth.wide.points
-        let shown = chrome.listWidth(sidebar: sidebar, inspector: inspector)
+        chrome.setWindowWidth(1440)
+        let shown = chrome.listWidth(hasInspector: false)
         #expect(chrome.sidebarCommandTitle == "Hide Sidebar")
         chrome.toggleSidebar()
         #expect(chrome.isSidebarHidden && chrome.sidebarCommandTitle == "Show Sidebar")
-        #expect(chrome.listWidth(sidebar: sidebar, inspector: inspector) == shown + sidebar)
+        #expect(chrome.listWidth(hasInspector: false) == shown + FrameRole.mockSidebarWidth - FrameRole.iconRailWidth)
         chrome.toggleSidebar()
         #expect(!chrome.isSidebarHidden)
         #expect(FrameCommandMap.sidebar == FrameShortcut("s", modifiers: [.command, .control]))
         #expect(FrameCommandMap.sidebar.description == "⌃⌘S")
         #expect(FrameShortcut.reserved.contains(FrameCommandMap.sidebar), "no row action may take ⌃⌘S")
-    }
-
-    @Test("the toolbar keeps its 196 pt slot on every page, empty or not, Limits included (RD57), after the search and the inspector button")
-    func toolbarSlot() {
-        #expect(FrameRole.toolbarSlotWidth == 196)
-        #expect(FrameRole.toolbarTrailingGroupWidth(searchFolds: false) == CGFloat(420), "176 + 8 + 32 + 8 + 196")
-        #expect(FrameRole.toolbarTrailingGroupWidth(searchFolds: true) == CGFloat(276), "32 + 8 + 32 + 8 + 196")
     }
 
     @Test("a refused write's toast offers Reload with its arrow, as the mock's writefail; the Settings toast keeps 90 % of 660")

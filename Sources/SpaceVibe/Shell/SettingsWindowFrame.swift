@@ -76,7 +76,7 @@ struct SettingsWindowFrame: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: Self.redrawInterval)) { timeline in
             ZStack(alignment: .top) {
-                FrameWindowSurface(hasSidebar: false)
+                FrameWindowSurface()
                 VStack(spacing: 0) {
                     FramePaneTabBar {
                         ForEach(SettingsPane.allCases) { item in

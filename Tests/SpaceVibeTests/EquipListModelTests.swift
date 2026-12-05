@@ -40,7 +40,7 @@ struct EquipListModelTests {
         // release-notes is 2 hours old (D63), checkout-flows a project item, brand-voice a plugin's: never suggested.
         #expect(Set(list.suggested) == ["skill::pdf-extract", "skill::changelog-writer"])
         #expect(list.showsNeverRanHead && list.neverRanSeverity == .attention)
-        #expect(list.primaryTitle == "Select rows to remove")
+        #expect(list.primaryTitle == "Select")
     }
 
     @Test("a kept row is not suggested; nothing suggested leaves the head neutral")

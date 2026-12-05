@@ -2,13 +2,13 @@ import AppKit
 import SwiftUI
 
 /// The Limits region of the redesign's frame (plan RB-R6; `FramePageContent.region`): the page's parts for the frame. Limits
-/// has no inspector (`FramePage.hasInspector`), no toolbar control and no primary action (D69: no Refresh; RD21: no Gemini
+/// has no panel (`FramePage.hasInspector`), no filter row and no header button (D69: no Refresh; RD21: no Gemini
 /// card). It reads the store's data through `LimitsCards` and writes nothing: Copy Install Command only copies (the mock's
 /// `MOCK.na`: "Limits writes nothing").
 enum LimitsRegion {
     @MainActor
     static func content(_ model: FrameModel) -> FramePageContent {
-        FramePageContent(help: FramePage.limits.help, body: AnyView(LimitsRegionView(model: model)))
+        FramePageContent(body: AnyView(LimitsRegionView(model: model)))
     }
 }
 

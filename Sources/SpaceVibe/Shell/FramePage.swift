@@ -1,25 +1,27 @@
 import SwiftUI
 
-/// The pages of the redesign's frame in sidebar order (spec `docs/specs/2026-11-20-spacevibe-redesign.md`, RD-R1: Triage,
-/// Agents, Watch). The order is also the ⌘1 to ⌘8 order (RD39, `FrameRoute.page(forShortcut:)`). Settings is not a page: it
-/// opens its own window (RD4).
+/// The pages of the frame in sidebar order (the dark mock's `sidebar()`, `system.md` section 2 "Nav groups", PT-R3): Inbox,
+/// then Equipment (Skills, Subagents, Hooks, Rules), then Upkeep (Clean, Limits, Activity). The order is also the ⌘1 to ⌘8
+/// order (RD39, `FrameRoute.page(forShortcut:)`). Settings is not a page yet: it opens its own window until PT-R7 moves it
+/// into the frame.
 ///
 /// This is the page part of the one route value (plan AR5, `FrameRoute`). The raw value is the page's
 /// `SPACEVIBE_SHOT_SCREEN` key.
 enum FramePage: String, CaseIterable, Identifiable, Sendable {
-    case inbox, clean, skills, subagents, hooks, rules, limits, activity
+    case inbox, skills, subagents, hooks, rules, clean, limits, activity
 
-    /// The sidebar's groups (RD-R1), in order; their pages in order make `allCases`.
+    /// The sidebar's groups, in order; their pages in order make `allCases`. The first has no label (Inbox stands alone).
     enum SidebarGroup: String, CaseIterable, Identifiable, Sendable {
-        case triage, agents, watch
+        case inbox, equipment, upkeep
 
         var id: String { rawValue }
 
-        var title: String {
+        /// The group label (`.nav-label`); nil for the unlabelled first group.
+        var title: String? {
             switch self {
-            case .triage: "Triage"
-            case .agents: "Agents"
-            case .watch: "Watch"
+            case .inbox: nil
+            case .equipment: "Equipment"
+            case .upkeep: "Upkeep"
             }
         }
 
@@ -43,13 +45,14 @@ enum FramePage: String, CaseIterable, Identifiable, Sendable {
 
     var group: SidebarGroup {
         switch self {
-        case .inbox, .clean: .triage
-        case .skills, .subagents, .hooks, .rules: .agents
-        case .limits, .activity: .watch
+        case .inbox: .inbox
+        case .skills, .subagents, .hooks, .rules: .equipment
+        case .clean, .limits, .activity: .upkeep
         }
     }
 
-    /// The page icon from SpaceVibe's own set (RD23, RB-S6).
+    /// The page's Lucide icon, the same in the sidebar and in the header's icon tile (mock D13). Neutral everywhere in the
+    /// frame (D39 4).
     var icon: FrameIcon {
         switch self {
         case .inbox: .inbox
@@ -63,7 +66,7 @@ enum FramePage: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// The category tone of an Agents page's icon (FE-C2: one identity tone per category); the other pages keep the ink.
+    /// The category tone a page's rows and inspector tint their kind icon with (FE-C2); the frame's own icons stay neutral.
     var categoryTone: Color? {
         switch self {
         case .skills: ColorRole.toneSkills
@@ -74,37 +77,26 @@ enum FramePage: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// The page's `?` (RD32): one or two plain sentences, opened by a click only. The reference mock's `HELP` (`b-chrome.js`).
-    var help: String {
+    /// The header's one-sentence subtitle (the mock's `head(sub, …)` per page), sentence case. Only what the page shows today:
+    /// the mock's "in 24 days" is left out, because the shell does not know the span of the logs it read.
+    var subtitle: String {
         switch self {
-        case .inbox:
-            "What needs you now: unused or dead items, gaps between CLIs, open rules and failing hooks, limits running out, "
-                + "sessions waiting. Keep a finding to stop counting it."
-        case .skills: "Every Skill and the CLIs that load it. A logo turns a CLI on or off; Never ran means no session used it."
-        case .subagents:
-            "Every Subagent and the CLIs that load it. A logo turns a CLI on or off; Never ran means no session used it."
-        case .hooks: "Commands a CLI runs on an event, in firing order. SpaceVibe shows and removes them but never runs them."
-        case .rules:
-            "What each CLI may do without asking. Claude Code rules can be changed here; other CLIs are shown in their own terms."
-        case .clean: "What CLIs leave behind: unused items, old session logs, caches. Logs of a CLI in use stay until its sessions end."
-        case .limits: "How much of each plan Window is left, judged against the time left. A Window counts down near its reset."
-        case .activity: "Sessions running now and commands that failed. Stop ends a session and cannot be undone."
+        case .inbox: "What needs you now, grouped by the job it belongs to"
+        case .skills: "Every skill you have, which agents carry it, and how many sessions used it"
+        case .subagents: "Every subagent you have, which agents carry it, and how many sessions used it"
+        case .hooks: "Which command each agent runs on which event, how often it ran, and where it failed"
+        case .rules: "What each agent may do, file by file, and which permissions open a whole tool"
+        case .clean: "What your agents leave on disk, and what can go to the Trash"
+        case .limits: "How much of each usage window is left, and whether you are using it faster than time passes"
+        case .activity: "Which agent sessions are running now, and what each one is doing"
         }
     }
 
-    /// Whether the page has a trailing inspector (the mock's `hasIns`): Clean and Limits have none.
+    /// Whether the page has a right panel (the mock's split): Clean and Limits have none.
     var hasInspector: Bool {
         switch self {
         case .inbox, .skills, .subagents, .hooks, .rules, .activity: true
         case .clean, .limits: false
-        }
-    }
-
-    /// The inspector's width on this page: wide where it holds the CLI tile grid.
-    var inspectorWidth: InspectorWidth {
-        switch self {
-        case .skills, .subagents, .inbox: .wide
-        case .clean, .hooks, .rules, .limits, .activity: .standard
         }
     }
 }

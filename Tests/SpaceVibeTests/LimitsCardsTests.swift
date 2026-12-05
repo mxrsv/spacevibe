@@ -229,14 +229,13 @@ struct LimitsCardsTests {
 
     // MARK: Region
 
-    @Test("the region has no inspector, no toolbar control and no primary action (D69: no Refresh)")
+    @Test("the region has no panel, no filter row and no header button (D69: no Refresh)")
     func region() {
         let model = FrameModel(core: UnservedCore(), toasts: ToastCenter(announce: false), route: FrameRoute(page: .limits))
         let content = FramePageContent.region(.limits, model: model)
         #expect(content.inspector == nil)
-        #expect(content.primary == nil)
-        #expect(content.toolbarControls == nil)
-        #expect(content.help == FramePage.limits.help)
+        #expect(content.headerButton == nil)
+        #expect(content.filters == nil)
         #expect(!FramePage.limits.hasInspector)
     }
 
@@ -272,7 +271,7 @@ struct LimitsCardsTests {
                 // RD54: over its limit, the sidebar says so in words; the hero keeps its figure.
                 let over = scenario.sidebarValue.text == FrameSidebarValue.overLimit && left == 0
                 #expect(over || scenario.sidebarValue.text == "\(WindowPace.percentText(left)) left", "\(scenario)")
-            case .reading: #expect(scenario.sidebarValue.text == "\u{2026}", "\(scenario)")
+            case .reading: #expect(scenario.sidebarValue.isPending, "\(scenario): the pending dot")
             case .unmeasurable: #expect(scenario.sidebarValue.text == "Unmeasurable", "\(scenario)")
             }
         }

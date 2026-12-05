@@ -237,7 +237,7 @@ struct FrameBlockLogicTests {
         #expect(entries[0].isChosen && entries[0].note == "3")
         #expect(!entries[3].isEnabled && entries[3].note == "Not supported")
         #expect(CLIMenuEntries.scope(options, scope: "codex").filter(\.isChosen).map(\.id) == ["codex"])
-        #expect(CLIMenuEntries.scopeTitle(options, scope: nil) == "All CLIs")
+        #expect(CLIMenuEntries.scopeTitle(options, scope: nil) == "All agents")
         #expect(CLIMenuEntries.scopeTitle(options, scope: "codex") == "Codex")
         let picker = CLIMenuEntries.picker([.init(cli: .claude), .init(cli: .codex, isReadOnly: true)], chosen: "claude")
         #expect(picker.map(\.note) == [nil, "Read only"])

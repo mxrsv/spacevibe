@@ -313,7 +313,7 @@ struct HooksListModelTests {
         let ticked = Self.model(hooks, view: view)
         #expect(ticked.allSuggestedTicked && ticked.removal.count == 3)
         #expect(HooksFrame.removeSelectedTitle(ticked.removal.count) == "Remove 3")
-        #expect(HooksFrame.removeSelectedTitle(0) == "Select rows to remove")
+        #expect(HooksFrame.removeSelectedTitle(0) == "Select")
         #expect(view.togglingAll(list.suggested).ticked.isEmpty)
     }
 

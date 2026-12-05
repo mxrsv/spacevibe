@@ -151,14 +151,12 @@ private struct SpecimenColumn: View {
 
     // MARK: Space, look, radius, sizes
 
-    /// The look's metrics, drawn at their size: the toolbar strip and the sidebar item, and the group, control and popover
-    /// corners, with the content clearance and the sidebar width written out.
+    /// The look's metrics, drawn at their size: the group, control and popover corners.
     private var lookMetrics: some View {
         VStack(alignment: .leading, spacing: SpaceRole.step12) {
             HStack(alignment: .bottom, spacing: SpaceRole.step16) {
                 ForEach([("group", RadiusRole.groupCorner(look)), ("control", RadiusRole.controlCorner(look)),
-                         ("popover", RadiusRole.popoverCorner(look)), ("sidebar", RadiusRole.sidebarCorner(look)),
-                         ("sidebar item", FrameRole.sidebarItemCorner(look))], id: \.0) { name, corner in
+                         ("popover", RadiusRole.popoverCorner(look))], id: \.0) { name, corner in
                     VStack(spacing: SpaceRole.step6) {
                         CornerShape(corner: corner)
                             .fill(c(V.controlFill))
@@ -166,18 +164,6 @@ private struct SpecimenColumn: View {
                             .frame(width: Layout.lookTile.width, height: Layout.lookTile.height)
                         label("\(name) \(corner.specimenName)")
                     }
-                }
-            }
-            HStack(alignment: .bottom, spacing: SpaceRole.step16) {
-                VStack(alignment: .leading, spacing: SpaceRole.step6) {
-                    Rectangle().fill(c(V.controlFill)).frame(width: Layout.lookStrip, height: FrameRole.toolbarHeight(look))
-                    label("toolbar \(Int(FrameRole.toolbarHeight(look))) · content clears \(Int(SpaceRole.toolbarClearance(look)))")
-                }
-                VStack(alignment: .leading, spacing: SpaceRole.step6) {
-                    CornerShape(corner: FrameRole.sidebarItemCorner(look))
-                        .fill(c(V.selectionFill))
-                        .frame(width: Layout.lookStrip, height: FrameRole.sidebarItemHeight(look))
-                    label("sidebar item \(Int(FrameRole.sidebarItemHeight(look))) · sidebar \(Int(FrameRole.sidebarWidth(look))) wide, inset \(Int(SpaceRole.sidebarInset(look)))")
                 }
             }
         }
@@ -299,7 +285,6 @@ private enum Layout {
     static let radiusTile = CGSize(width: 40, height: 28)
     static let floatTile = CGSize(width: 72, height: 40)
     static let lookTile = CGSize(width: 64, height: 40)
-    static let lookStrip: CGFloat = 260
 }
 
 /// A `CornerRole` as a shape.

@@ -58,12 +58,11 @@ struct FrameIntegrationTests {
 
     // MARK: 1. The window-level dialog slot
 
-    @Test("Esc cancels the dialog before anything else, then the overlay inspector and the help")
+    @Test("Esc cancels the dialog before anything else, then the panel sheet")
     func escapeOrder() {
-        #expect(FrameEscape.target(hasDialog: true, presentation: .overlay, isHelpOpen: true) == .dialog)
-        #expect(FrameEscape.target(hasDialog: false, presentation: .overlay, isHelpOpen: false) == .overlays)
-        #expect(FrameEscape.target(hasDialog: false, presentation: .docked, isHelpOpen: true) == .overlays)
-        #expect(FrameEscape.target(hasDialog: false, presentation: .docked, isHelpOpen: false) == .nothing)
+        #expect(FrameEscape.target(hasDialog: true, presentation: .sheet) == .dialog)
+        #expect(FrameEscape.target(hasDialog: false, presentation: .sheet) == .overlays)
+        #expect(FrameEscape.target(hasDialog: false, presentation: .docked) == .nothing)
     }
 
     @Test("focus goes back where it was before the dialog, the list when that was nothing")
@@ -195,7 +194,7 @@ struct FrameIntegrationTests {
     @Test("the tile grid fits the 336 inspector at every CLI count, Glass and Solid, tiles at 72 while they fit")
     func tileGridWidths() {
         for look in [MaterialLook.glass, .solid] {
-            let content = InspectorWidth.wide.points - SpaceRole.sidebarInset(look) - 2 * SpaceRole.step16
+            let content = InspectorWidth.wide.points - 2 * SpaceRole.step16
             for count in 1...12 {
                 let width = CLITileGridLayout.width(count, available: content)
                 #expect(width <= content, "\(count) CLIs need \(width) in \(content) (\(look))")

@@ -97,6 +97,13 @@ struct EquipListModel: Sendable {
 
     // MARK: Derived
 
+    /// A filter pill's count: the rows the agent pick leaves that the filter keeps, before the search (the search filters the
+    /// list, never the figures, AR3); nil while the first scan counts, when Never ran is not known yet.
+    func filterCount(_ filter: EquipFilter) -> Int? {
+        guard !isScanning, phase == .normal else { return nil }
+        return filter == .all ? inScope.count : inScope.filter(\.isNeverRan).count
+    }
+
     /// Never ran rows of the kind, plugin and project ones included (a fact, RD-R2): the hero's count.
     var neverRan: [EquipListRow] { all.filter(\.isNeverRan) }
     /// Rows whose answer is not known (a CLI unreadable and nothing counted).
@@ -134,11 +141,11 @@ struct EquipListModel: Sendable {
     var showsNeverRanHead: Bool { !isScanning && !neverRan.isEmpty }
     var neverRanSeverity: GroupSeverity { suggested.isEmpty ? .none : .attention }
 
-    /// The toolbar's destructive slot: nil (an empty slot) while scanning or empty; otherwise its title, disabled at 0.
-    /// `Remove 104…` (RD52: short enough never to be cut in the 196 slot; the ellipsis because it opens the sheet first).
+    /// The header's button: nil (none) while scanning or empty; otherwise `Select`, disabled until a row is ticked (mock
+    /// S47), then `Remove 104…` (the ellipsis because it opens the sheet first).
     var primaryTitle: String? {
         guard phase == .normal, !isScanning else { return nil }
-        return picked.isEmpty ? "Select rows to remove" : "Remove \(NumberWording.count(picked.count))\u{2026}"
+        return picked.isEmpty ? FrameHeaderButton.selectTitle : "Remove \(NumberWording.count(picked.count))\u{2026}"
     }
 
     /// The search hides every row the filters would show: the page says "No skills match" with Clear Search.

@@ -1,39 +1,42 @@
 import SwiftUI
 
-/// What a region hands the frame for its page: the list, the inspector, the toolbar's parts and the `?` text. The frame
-/// owns where each goes (RD-R1, RD-R17 Layout); a region owns what is in it. A page without an inspector leaves it nil, and
-/// the toolbar's inspector button is then disabled in its place (RD57).
+/// What a region hands the frame for its page: the list, the right panel, the header's button, the filter row and what its
+/// search finds. The frame owns where each goes (the window skeleton, PT-R3: header, filter row, list and panel); a region
+/// owns what is in it. A page without a panel leaves `inspector` nil.
 struct FramePageContent {
-    /// The quiet line beside the title.
-    var subtitle: String?
-    /// The `?` popover beside the title (RD32).
-    var help: String
-    /// The page's own toolbar controls (segmented filters, the CLI menu), between the title and the inspector button.
-    var toolbarControls: AnyView?
-    /// What the page's search finds, plural ("skills"): the frame draws the one search field after the page's controls, as
-    /// the mock's `srch()`, and ⌘F focuses it; the page filters its list by `FrameModel.search`. Nil: no search on the page.
+    /// The filter row under the header (`system.md` section 2 "Filter row"): the page's filter pills, then a spacer and the
+    /// dropdown pill at the right. The frame places the row; the page draws its pills.
+    var filters: AnyView?
+    /// What the page's search finds, plural ("skills"): the frame draws the header search with "Search <items>" and ⌘F
+    /// focuses it; the page filters its list by `FrameModel.search`. Nil: no search on the page.
     var searchItems: String?
-    /// The one primary or destructive button, drawn in the fixed-width slot at the toolbar's end.
-    var primary: AnyView?
+    /// The header's one button (`head(…, btn(…))`, a 40 pt `CommandButton`), at the right of the search field.
+    var headerButton: AnyView?
     var body: AnyView
     var inspector: AnyView?
-    /// The selected row's actions, repeated at the overlay inspector's top below 1100 pt, where the overlay covers the row
-    /// (DS-R10 Inspector).
+    /// The selected row's actions, repeated at the top of the panel sheet below 1100 pt, where the sheet covers the row
+    /// (mock S96).
     var overlayActions: AnyView?
     /// The sheet or confirmation open on the page, drawn by the frame over the whole window (RD-R16 Dialogs).
     var dialog: FrameDialog?
 
-    /// A region that is not built yet (plan, FE-P9 shape): "Not built yet" on the list, and on a page that has an inspector
-    /// the inspector's empty state.
+    /// A region that is not built yet (plan, FE-P9 shape): "Not built yet" on the list, and on a page that has a panel the
+    /// panel's empty state.
     static func notBuilt(_ page: FramePage) -> FramePageContent {
         FramePageContent(
-            help: page.help,
             body: AnyView(PageEmptyState(icon: page.icon, title: "Not built yet",
                                          text: "\(page.title) has no view in the redesign yet.")),
             inspector: page.hasInspector
                 ? AnyView(PageEmptyState(icon: .sidebarSimple, text: "Select a row to see its details."))
                 : nil)
     }
+}
+
+/// The words every page's header button shares (`btn('listChecks', 'Select')`, mock S47: search and Select on every page).
+enum FrameHeaderButton {
+    /// Before any row is ticked. Disabled: the rows' boxes do the selecting until the pages get the mock's select mode.
+    static let selectTitle = "Select"
+    static let selectHelp = "Tick rows to select them"
 }
 
 /// A sheet or a confirmation a page has open (RD-R16 Dialogs; the mock's `.scrim`): the frame draws it above the sidebar,
@@ -55,46 +58,51 @@ struct FrameDialog {
     }
 }
 
-/// What Esc closes in the frame, first match wins: the open dialog, then the overlay inspector and the page help. Pure.
+/// What Esc closes in the frame, first match wins: the open dialog, then the panel sheet. Pure.
 enum FrameEscape: Equatable, Sendable {
     case dialog, overlays, nothing
 
-    static func target(hasDialog: Bool, presentation: InspectorPresentation, isHelpOpen: Bool) -> FrameEscape {
+    static func target(hasDialog: Bool, presentation: InspectorPresentation) -> FrameEscape {
         if hasDialog { return .dialog }
-        return presentation == .overlay || isHelpOpen ? .overlays : .nothing
+        return presentation == .sheet ? .overlays : .nothing
     }
 }
 
-/// The page's figure as its sidebar item shows it (the mock's `sideVals`): the same `PageFigure` the hero reads, so the two
-/// cannot disagree (AR3). The value is neutral text (RD10); only Inbox carries a severity glyph.
+/// The page's figure as its sidebar item shows it (the mock's nav counts): the same `PageFigure` the hero reads, so the two
+/// cannot disagree (AR3). Neutral text (D39 4); Activity adds the amber dot while a session waits for the owner, and a page
+/// whose source is still reading shows the 5 pt pending dot instead of a value.
 struct FrameSidebarValue: Equatable, Sendable {
+    /// The figure, as the hero shows it ("14", "780 MB", "77% left").
     var text: String?
-    var mark: FrameSidebarItem.Mark?
+    /// Activity only: the word after the figure ("waiting" or "running"), so the item reads "1 waiting" as the mock words it.
+    var unit: String?
+    /// Activity only: a session waits for the owner (the amber dot).
+    var isWaiting = false
+    var isPending = false
     /// Inbox only: the findings that are critical, for "N need you, M critical" (RD-R16).
     var criticalCount = 0
 
     static let none = FrameSidebarValue()
+    static let pending = FrameSidebarValue(isPending: true)
 
-    init(text: String? = nil, mark: FrameSidebarItem.Mark? = nil, criticalCount: Int = 0) {
+    init(text: String? = nil, unit: String? = nil, isWaiting: Bool = false, isPending: Bool = false, criticalCount: Int = 0) {
         self.text = text
-        self.mark = mark
+        self.unit = unit
+        self.isWaiting = isWaiting
+        self.isPending = isPending
         self.criticalCount = criticalCount
     }
 
     init(figure: PageFigure, page: FramePage, criticalCount: Int = 0) {
-        let mark: (FindingSeverity?) -> FrameSidebarItem.Mark? = { tone in
-            guard page == .inbox, let tone else { return nil }
-            switch tone {
-            case .critical: return .critical
-            case .attention: return .attention
-            case .info: return nil
-            }
-        }
         switch figure {
-        case .pending: self.init(text: page == .clean ? "Measuring" : "\u{2026}")
+        case .pending: self = .pending
         case .failed, .unmeasurable: self.init(text: "Unmeasurable")
         case .notMeasured: self.init()
-        case .count(let n, let tone): self.init(text: NumberWording.count(n), mark: mark(tone), criticalCount: criticalCount)
+        case .count(let n, let tone) where page == .activity:
+            // The Activity figure is the waiting count while a session waits (tone attention), else the running count.
+            let waiting = tone != nil
+            self.init(text: NumberWording.count(n), unit: waiting ? "waiting" : "running", isWaiting: waiting && n > 0)
+        case .count(let n, _): self.init(text: NumberWording.count(n), criticalCount: criticalCount)
         case .percentLeft(_, _, isOver: true): self.init(text: Self.overLimit)
         case .percentLeft(let left, _, _): self.init(text: "\(WindowPace.percentText(left)) left")
         case .bytes(let bytes): self.init(text: NumberWording.bytes(bytes))
@@ -104,11 +112,21 @@ struct FrameSidebarValue: Equatable, Sendable {
     /// The Limits value while the Window that needs you is over its limit (RD54).
     static let overLimit = "Over limit"
 
-    /// What VoiceOver reads for the item: "Inbox, 11 need you, 2 critical"; "Skills, 4" elsewhere; the title alone without a
-    /// value.
+    /// What the nav item draws at its right end.
+    var trailing: SidebarNavTrailing {
+        if isPending { return .pending }
+        guard let text else { return .none }
+        let shown = unit.map { "\(text) \($0)" } ?? text
+        return isWaiting ? .waiting(shown) : .count(shown)
+    }
+
+    /// What VoiceOver reads for the item: "Inbox, 11 need you, 2 critical"; "Skills, 4" elsewhere; "Skills, reading" while
+    /// pending; the title alone without a value.
     func spokenLabel(for page: FramePage) -> String {
+        if isPending { return "\(page.title), reading" }
         guard let text else { return page.title }
-        guard page == .inbox, text != "\u{2026}", text != "Unmeasurable" else { return "\(page.title), \(text)" }
+        let shown = unit.map { "\(text) \($0)" } ?? text
+        guard page == .inbox, text != "Unmeasurable" else { return "\(page.title), \(shown)" }
         let critical = criticalCount > 0 ? ", \(NumberWording.count(criticalCount)) critical" : ""
         return "\(page.title), \(text) need you\(critical)"
     }
@@ -134,5 +152,57 @@ struct FrameSidebarValues: Equatable, Sendable {
             values[page] = FrameSidebarValue(figure: figure, page: page, criticalCount: page == .inbox ? critical : 0)
         }
         return FrameSidebarValues(values: values)
+    }
+}
+
+/// The sidebar footer's data (`system.md` section 2 "Sidebar footer"), only what the shell has: the usage scan's state for the
+/// status row, and the registry, Settings › CLIs and the readers map for the workspace card. The mock's "last 24 days" is not
+/// drawn: the shell does not know the span of the logs the scan read.
+struct FrameSidebarFooter: Equatable, Sendable {
+    /// The status row: nil before `loadout.rows` first answered.
+    enum Usage: Equatable, Sendable { case reading, read, unreadable }
+
+    struct Agent: Equatable, Sendable {
+        let id: String
+        let name: String
+    }
+
+    var usage: Usage?
+    /// The shown CLIs, registry order: the card's strip and its "tracked" count.
+    var tracked: [Agent] = []
+    /// Settings › CLIs' Balance pins.
+    var pinned = 0
+    /// The CLIs that own a Skills or Subagents folder on this Mac (`CLIPreferences.installedForBalance`); nil before the
+    /// readers map was read.
+    var found: Int?
+
+    static let none = FrameSidebarFooter()
+
+    /// The status row's words and whether its green dot shows.
+    var usageLine: (text: String, isLive: Bool)? {
+        switch usage {
+        case .reading: ("Usage · reading logs", false)
+        case .read: ("Usage · logs read", true)
+        case .unreadable: ("Usage · logs unreadable", false)
+        case nil: nil
+        }
+    }
+
+    /// The workspace card shows only once every number it says is known.
+    var hasWorkspace: Bool { !tracked.isEmpty && found != nil }
+
+    @MainActor
+    static func from(_ store: FrameStore, now: Date = Date()) -> FrameSidebarFooter {
+        let world = store.world(now: now)
+        let usage: Usage? = if store.failedEmpty.contains(.loadout) {
+            .unreadable
+        } else if let loadout = store.snapshot.loadout {
+            loadout.usage == .scanning ? .reading : .read
+        } else {
+            store.loading.contains(.loadout) ? .reading : nil
+        }
+        return FrameSidebarFooter(usage: usage, tracked: world.clis.map { Agent(id: $0.id, name: $0.name) },
+                                  pinned: world.facts.findings.pinned.count,
+                                  found: CLIPreferences.installedForBalance(store.snapshot.loadout?.folders)?.count)
     }
 }
