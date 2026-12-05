@@ -446,14 +446,17 @@ struct PanelTaskList<Rows: View>: View {
 }
 
 /// One task row (`rowAct()`): the name at 13 (cut with an ellipsis; the full name is its help), under it a 12 `ink3` line the
-/// screen fills (the strip and a short value), and the row's buttons at the trailing edge, 6 apart.
+/// screen fills (the strip and a short value), and the row's buttons at the trailing edge, 6 apart. `isMono`: the name is a
+/// pattern (a wide allow on the Rules panel), set in 12 monospace.
 struct PanelTaskRow<SubLine: View, Trailing: View>: View {
     let name: String
+    var isMono = false
     private let subLine: SubLine
     private let trailing: Trailing
 
-    init(name: String, @ViewBuilder subLine: () -> SubLine, @ViewBuilder trailing: () -> Trailing) {
+    init(name: String, isMono: Bool = false, @ViewBuilder subLine: () -> SubLine, @ViewBuilder trailing: () -> Trailing) {
         self.name = name
+        self.isMono = isMono
         self.subLine = subLine()
         self.trailing = trailing()
     }
@@ -462,7 +465,7 @@ struct PanelTaskRow<SubLine: View, Trailing: View>: View {
         HStack(spacing: PanelRole.taskRowGap) {
             VStack(alignment: .leading, spacing: PanelRole.taskTextGap) {
                 Text(name)
-                    .typeRole(.bodyText)
+                    .typeRole(isMono ? .mono : .bodyText)
                     .foregroundStyle(ColorRole.ink)
                     .lineLimit(1)
                     .truncationMode(.tail)

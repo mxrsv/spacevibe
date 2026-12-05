@@ -2,9 +2,9 @@ import Foundation
 import Testing
 @testable import SpaceVibe
 
-/// The redesign's Rules page model (RB-R4): what the page shows in each state, the hero counting every file and saying where,
-/// the capability rows, which actions are offered, and the other CLIs read only in their own terms. Pure: built from
-/// snapshots, no store.
+/// The Rules page model of the dark mock (`pages/rules.mjs`): the hero row's figures, one row per Claude Code rule file and the
+/// read-only agents under them, the pills and the agent pick, the selected file's panel, the idle panel's wide allows, the
+/// read states, and the other agents read only in their own terms. Pure: built from snapshots, no store.
 @Suite("Rules frame model")
 struct RulesFrameModelTests {
     typealias D = FrameTestData
@@ -26,144 +26,173 @@ struct RulesFrameModelTests {
         return snap
     }
 
-    private func model(_ snap: FrameSnapshot, file: FrameScope = .global, view: RulesViewState = RulesViewState(),
-                       states: [FrameSource: FrameSourceState] = [:]) -> RulesListModel {
+    private func model(_ snap: FrameSnapshot, selection: String? = "global", view: RulesViewState = RulesViewState(),
+                       states: [FrameSource: FrameSourceState] = [:], query: String = "") -> RulesListModel {
         let world = FrameWorld(snapshot: snap, now: D.now)
         let loading = Set(states.filter { $0.value == .loading }.keys)
         let failed = Set(states.filter { if case .failed = $0.value { true } else { false } }.keys)
-        return RulesListModel(world: world, states: states, file: file, view: view,
-                              figure: world.figure(for: .rules, loading: loading, failed: failed))
+        return RulesListModel(world: world, states: states, selection: selection, view: view,
+                              figure: world.figure(for: .rules, loading: loading, failed: failed), query: FrameSearchQuery(query))
     }
 
-    @Test("the hero counts every file's whole-tool allows and says where; the sidebar reads the same figure")
-    func heroEveryFile() {
-        let snap = snapshot(global: [D.rule("Bash", wide: true), D.rule("Read(~/Documents/**)"), D.rule("mcp__github__create_issue")],
-                            shared: [], local: [D.rule("Bash", file: Self.local, wide: true)])
-        let list = model(snap)
-        #expect(list.hero == .value("2", unit: nil))
-        #expect(list.heroLabel == "rules allow a whole tool \u{00B7} 1 in Global, 1 in a project")
-        let world = FrameWorld(snapshot: snap, now: D.now)
-        #expect(FrameSidebarValue(figure: world.figure(for: .rules, loading: [], failed: []), page: .rules).text == "2")
+    private var three: FrameSnapshot {
+        snapshot(global: [D.rule("Read(*)", wide: true), D.rule("Bash(git status:*)"), D.rule("Bash(git push:*)", verdict: .ask),
+                          D.rule("Edit(~/.ssh/**)", verdict: .deny)],
+                 shared: [D.rule("Read", file: Self.shared, wide: true), D.rule("Edit", file: Self.shared, wide: true),
+                          D.rule("Bash", verdict: .ask, file: Self.shared, wide: true)],
+                 local: [D.rule("Bash(pnpm dev)", file: Self.local)])
     }
 
-    @Test("one global rule: the singular, no where; none: 0 rules")
-    func heroWording() {
-        #expect(model(snapshot(global: [D.rule("Bash", wide: true)])).heroLabel == "rule allows a whole tool")
-        let none = model(snapshot(global: [D.rule("Bash(git status:*)")]))
-        #expect(none.hero == .value("0", unit: nil) && none.heroLabel == "rules allow a whole tool")
+    @Test("the hero counts every file's wide allows and says which tools they open; the sidebar reads the same figure")
+    func hero() {
+        let list = model(three)
+        #expect(list.figures.wide == 3)
+        #expect(list.figures.wideWhere == "Read in 2 files \u{00B7} Edit in 1")
+        let world = FrameWorld(snapshot: three, now: D.now)
+        #expect(FrameSidebarValue(figure: world.figure(for: .rules, loading: [], failed: []), page: .rules).text == "3")
+        #expect(RulesListModel.wideWhere([]) == "No rule opens a whole tool")
     }
 
-    @Test("a bare MCP tool name is never a whole-tool rule, and a deny of a whole tool is not an allow (RD-R17 Honesty)")
+    @Test("the tiles: every rule with its asks and denies, the files by kind, Codex's command rules")
+    func tiles() {
+        var codex = RulesFrameModelTests.codex
+        codex.rules = CoreCodexRulesSummary(files: 1, allow: 0, prompt: 1, forbidden: 0, other: 0, unreadable: 0, folderNotReadable: false)
+        var snap = three
+        snap.rules[.global]?.codex = codex
+        let figures = model(snap).figures
+        #expect(figures.rules == 8 && figures.askDeny == "2 ask \u{00B7} 1 deny")
+        #expect(figures.files == 3 && figures.filesSplit == "1 global \u{00B7} 2 project")
+        #expect(figures.codexRules == 1 && figures.hasCodex)
+        var unread = codex
+        unread.notReadable = true
+        snap.rules[.global]?.codex = unread
+        #expect(model(snap).figures.codexRules == nil, "an unreadable Codex reading is not counted as none")
+    }
+
+    @Test("a bare MCP tool name is never a wide allow, and a wide deny is not one either (mock D18)")
     func honesty() {
         let list = model(snapshot(global: [D.rule("mcp__github__create_issue"), D.rule("Bash", verdict: .deny, wide: true)]))
-        #expect(list.rows.allSatisfy { !$0.isWideAllow })
-        #expect(list.hero == .value("0", unit: nil))
+        #expect(list.rows.allSatisfy { !$0.isWideAllow } && list.figures.wide == 0 && list.wideAllows.isEmpty)
     }
 
-    @Test("the hero waits for the global file and is Unmeasurable when it failed")
-    func heroStates() {
-        var snap = snapshot(global: [])
-        snap.rules = [:]
-        #expect(model(snap, states: [.rules(.global): .loading]).hero == .scanning)
-        let failed = model(snap, states: [.rules(.global): .failed("no")])
-        #expect(failed.hero == .unmeasurable && failed.phase == .failed("no") && failed.primary == .none)
+    @Test("one row per file: Global first, then each project's files that exist; counts by verdict and wide allows")
+    func files() {
+        var snap = three
+        snap.rules[Self.local]?.exists = false
+        snap.rules[Self.local]?.rules = []
+        let list = model(snap)
+        #expect(list.files.map(\.id) == ["global", "project:\(Self.dir)"], "a project file that does not exist is not listed")
+        let shared = list.files[1]
+        #expect(shared.name == "payments-web" && shared.scopeWord == "shared" && shared.fileName == "payments-web/.claude/settings.json")
+        #expect(shared.total == 3 && shared.count(.allow) == 2 && shared.count(.ask) == 1 && shared.count(.deny) == 0 && shared.wide == 2)
+        #expect(RulesRowWording.spoken(shared) == "payments-web, shared, 3 rules, 2 allow, 1 ask, 0 deny, 2 wide allows")
+        #expect(RulesFileRow.file(id: shared.id) == Self.shared && RulesFileRow.file(id: "local:/a") == .local("/a"))
+        #expect(RulesFileRow.file(id: "cli:codex") == nil && RulesFileRow.file(id: nil) == nil)
     }
 
-    @Test("phases: loading, empty with no primary in the toolbar, normal with Add Rule…")
-    func phases() {
-        #expect(model(snapshot(global: []), file: Self.shared).phase == .loading)
-        let empty = model(snapshot(global: []))
-        #expect(empty.phase == .empty && empty.primary == .none && empty.isWritable)
-        let normal = model(snapshot(global: [D.rule("Bash", wide: true)]))
-        #expect(normal.phase == .normal && normal.primary == .addRule)
+    @Test("a file that cannot be read stays listed with unknown counts, and nothing on it is written")
+    func unreadableFile() {
+        var snap = three
+        snap.rules[Self.shared]?.notReadable = true
+        snap.rules[Self.shared]?.rules = []
+        let list = model(snap, selection: RulesFileRow.id(Self.shared))
+        let file = list.files[1]
+        #expect(file.total == nil && file.count(.allow) == nil && RuleFileRowColumns.figure(file.total) == "\u{2013}")
+        #expect(file.problem != nil && !list.isWritable && !list.canSelect)
+        #expect(RulesPanelFacts.stats(file).map(\.figure) == ["\u{2013}", "0", "\u{2013} \u{00B7} \u{2013} \u{00B7} \u{2013}"])
     }
 
-    @Test("Project with no project known says so; a project no longer listed is not read as global")
-    func projects() {
-        let none = model(snapshot(global: [], projects: []), view: RulesViewState(wantsProjects: true))
-        #expect(none.phase == .noProjects && !none.isGlobal)
-        let gone = model(snapshot(global: [], projects: ["/other"]), file: Self.shared)
-        #expect(gone.phase == .projectGone && gone.rows.isEmpty)
-    }
-
-    @Test("a project file: its own rules, its name, Shared and Local in the scope title and the file name")
-    func projectFile() {
-        let snap = snapshot(global: [D.rule("Read")], shared: [D.rule("Bash(pnpm test:*)", file: Self.shared)],
-                            local: [D.rule("Bash", file: Self.local, wide: true)])
-        let shared = model(snap, file: Self.shared)
-        #expect(shared.rows.map(\.rule.rule) == ["Bash(pnpm test:*)"])
-        #expect(shared.fileName == "payments-web/.claude/settings.json" && shared.scopeTitle == "Project \u{00B7} payments-web \u{00B7} Shared")
-        let local = model(snap, file: Self.local)
-        #expect(local.fileName == "payments-web/.claude/settings.local.json" && local.rows.first?.isWideAllow == true)
-    }
-
-    @Test("rows sort by rule; ticks count only rows shown; Remove N selected replaces Add Rule…")
-    func ticks() {
-        let snap = snapshot(global: [D.rule("Read"), D.rule("Bash", wide: true), D.rule("Edit(~/.ssh/**)", verdict: .deny)])
-        var view = RulesViewState()
-        view.ticked = ["global::Bash", "global::Read", "project::Gone"]
-        let list = model(snap, view: view)
-        #expect(list.rows.map(\.rule.rule) == ["Bash", "Edit(~/.ssh/**)", "Read"])
-        #expect(list.removal.map(\.rule) == ["Bash", "Read"] && list.primary == .removeSelected(2))
-        // Space ticks the selected rule while it is shown, as its checkbox would.
-        #expect(list.spaceTicks("global::Bash") == "global::Bash")
-        #expect(list.spaceTicks("project::Gone") == nil && list.spaceTicks(nil) == nil)
-    }
-
-    @Test("a file that does not parse: the band, nothing writable, no dial pressable, no row action")
-    @MainActor
+    @Test("a global file that does not parse: its problem, nothing writable, no cell editable")
     func problem() {
         let cell = CoreCapabilityCell(capability: .run, label: "Run commands", state: .allow, editable: true, rules: [D.rule("Bash", wide: true)])
         let list = model(snapshot(global: [D.rule("Bash", wide: true)], grid: [cell], problems: ["~/.claude/settings.json is not valid JSON."]))
-        #expect(list.problem == "~/.claude/settings.json is not valid JSON.")
-        #expect(!list.isWritable && list.primary == .none && list.capabilities.allSatisfy { !$0.isEditable })
-        #expect(RulesFrame.actions(for: list.rows[0], list: list, state: RulesPageState()).isEmpty)
+        #expect(list.shown?.problem == "~/.claude/settings.json is not valid JSON.")
+        #expect(!list.isWritable && list.capabilities.allSatisfy { !$0.isEditable })
     }
 
-    @Test("capability rows: Mixed says which rules disagree and is locked; others count their rules")
-    func capabilities() {
-        let run = CoreCapabilityCell(capability: .run, label: "Run commands", state: .mixed, editable: false,
-                                     rules: [D.rule("Bash", wide: true), D.rule("Bash(rm -rf:*)", verdict: .deny), D.rule("Bash(pnpm test:*)")])
-        let push = CoreCapabilityCell(capability: .push, label: "Push and deploy", state: .mixed, editable: false,
-                                      rules: [D.rule("Bash", wide: true), D.rule("Bash(git push:*)", verdict: .ask)])
-        let edit = CoreCapabilityCell(capability: .edit, label: "Edit files", state: .ask, editable: true, rules: [D.rule("Edit", verdict: .ask, wide: true)])
-        let network = CoreCapabilityCell(capability: .network, label: "Network", state: .none, editable: true, rules: [])
-        let rows = model(snapshot(global: [D.rule("Bash", wide: true)], grid: [run, push, edit, network])).capabilities
-        #expect(rows[0].why == "Read-only: any: allow \u{00B7} scoped: allow/deny" && rows[0].isMixed && !rows[0].isEditable && rows[0].selection == nil)
-        #expect(rows[1].why == "Read-only: any: allow \u{00B7} own: ask")
-        #expect(rows[2].why == "1 rule" && rows[2].selection == .ask && rows[2].isEditable && rows[2].icon == .fileText)
-        #expect(rows[3].why == "No rules" && rows[3].selection == nil)
-    }
-
-    @Test("actions: a whole-tool allow gets Change to Ask and a red Remove Rule; any other rule a quiet Remove Rule only")
-    @MainActor
-    func actions() {
-        let list = model(snapshot(global: [D.rule("Bash", wide: true), D.rule("Bash(git status:*)")]))
-        let state = RulesPageState()
-        let wide = RulesFrame.actions(for: list.rows[0], list: list, state: state)
-        #expect(wide.map(\.title) == ["Change to Ask", "Remove Rule"] && wide[1].isDestructive)
-        #expect(RulesFrame.rowButtons(wide).map(\.title) == ["Remove Rule"])
-        let narrow = RulesFrame.actions(for: list.rows[1], list: list, state: state)
-        #expect(narrow.map(\.title) == ["Remove Rule"] && !narrow[0].isDestructive)
-    }
-
-    @Test("the CLI pop-up: Claude Code editable, Codex read only, a CLI without Rules disabled; an unsupported pick falls back")
-    func cliPicker() {
-        let registry = D.registry + [D.cli("cursor", supports: CoreRegistrySupports(skill: true, agent: true, hook: false, rule: false, logs: true, limits: false))]
+    @Test("the pills count files; each keeps its kind; the agent pick keeps the files or the read-only row")
+    func filters() {
+        let list = model(three)
+        #expect(RulesFileFilter.allCases.map(list.filterCount) == [3, 2, 1, 1, 1])
         var view = RulesViewState()
-        view.cli = "cursor"
-        let list = model(snapshot(global: [], registry: registry), view: view)
-        #expect(list.isClaudePage)
-        let entries = CLIMenuEntries.picker(list.cliOptions, chosen: list.cli.id)
-        #expect(entries.map(\.note) == [nil, "Read only", "Not supported"] && entries.map(\.isEnabled) == [true, true, false])
+        view.filter = .wide
+        #expect(model(three, view: view).visibleFiles.map(\.id) == ["global", "project:\(Self.dir)"])
+        #expect(model(three, view: view).visibleReadOnly.isEmpty, "a file pill hides the read-only agents")
+        view = RulesViewState()
+        #expect(model(three, view: view).visibleIDs == ["global", "project:\(Self.dir)", "local:\(Self.dir)", "cli:codex"])
+        view.cli = "codex"
+        let codex = model(three, view: view)
+        #expect(codex.visibleIDs == ["cli:codex"] && codex.agentTitle == "Codex")
+        view.cli = "claude"
+        #expect(model(three, view: view).visibleReadOnly.isEmpty && model(three, view: view).agentTitle == "Claude")
     }
 
-    @Test("at 10 CLIs: three lines beside the hero and +N more; a CLI with no reading is Unmeasurable, never a stance")
-    func manyCLIs() {
-        let list = model(snapshot(global: [], registry: D.registry + (2..<10).map { D.cli("cli\($0)") }))
-        #expect(list.others.count == 9 && list.shownSummaries.count == 3 && list.hiddenSummaryCount == 6)
-        let other = list.others[1]
-        #expect(other.hero == .unmeasurable && other.line == "Unmeasurable" && other.facts.isEmpty && other.source == nil)
+    @Test("the search keeps the files holding a matching rule, and the panel's rows that match")
+    func search() {
+        let list = model(three, selection: "global", query: "ssh")
+        #expect(list.visibleFiles.map(\.id) == ["global"] && list.rows.map(\.rule.rule) == ["Edit(~/.ssh/**)"])
+        let miss = model(three, query: "zzz")
+        #expect(miss.isSearchMiss && miss.visibleIDs.isEmpty)
+    }
+
+    @Test("the panel follows the selection: a file, a read-only agent, or the idle wide allows")
+    func selection() {
+        let shared = model(three, selection: RulesFileRow.id(Self.shared))
+        #expect(shared.shown?.file == Self.shared && shared.file == Self.shared && shared.fileName == "payments-web/.claude/settings.json")
+        #expect(shared.rows.map(\.id) == ["project:\(Self.dir):Read", "project:\(Self.dir):Edit", "project:\(Self.dir):Bash"])
+        #expect(RulesPanelFacts.subLine(shared.files[1]) == "Rules \u{00B7} shared \u{00B7} .claude/settings.json")
+        #expect(RulesPanelFacts.subLine(shared.files[0]) == "Rules \u{00B7} all projects \u{00B7} ~/.claude/settings.json")
+        #expect(RulesPanelFacts.stats(shared.files[1]).map(\.figure) == ["3", "2", "2 \u{00B7} 1 \u{00B7} 0"])
+        let codex = model(three, selection: "cli:codex")
+        #expect(codex.shown == nil && codex.shownReadOnly?.name == "Codex" && codex.removal.isEmpty)
+        let idle = model(three, selection: nil)
+        #expect(idle.shown == nil && idle.wideAllows.map { "\($0.rule.rule.rule) \($0.file.label)" }
+            == ["Read(*) Global", "Read payments-web \u{00B7} shared", "Edit payments-web \u{00B7} shared"])
+    }
+
+    @Test("select mode: only ticked rules of the file shown are removed; out of select mode nothing is")
+    func ticks() {
+        var view = RulesViewState()
+        view.ticked = ["global::Read(*)", "global::Bash(git push:*)", "project:\(Self.dir):Read"]
+        #expect(model(three, view: view).removal.isEmpty, "ticks count only in select mode")
+        view.isSelecting = true
+        let list = model(three, view: view)
+        #expect(list.removal.map(\.rule) == ["Read(*)", "Bash(git push:*)"] && list.canSelect)
+    }
+
+    @Test("read states: loading until the global file answers, the failed card when it fails first, stale after")
+    func states() {
+        var snap = three
+        snap.rules = [:]
+        #expect(model(snap, states: [.rules(.global): .loading]).phase == .loading)
+        let failed = model(snap, states: [.rules(.global): .failed("no")])
+        #expect(failed.phase == .failed("no") && failed.files.isEmpty && failed.figures.rules == nil)
+    }
+
+    @Test("capabilities: the short word, Mixed locked, and the unlock mark where a wide allow of another tool opens the cell")
+    func capabilities() {
+        let secrets = CoreCapabilityCell(capability: .secrets, label: "Secrets (.env)", state: .allow, editable: true, rules: [D.rule("Read", wide: true)])
+        let read = CoreCapabilityCell(capability: .read, label: "Read files", state: .allow, editable: true, rules: [D.rule("Read", wide: true)])
+        let run = CoreCapabilityCell(capability: .run, label: "Run commands", state: .mixed, editable: false, rules: [])
+        let rows = model(snapshot(global: [D.rule("Read", wide: true)], grid: [secrets, read, run])).capabilities
+        #expect(rows.map(\.shortLabel) == ["Secrets", "Read", "Run"])
+        #expect(rows[0].openedBy == "Opened by the wide allow Read" && rows[1].openedBy == nil)
+        #expect(rows[2].isMixed && !rows[2].isEditable && rows[2].selection == nil)
+    }
+
+    @Test("the card foot names the agents the core reports with no rules support")
+    func unsupported() {
+        let none = CoreRegistrySupports(skill: true, agent: true, hook: false, rule: false, logs: true, limits: false)
+        let registry = D.registry + [D.cli("cursor", supports: none), D.cli("opencode", supports: none)]
+        #expect(model(snapshot(global: [], registry: registry)).unsupportedLine == "Cursor and Opencode: rules not supported yet")
+        #expect(model(snapshot(global: [])).unsupportedLine == nil)
+    }
+
+    @Test("a reported agent with rules but no reading is listed read only, Unmeasurable, never a stance")
+    func otherAgent() {
+        let list = model(snapshot(global: [], registry: D.registry + [D.cli("cli2")]))
+        let other = try! #require(list.readOnly.first { $0.page.cli.id == "cli2" })
+        #expect(other.page.hero == .unmeasurable && other.page.facts.isEmpty && other.page.source == nil)
     }
 
     static let codex = CoreCodexPermissions(
@@ -173,18 +202,14 @@ struct RulesFrameModelTests {
         rules: CoreCodexRulesSummary(files: 1, allow: 3, prompt: 1, forbidden: 0, other: 0, unreadable: 0, folderNotReadable: false),
         notReadable: false, skippedLines: 0)
 
-    @Test("Codex in its own terms: the sandbox word as the hero, the approval policy, the settings as Codex names them")
+    @Test("Codex in its own terms: the settings as Codex names them, its approval and sandbox words in monospace")
     func codexPage() {
-        var view = RulesViewState()
-        view.cli = "codex"
-        let list = model(snapshot(global: [], codex: Self.codex), view: view)
-        let page = try! #require(list.readOnly)
-        #expect(!list.isClaudePage && list.primary == .none)
-        #expect(page.hero == .value("workspace-write", unit: nil) && page.heroLabel == "sandbox \u{00B7} asks on request")
-        #expect(page.line == "on-request \u{00B7} workspace-write")
+        let list = model(snapshot(global: [], codex: Self.codex), selection: "cli:codex")
+        let page = try! #require(list.shownReadOnly).page
         #expect(page.facts.map(\.key) == ["Approval policy", "Sandbox", "Network access", "Trusted projects", "Command rules"])
         #expect(page.facts.map(\.value) == ["on-request", "workspace-write", "off", "1", "3 allow \u{00B7} 1 prompt \u{00B7} 0 forbidden"])
         #expect(page.source == "Read from ~/.codex/config.toml. Shown only, never edited.")
+        #expect(RulesPanelFacts.isCode("Sandbox") && !RulesPanelFacts.isCode("Network access"))
     }
 
     @Test("Codex unreadable: Unmeasurable with the band; a secret-looking value is never shown")
@@ -204,6 +229,14 @@ struct RulesFrameModelTests {
         #expect(RulesReadOnlyPage.approvalPhrase("on-failure") == "asks on request")
         #expect(RulesReadOnlyPage.approvalPhrase("never") == "never asks")
         #expect(RulesReadOnlyPage.approvalPhrase(nil) == "approval not set")
+    }
+
+    @Test("the global file's path for Reveal in Finder comes from Claude Code's root; a project's from its folder")
+    func revealPath() {
+        let list = model(three)
+        #expect(RulesPanelFacts.path(list.files[0], roots: ["claude": "/r/.claude"]) == "/r/.claude/settings.json")
+        #expect(RulesPanelFacts.path(list.files[0], roots: [:]) == nil)
+        #expect(RulesPanelFacts.path(list.files[2], roots: [:]) == "\(Self.dir)/.claude/settings.local.json")
     }
 }
 
@@ -252,7 +285,6 @@ struct RulesPreviewWordingTests {
     func previewSpans() {
         #expect(InlineCodeText.codeList(["A", "B"]) == [.code("A"), .words(", "), .code("B")])
         #expect(InlineCodeText.plain([.words("Changes "), .code("A")]) == "Changes A")
-        #expect(RulesListModel.isStriped(1) && !RulesListModel.isStriped(0))
     }
 
     @Test("a same-value press is Nothing to change, and the button is disabled")
@@ -272,6 +304,9 @@ struct RulesPreviewWordingTests {
         #expect(RulesWriteWording.removed([rule], from: "~/.claude/settings.json") == "Removed Rule Bash. settings.json was edited")
         #expect(RulesWriteWording.removed([rule, rule], from: "~/p/.claude/settings.local.json") == "Removed 2 Rules. settings.local.json was edited")
         #expect(RulesWriteWording.addPreview("  Bash(git log:*) ", as: .ask, to: "f") == "Writes Bash(git log:*) as Ask to f.")
+        let rules = [D.rule("Read", wide: true), D.rule("Edit", wide: true), D.rule("Bash", wide: true)]
+        #expect(RulesWriteWording.changedWide(Array(rules.prefix(2)), in: "f") == "Changed Read and Edit from Allow to Ask in f")
+        #expect(RulesWriteWording.changedWide(rules, in: "f") == "Changed 3 wide allows from Allow to Ask in f")
     }
 
     @Test("blocks: the dial's words and the field's refusal hint")

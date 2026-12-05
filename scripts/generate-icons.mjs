@@ -354,6 +354,7 @@ const LUCIDE_GLYPHS = [
   ['list-filter', 'a job tile that filters the list; the Filter button'],
   ['loader-circle', 'work in progress (the ring that rotates)'],
   ['lock', 'read-only: owned by a plugin or not writable'],
+  ['lock-open', 'a wide allow: an allow rule that opens a whole tool (Rules)'],
   ['message-circle-more', 'a session waiting for the user'],
   ['minus', 'a partly ticked box; nothing set'],
   ['monitor', 'the System appearance'],

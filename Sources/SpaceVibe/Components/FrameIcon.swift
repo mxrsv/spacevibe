@@ -98,6 +98,8 @@ enum FrameIcon: CaseIterable, Sendable {
     case listFilter
     /// The Secrets capability of a rule (Lucide `key`).
     case lockKey
+    /// A wide allow: an allow rule that opens a whole tool (Rules) (Lucide `lock-open`).
+    case lockOpen
     /// Read-only: owned by a plugin or not writable (Lucide `lock`).
     case lockSimple
     /// Search (Lucide `search`).
@@ -203,6 +205,7 @@ enum FrameIcon: CaseIterable, Sendable {
         case .listChecks: .listChecks
         case .listFilter: .listFilter
         case .lockKey: .key
+        case .lockOpen: .lockOpen
         case .lockSimple: .lock
         case .magnifyingGlass: .search
         case .minus: .minus

@@ -18,18 +18,16 @@ struct FrameRouteTests {
         #expect(!router.open(shortcut: 9) && router.route.page == .rules)
     }
 
-    @Test("selecting a row never changes the page; another page starts with nothing selected and keeps the scope")
+    @Test("selecting a row never changes the page; another page starts with nothing selected")
     func selection() {
         let router = FrameRouter(FrameRoute(page: .skills))
         router.select("skill::a")
         #expect(router.route == FrameRoute(page: .skills, selection: "skill::a"))
-        router.setScope(.shared("/p"))
-        #expect(router.route.selection == nil && router.route.page == .skills)
         router.select("x")
         router.open(.skills)
         #expect(router.route.selection == "x", "opening the page that shows keeps its selection")
         router.open(.rules)
-        #expect(router.route == FrameRoute(page: .rules, selection: nil, scope: .shared("/p")))
+        #expect(router.route == FrameRoute(page: .rules, selection: nil))
     }
 
     @Test("the glance widget and the countdown pill route to a session and a Window")
@@ -41,22 +39,13 @@ struct FrameRouteTests {
         #expect(router.route.page == .limits && router.route.selection == "claude:5-hour")
     }
 
-    @Test("an outside route keeps the current scope: a widget click never resets Rules to Global")
-    func outsideRouteKeepsScope() {
-        let router = FrameRouter(FrameRoute(page: .rules, scope: .shared("/p")))
-        router.go(to: .session("claude:s1"))
-        #expect(router.route == FrameRoute(page: .activity, selection: "claude:s1", scope: .shared("/p")))
-        router.go(to: .window("claude:5-hour"))
-        #expect(router.route.scope == .shared("/p"))
-    }
-
-    @Test("dialogs close on a page change or an outside route only: a selection, the first-row rule and a scope never count")
+    @Test("dialogs close on a page change or an outside route only: a selection and the first-row rule never count")
     func revisionCountsPagesAndOutsideRoutes() {
         let router = FrameRouter(FrameRoute(page: .inbox))
         let opened = router.revision
         router.select("a")
         router.keepSelection(onPage: .inbox, among: ["b", "c"])
-        router.setScope(.shared("/p"))
+        router.select(nil)
         router.open(.inbox)
         #expect(router.route.selection == nil && router.revision == opened, "the automatic re-selection keeps a dialog open")
         router.open(.clean)

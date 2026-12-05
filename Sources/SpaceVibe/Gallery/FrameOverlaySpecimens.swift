@@ -58,29 +58,14 @@ struct FrameOverlaySpecimens: View {
 
     private var options: [CLIMenuEntries.Option] {
         FrameSpecimenData.clis.enumerated().map { index, cli in
-            CLIMenuEntries.Option(cli: cli, isSupported: index != 9 && index != 8, isReadOnly: index != 0)
+            CLIMenuEntries.Option(cli: cli, isSupported: index != 9 && index != 8)
         }
     }
 
     private var menus: some View {
-        FrameSpecimenGroup(title: "Menus: All CLIs at 10 CLIs (Not supported disabled), the CLI picker, the project picker; their buttons closed and open") {
-            VStack(alignment: .leading, spacing: SpaceRole.step12) {
-                MenuPanel(heading: CLIMenuEntries.scopeHeading, entries: CLIMenuEntries.scope(options, scope: nil),
-                          pick: { _ in }, close: {})
-                VStack(alignment: .leading, spacing: SpaceRole.step12) {
-                    MenuPanel(entries: CLIMenuEntries.picker(options, chosen: "claude"), pick: { _ in }, close: {})
-                    MenuPanel(entries: CLIMenuEntries.projects([
-                        .init(id: "payments-web", name: "payments-web", path: "~/Development/payments-web"),
-                        .init(id: "ledger-api", name: "ledger-api", path: "~/Development/ledger-api"),
-                        .init(id: "long", name: FrameSpecimenData.longName, path: FrameSpecimenData.longPath),
-                    ], chosen: "payments-web"), width: BlockRole.menuWidth + BlockRole.menuDetailMaxWidth, pick: { _ in }, close: {})
-                }
-            }
-            HStack(spacing: SpaceRole.step8) {
-                MenuTrigger(title: "All CLIs", isOpen: false, label: "CLIs shown") {}
-                MenuTrigger(title: "Claude Code", lead: .cli(.claude), isOpen: true, label: "CLI") {}
-                MenuTrigger(title: "payments-web", lead: .icon(.folderSimple), isOpen: false, label: "Project") {}
-            }
+        FrameSpecimenGroup(title: "Menus: All CLIs at 10 CLIs (Not supported disabled)") {
+            MenuPanel(heading: CLIMenuEntries.scopeHeading, entries: CLIMenuEntries.scope(options, scope: nil),
+                      pick: { _ in }, close: {})
         }
     }
 

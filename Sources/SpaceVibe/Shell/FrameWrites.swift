@@ -249,6 +249,15 @@ extension FrameWrite {
         }
     }
 
+    /// Several rules of one file to one verdict in one edit and one Undo (`rules.changeVerdicts`; the Rules panel's
+    /// `Change N Wide Allows to Ask`). Each rule carries the verdict the page saw, so the core refuses a rule that moved.
+    static func changeVerdicts(_ rules: [CoreRule], to verdict: CoreVerdict, in file: FrameScope, label: String) -> FrameWrite {
+        let moves = rules.map { CoreRuleMove(rule: $0.rule, from: $0.verdict) }
+        return FrameWrite(control: "verdicts:\(file.scope.rawValue):\(file.dir ?? "")", label: label, touches: [.rules(file)]) {
+            .entry(try await $0.rulesChangeVerdicts(scope: file.scope, dir: file.dir, to: verdict, rules: moves).entry)
+        }
+    }
+
     static func removeRule(_ rule: String, verdict: CoreVerdict, in file: FrameScope, label: String) -> FrameWrite {
         FrameWrite(control: "removeRule:\(file.scope.rawValue):\(file.dir ?? ""):\(rule)", label: label, touches: [.rules(file)]) {
             .entry(try await $0.rulesRemove(scope: file.scope, dir: file.dir, verdict: verdict, rule: rule).entry)

@@ -1,42 +1,40 @@
 import Foundation
 
-/// The in-memory engine the redesign's Rules shots read (`RulesFrameShots`): the reference mock's rule sets
-/// (`src/a-core.js` RULES and PROJ_RULES, synthetic names only, S-R2) and Codex settings (CLI_RULES.codex), in each page
-/// state the fixture home cannot hold. The grid cells are fixed per file, as the engine would answer for these rules
-/// (design-notes B4: Read, Edit, Run, Network Mixed, Push Ask, Secrets Deny); writes answer a Journal entry or refuse and
-/// change nothing. Never used outside shot mode.
+/// The in-memory engine the Rules shots read (`RulesFrameShots`): the dark mock's rule files (`pages/rules.mjs` FILES: 21
+/// rules in 5 files, synthetic project names only, S-R2), their capability cells as the engine answers them (mock F-E1:
+/// global = Read allow, Edit, Run and Network mixed, Push ask, Secrets deny; spacevibe-academy shared = allow, allow, ask,
+/// ask, deny, allow) and Codex's settings with one command rule, in each page state the fixture home cannot hold. Writes
+/// answer a Journal entry or refuse and change nothing. Never used outside shot mode.
 final class RulesShotCore: CoreService, @unchecked Sendable {
     enum Scenario: String, CaseIterable, Sendable {
-        case normal, many, empty, scanning, failed, worst, refused
-        /// `~/.claude/settings.json` does not parse: the band, the grid and the list read only.
+        case normal, scanning, failed, refused
+        /// The first reading succeeds, every later one fails: the stale banner over the last reading.
+        case stale
+        /// `~/.claude/settings.json` does not parse: its counts unknown, nothing on it written.
         case problem
-        /// `~/.codex/config.toml` could not be read.
-        case codexError
-        /// Claude Code knows no project.
-        case noProjects
-        /// `rules.check` and `rules.setCapability` never answer: the Add Rule sheet while it checks, a capability dial while
-        /// its write runs (RB-F3).
+        /// `rules.check` and `rules.setCapability` never answer: the Add Rule sheet while it checks.
         case slow
     }
 
     let scenario: Scenario
+    private let lock = NSLock()
+    private var reads = 0
 
     init(_ scenario: Scenario) { self.scenario = scenario }
 
     private func refuse(_ method: String) -> CoreError { CoreError("\(method) is not served in a shot.", status: 501) }
-    private static let refusal = "Couldn\u{2019}t change Bash: ~/.claude/settings.json changed since SpaceVibe read it. Nothing changed."
+    private static let refusal = "Couldn\u{2019}t change Read: spacevibe-academy/.claude/settings.json changed since SpaceVibe read it. Nothing changed."
 
     // MARK: Reads
 
     func initialize() async throws -> CoreInitializeResult { throw refuse("initialize") }
-    func clisRegistry() async throws -> CoreRegistryResult { CoreRegistryResult(clis: scenario == .many ? Self.registry10 : HooksShotCore.registry2) }
+    func clisRegistry() async throws -> CoreRegistryResult { CoreRegistryResult(clis: Self.registry) }
 
-    /// RD13's 10-CLI preset: every other synthetic CLI has Rules (read only, no reading: Unmeasurable), the rest are Not
-    /// supported in the CLI pop-up. Five other CLIs with Rules: three lines beside the hero and `+2 more CLIs`.
-    static let registry10 = HooksShotCore.registry2 + (2..<10).map { index in
-        CoreRegistryCLI(id: "cli\(index)", name: "Sample CLI \(index)",
-                        supports: CoreRegistrySupports(skill: true, agent: true, hook: false, rule: index % 2 == 0, logs: true, limits: false))
+    /// Claude Code and Codex, the agents the core reads today (PT-R5).
+    static let registry = ["claude": "Claude Code", "codex": "Codex"].sorted { $0.key < $1.key }.map { id, name in
+        CoreRegistryCLI(id: id, name: name, supports: CoreRegistrySupports(skill: true, agent: true, hook: true, rule: true, logs: true, limits: true))
     }
+
     // The other pages' sources answer empty, so the sidebar reads zeros rather than Unmeasurable.
     func inventoryRead() async throws -> CoreInventorySnapshot { CoreInventorySnapshot(items: [], hooks: [], problems: [], events: [:], roots: [:]) }
     func usageScan(progress: (@Sendable (CoreUsageProgress) -> Void)?) async throws -> CoreUsageResult {
@@ -46,7 +44,8 @@ final class RulesShotCore: CoreService, @unchecked Sendable {
                                windows: CoreUsageWindows(claude: window, codex: window), files: 0)
     }
     func loadoutRows() async throws -> CoreLoadoutRows {
-        CoreLoadoutRows(usage: .ready, items: [], hooks: [], problems: [], events: [:], roots: [:], countsByScope: [:], rowFlags: [:])
+        CoreLoadoutRows(usage: .ready, items: [], hooks: [], problems: [], events: [:], roots: ["claude": "~/.claude"], countsByScope: [:],
+                        rowFlags: [:])
     }
     func activityRead() async throws -> CoreActivityReport { Self.noActivity }
     func activitySubscribe() -> AsyncThrowingStream<CoreActivityReport, Error> { AsyncThrowingStream { $0.yield(Self.noActivity) } }
@@ -59,25 +58,34 @@ final class RulesShotCore: CoreService, @unchecked Sendable {
         if scenario == .scanning { try await Task.sleep(for: .seconds(3600)) }
         if scenario == .failed { throw CoreError("The core could not read ~/.claude/settings.json.", status: 500) }
         let file = FrameScope(scope: scope, dir: dir)
-        let texts = scenario == .empty ? [] : Self.rules(file, worst: scenario == .worst)
-        let rules = texts.map { Self.rule($0.1, verdict: $0.0, file: file) }
+        if scenario == .stale, file == .global {
+            let count = lock.withLock { () -> Int in
+                reads += 1
+                return reads
+            }
+            if count > 1 { throw CoreError("The core stopped before it answered.", status: 500) }
+        }
+        let texts = Self.rules(file)
+        let rules = texts.map { Self.rule($0.text, verdict: $0.verdict, file: file) }
         let invalid = scenario == .problem && file == .global
         return CoreRulesSnapshot(
-            projectDirs: scenario == .noProjects ? [] : Self.projects.map(\.dir), globalRuleCount: Self.globalRules.count, scope: scope, dir: dir,
+            projectDirs: Self.projects.map(\.dir), globalRuleCount: Self.rules(.global).count, scope: scope, dir: dir,
             fileLabel: file == .global ? "~/.claude/settings.json" : ".claude/settings\(scope == .local ? ".local" : "").json",
-            exists: true, problems: invalid ? ["~/.claude/settings.json is not valid JSON (line 14). Fix it in an editor; SpaceVibe changes nothing until then."] : [],
-            rules: rules, grid: Self.grid(rules, file: file), codex: scenario == .codexError ? Self.codexUnreadable : Self.codex,
-            notReadable: false, globalNotReadable: false)
+            exists: file == .global || !texts.isEmpty,
+            problems: invalid ? ["~/.claude/settings.json is not valid JSON (line 14). Fix it in an editor; SpaceVibe changes nothing until then."] : [],
+            rules: invalid ? [] : rules, grid: invalid ? [] : Self.grid(rules, file: file), codex: Self.codex,
+            notReadable: invalid, globalNotReadable: invalid)
     }
 
     func rulesPreview(scope: CoreRuleScope, dir: String?, capability: CoreCapability, verdict: CoreVerdict) async throws -> CoreCapabilityPreview {
-        // Push and deploy holds `Bash(git push:*)` as Ask in the mock's set; any other cell adds its bare rule.
-        let current = Self.states(FrameScope(scope: scope, dir: dir))[capability] ?? CoreCapabilityState.none
-        let own = capability == .push ? [CoreVerdictRule(verdict: .ask, rule: "Bash(git push:*)")] : []
-        let replaces = own
-        let writes = own.isEmpty ? [CoreVerdictRule(verdict: verdict, rule: Self.bare[capability] ?? "Bash")] : own.map { CoreVerdictRule(verdict: verdict, rule: $0.rule) }
+        let file = FrameScope(scope: scope, dir: dir)
+        let current = Self.states(file)[capability] ?? CoreCapabilityState.none
+        let own = Self.grid(Self.rules(file).map { Self.rule($0.text, verdict: $0.verdict, file: file) }, file: file)
+            .first { $0.capability == capability }?.rules.map { CoreVerdictRule(verdict: $0.verdict, rule: $0.rule) } ?? []
+        let writes = own.isEmpty ? [CoreVerdictRule(verdict: verdict, rule: Self.bare[capability] ?? "Bash")]
+            : own.map { CoreVerdictRule(verdict: verdict, rule: $0.rule) }
         return CoreCapabilityPreview(capability: capability, verdict: verdict, scopeLabel: "~/.claude/settings.json", current: current,
-                                     resulting: CoreCapabilityState(rawValue: verdict.rawValue) ?? .mixed, replaces: replaces, writes: writes)
+                                     resulting: CoreCapabilityState(rawValue: verdict.rawValue) ?? .mixed, replaces: own, writes: writes)
     }
 
     func rulesCheck(rule: String) async throws -> CoreRuleCheck {
@@ -99,8 +107,8 @@ final class RulesShotCore: CoreService, @unchecked Sendable {
     }
 
     func rulesAdd(scope: CoreRuleScope, dir: String?, verdict: CoreVerdict, rule: String) async throws -> CoreEntryResult {
-        if Self.rules(FrameScope(scope: scope, dir: dir), worst: false).contains(where: { $0.1 == rule }) {
-            throw CoreError("\(rule) is already in allow. Change its verdict instead.", status: 409)
+        if Self.rules(FrameScope(scope: scope, dir: dir)).contains(where: { $0.text == rule }) {
+            throw CoreError("\(rule) is already in this file. Change its verdict instead.", status: 409)
         }
         return try entry("Added \(rule)")
     }
@@ -109,9 +117,12 @@ final class RulesShotCore: CoreService, @unchecked Sendable {
         try entry("Changed \(rule)")
     }
 
+    func rulesChangeVerdicts(scope: CoreRuleScope, dir: String?, to: CoreVerdict, rules: [CoreRuleMove]) async throws -> CoreEntryResult {
+        try entry("Changed \(rules.count) rules")
+    }
+
     func rulesRemoveMany(scope: CoreRuleScope, dir: String?, ids: [String]) async throws -> CoreEntryResult { try entry("Removed rules") }
     func rulesRemove(scope: CoreRuleScope, dir: String?, verdict: CoreVerdict, rule: String) async throws -> CoreEntryResult { throw refuse("rules.remove") }
-    func rulesChangeVerdicts(scope: CoreRuleScope, dir: String?, to: CoreVerdict, rules: [CoreRuleMove]) async throws -> CoreEntryResult { throw refuse("rules.changeVerdicts") }
     func activityStop(cli: CoreCLI, id: String) async throws -> CoreStopResult { throw refuse("activity.stop") }
     func loadoutCopyToOther(id: String) async throws -> CoreEntryResult { throw refuse("loadout.copyToOther") }
     func loadoutRemoveItem(id: String) async throws -> CoreEntryResult { throw refuse("loadout.removeItem") }
@@ -125,32 +136,26 @@ final class RulesShotCore: CoreService, @unchecked Sendable {
 
     // MARK: Data
 
-    static let projects = [
-        RulesProject(dir: "/Users/sample/Development/payments-web", name: "payments-web"),
-        RulesProject(dir: "/Users/sample/Development/ledger-api", name: "ledger-api"),
-        RulesProject(dir: "/Users/sample/Development/ui-kit", name: "ui-kit"),
-    ]
-
-    static let globalRules: [(CoreVerdict, String)] = [
-        (.allow, "Bash"), (.allow, "Bash(git status:*)"), (.allow, "Bash(pnpm test:*)"), (.allow, "Read(~/Documents/**)"),
-        (.allow, "WebFetch(domain:github.com)"), (.ask, "Bash(git push:*)"), (.ask, "Edit(~/Development/**)"), (.deny, "Read(./.env)"),
-        (.deny, "Bash(rm -rf:*)"), (.deny, "Edit(~/.ssh/**)"),
-    ]
-
-    /// The mock's break-ui set (`src/x-data.js`): a long command rule, a bare MCP name (never a whole tool) and 116 more.
-    static let worstExtra: [(CoreVerdict, String)] = [
-        (.allow, "Bash(docker compose -f infra/docker-compose.override.yml run --rm migrate:*)"), (.allow, "mcp__github__create_pull_request"),
-    ] + (0..<116).map { index in
-        ([CoreVerdict.allow, .ask, .deny][index % 3], "Bash(pnpm --filter @northwind/package-\(String(format: "%03d", index)) test:*)")
+    static let projects = ["spacevibe-academy", "spacevibe-api", "spacevibe-bench"].map {
+        RulesProject(dir: "/Users/sample/Development/\($0)", name: $0)
     }
 
-    static func rules(_ file: FrameScope, worst: Bool) -> [(CoreVerdict, String)] {
-        switch (file.dir.flatMap { dir in projects.first { $0.dir == dir }?.name }, file.scope) {
-        case (nil, _): globalRules + (worst ? worstExtra : [])
-        case ("payments-web", .local): [(.allow, "Bash")]
-        case ("payments-web", _): [(.allow, "Bash(pnpm test:*)"), (.ask, "Bash(pnpm db:migrate)"), (.deny, "Read(./.env.production)")]
-        case ("ledger-api", .project): [(.allow, "Bash(cargo test:*)"), (.deny, "Bash(git push:*)")]
-        default: []
+    static func dir(_ name: String) -> String { "/Users/sample/Development/\(name)" }
+
+    /// The mock's FILES, in file order.
+    static func rules(_ file: FrameScope) -> [(verdict: CoreVerdict, text: String)] {
+        let name = file.dir.map { ($0 as NSString).lastPathComponent }
+        switch (name, file.scope) {
+        case (nil, _):
+            return [(.allow, "Read(*)"), (.allow, "Bash(git status:*)"), (.allow, "Bash(git diff:*)"), (.allow, "Bash(pnpm run:*)"),
+                    (.allow, "Bash(node:*)"), (.allow, "WebFetch(domain:github.com)"), (.ask, "Bash(git push:*)"), (.ask, "Bash(vercel:*)"),
+                    (.deny, "Bash(rm -rf:*)"), (.deny, "Read(.env*)"), (.deny, "Edit(~/.ssh/**)")]
+        case ("spacevibe-bench", .project): return [(.allow, "Bash(pnpm tsc:*)"), (.allow, "Bash(pnpm test:*)")]
+        case ("spacevibe-api", .project): return [(.deny, "Bash(prisma migrate reset:*)")]
+        case ("spacevibe-academy", .project):
+            return [(.allow, "Read"), (.allow, "Edit"), (.ask, "Bash"), (.ask, "WebFetch"), (.ask, "WebSearch"), (.deny, "Bash(git push *)")]
+        case ("spacevibe-academy", .local): return [(.allow, "Bash(pnpm dev)")]
+        default: return []
         }
     }
 
@@ -158,25 +163,25 @@ final class RulesShotCore: CoreService, @unchecked Sendable {
         let open = text.firstIndex(of: "(")
         let tool = open.map { String(text[..<$0]) } ?? text
         let specifier = open.map { String(text[text.index(after: $0)..<text.index(before: text.endIndex)]) }
-        let wide = specifier == nil && ["Bash", "Read", "Edit", "Write", "MultiEdit", "NotebookEdit", "WebFetch", "WebSearch"].contains(tool)
-        return CoreRule(id: "\(file.scope.rawValue):\(verdict.rawValue):\(text)", scope: file.scope, dir: file.dir, file: "settings.json",
+        let wide = (specifier == nil || specifier == "*")
+            && ["Bash", "Read", "Edit", "Write", "MultiEdit", "NotebookEdit", "WebFetch", "WebSearch"].contains(tool)
+        return CoreRule(id: "\(file.scope.rawValue):\(verdict.rawValue):\(text)", scope: file.scope, dir: file.dir,
+                        file: file.scope == .local ? "settings.local.json" : "settings.json",
                         verdict: verdict, rule: text, tool: tool, specifier: specifier, wide: wide)
     }
 
     private static let bare: [CoreCapability: String] = [.read: "Read", .edit: "Edit", .run: "Bash", .network: "WebFetch", .secrets: "Read(./.env)"]
     private static let labels: [CoreCapability: String] = [
-        .read: "Read files", .edit: "Edit files", .run: "Run commands", .network: "Network", .push: "Push and deploy", .secrets: "Secrets",
+        .read: "Read files", .edit: "Edit files", .run: "Run commands", .network: "Network", .push: "Push and deploy", .secrets: "Secrets (.env)",
     ]
 
-    /// The states the engine gives these sets (design-notes B4 for the global one).
+    /// The engine's golden values for the two files the mock draws (mock F-E1); the others follow from their rules.
     static func states(_ file: FrameScope) -> [CoreCapability: CoreCapabilityState] {
-        switch rules(file, worst: false).map(\.1) {
-        case let texts where texts.contains("Read(~/Documents/**)"): [.read: .mixed, .edit: .mixed, .run: .mixed, .network: .mixed, .push: .ask, .secrets: .deny]
-        case let texts where texts == ["Bash"]: [.run: .allow, .push: .allow]
-        case let texts where texts.contains("Bash(pnpm db:migrate)"): [.run: .mixed, .secrets: .deny]
-        case let texts where texts.contains("Bash(cargo test:*)"): [.run: .mixed, .push: .deny]
-        default: [:]
+        if file == .global { return [.read: .allow, .edit: .mixed, .run: .mixed, .network: .mixed, .push: .ask, .secrets: .deny] }
+        if file == .shared(dir("spacevibe-academy")) {
+            return [.read: .allow, .edit: .allow, .run: .ask, .network: .ask, .push: .deny, .secrets: .allow]
         }
+        return [:]
     }
 
     /// The cells with their rules placed as the engine places them (`grid.go`, simplified to these sets).
@@ -184,7 +189,9 @@ final class RulesShotCore: CoreService, @unchecked Sendable {
         let states = states(file)
         return CoreCapability.allCases.map { capability in
             let placed = rules.filter { place($0).contains(capability) }
-            let state = states[capability] ?? (placed.isEmpty ? CoreCapabilityState.none : .mixed)
+            let verdicts = Set(placed.map(\.verdict))
+            let derived: CoreCapabilityState = placed.isEmpty ? .none : verdicts.count == 1 ? CoreCapabilityState(rawValue: verdicts.first!.rawValue) ?? .mixed : .mixed
+            let state = states[capability] ?? derived
             return CoreCapabilityCell(capability: capability, label: labels[capability] ?? capability.rawValue, state: state,
                                       editable: state != .mixed, rules: placed)
         }
@@ -204,14 +211,7 @@ final class RulesShotCore: CoreService, @unchecked Sendable {
     static let codex = CoreCodexPermissions(
         present: true, model: .legacy, unrestricted: false, warnings: [], approvalPolicy: .mode("on-request"), sandboxMode: "workspace-write",
         sandboxWorkspaceWrite: CoreWorkspaceWrite(networkAccess: false, writableRoots: []), defaultPermissions: nil, approvalsReviewer: nil,
-        profiles: [], projects: [CoreCodexProject(path: "/Users/sample/Development/ledger-api", trustLevel: "trusted"),
-                                 CoreCodexProject(path: "/Users/sample/Development/ui-kit", trustLevel: "trusted")],
-        rules: CoreCodexRulesSummary(files: 0, allow: 0, prompt: 0, forbidden: 0, other: 0, unreadable: 0, folderNotReadable: false),
+        profiles: [], projects: projects.map { CoreCodexProject(path: $0.dir, trustLevel: "trusted") },
+        rules: CoreCodexRulesSummary(files: 1, allow: 0, prompt: 1, forbidden: 0, other: 0, unreadable: 0, folderNotReadable: false),
         notReadable: false, skippedLines: 0)
-
-    static let codexUnreadable = CoreCodexPermissions(
-        present: true, model: .legacy, unrestricted: false, warnings: [], approvalPolicy: nil, sandboxMode: nil, sandboxWorkspaceWrite: nil,
-        defaultPermissions: nil, approvalsReviewer: nil, profiles: [], projects: [],
-        rules: CoreCodexRulesSummary(files: 0, allow: 0, prompt: 0, forbidden: 0, other: 0, unreadable: 0, folderNotReadable: false),
-        notReadable: true, skippedLines: 0)
 }

@@ -31,11 +31,5 @@ enum TableColumnWidth {
     /// The list width from which a table shows its wide columns (the mock's `ctx.wide`, `mw >= 940`): below it Hooks folds
     /// its Status column into the row's sub-line and Activity drops its Current tool and Age columns.
     static let wideListWidth: CGFloat = 940
-    /// Rules: a rule's permission, glyph and word (`104px`).
-    static let permission: CGFloat = 104
-    /// Rules: a capability's name (`120px`).
-    static let capabilityName: CGFloat = 120
-    /// Rules: a capability's Allow / Ask / Deny dial (`190px`).
-    static let capabilityDial: CGFloat = 190
 }
 

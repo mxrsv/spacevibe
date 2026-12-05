@@ -141,11 +141,6 @@ struct FrameBlockSpecimens: View {
                 PermissionDial(selection: nil, label: "Mixed", lockedWord: "Mixed") { _ in }
                 PermissionDial(selection: .ask, label: "Disabled") { _ in }.disabled(true)
             }
-            line {
-                LabelChip("Whole tool", icon: .warningFill, iconInk: ColorRole.stateAttention)
-                LabelChip("added 2 hours ago", icon: .clock)
-                LabelChip("Shared")
-            }
             VStack(alignment: .leading, spacing: SpaceRole.step12) {
                 TextInputField(placeholder: "Bash(git log:*)", text: .constant(""), label: "Rule", isMono: true)
                 TextInputField(placeholder: "Bash(git log:*)", text: .constant("Bash(rm -rf"), label: "Rule", isMono: true,

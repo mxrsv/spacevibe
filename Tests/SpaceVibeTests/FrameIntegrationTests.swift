@@ -113,13 +113,13 @@ struct FrameIntegrationTests {
 
     @Test("no list draws its own scrim, sheet or overlay host, and no toolbar control waits on a sheet")
     func noRegionScrims() throws {
-        for path in ["Inbox/InboxListCard.swift", "Inbox/InboxPanel.swift", "Skills/EquipListCard.swift", "Skills/EquipPanel.swift", "Rules/RulesList.swift"] {
+        for path in ["Inbox/InboxListCard.swift", "Inbox/InboxPanel.swift", "Skills/EquipListCard.swift", "Skills/EquipPanel.swift", "Rules/RulesListCard.swift", "Rules/RulesPanel.swift"] {
             let text = try Self.source(path)
             for needle in ["RemoveConfirmation(", "PerCLISheet(", "RulesAddSheet(", ".overlayHost()", "scrimFill"] {
                 #expect(!text.contains(needle), "\(path) still holds \(needle)")
             }
         }
-        for path in ["Skills/EquipFrame.swift", "Rules/RulesFrame.swift", "Rules/RulesList.swift"] {
+        for path in ["Skills/EquipFrame.swift", "Rules/RulesFrame.swift", "Rules/RulesListCard.swift", "Rules/RulesPanel.swift"] {
             let text = try Self.source(path)
             #expect(!text.contains("sheet != nil)") && !text.contains("addDraft != nil)"), "\(path) still disables a control while a sheet is open")
         }
@@ -267,7 +267,7 @@ struct FrameIntegrationTests {
         var snapshot = D.snapshot(D.loadout())
         snapshot.rules = [.global: D.rules([D.rule("Bash"), D.rule("Read(./.env)", verdict: .deny)])]
         let rulesWorld = FrameWorld(snapshot: snapshot, now: D.now)
-        let rules = RulesListModel(world: rulesWorld, states: [.rules(.global): .ready], file: .global, view: RulesViewState(),
+        let rules = RulesListModel(world: rulesWorld, states: [.rules(.global): .ready], selection: "global", view: RulesViewState(),
                                    figure: rulesWorld.figure(for: .rules, loading: [], failed: []), query: FrameSearchQuery(".env"))
         #expect(rules.rows.map(\.rule.rule) == ["Read(./.env)"] && !rules.isSearchMiss)
 
