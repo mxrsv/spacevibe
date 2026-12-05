@@ -1,38 +1,34 @@
 #!/usr/bin/env node
-// Writes the app's icons as SwiftUI path code into Sources/SpaceVibe/Components, from two icon packages in their Iconify JSON form
-// and SpaceVibe's own page icons in Resources/PageIcons.json. No SVG is shipped or parsed at run time (spec
-// docs/specs/2026-11-03-spacevibe-design-language.md, v3 "Icons"; v5 spec V5-R9, V5-R10, V5-R12; redesign spec RD23, RD37, RD38).
+// Writes the app's icons as SwiftUI path code into Sources/SpaceVibe/Components, from two icon packages: Phosphor in its Iconify
+// JSON form and lucide-static's `icon-nodes.json`. No SVG is shipped or parsed at run time (spec
+// docs/specs/2026-11-03-spacevibe-design-language.md, v3 "Icons"; v5 spec V5-R9, V5-R12; port spec
+// docs/specs/2026-12-05-dark-mock-to-swiftui.md PT8, PT-R6).
 //
-//   The v5 frame (kept as it is until the cut-over RB-X1 deletes what no screen uses):
-//   CategoryIconData.swift  MingCute Line (MingCute Design, Apache-2.0): the category glyphs
-//   ContentIconData.swift   Phosphor Duotone (Phosphor Icons, MIT): the sidebar, content and Settings glyphs
-//   StateIconData.swift     Phosphor Bold (Phosphor Icons, MIT): the session state glyphs of the glance widget, also drawn by
-//                           the new frame
-//   The frame's own sets:
-//   PageIconData.swift      SpaceVibe's own Bold set (Resources/PageIcons.json): the 8 page icons (RD23)
-//   InterfaceIconData.swift Phosphor Bold: the content glyphs (RD37)
-//   SeverityIconData.swift  Phosphor Fill: the state glyphs, one per severity (RD37)
-//   FrameIcon.swift         every icon the new frame draws, by the name the reference mock gives it, and the glyph it takes
+//   Kept for the v5 files that still read them (StyleBoundaryTests.v5Files), deleted with their last reader:
+//   ContentIconData.swift   Phosphor Duotone (Phosphor Icons, MIT): the v5 content and Settings glyphs
+//   StateIconData.swift     Phosphor Bold (Phosphor Icons, MIT): the session state glyphs of the glance widget and Activity
+//   The frame's set (PT8):
+//   LucideIconData.swift    Lucide (lucide-static, ISC): every interface icon the frame and the dark mock draw
+//   FrameIcon.swift         every icon the frame draws, by name, and the Lucide glyph it takes
 //
 //   cd <scratch folder outside the repo; never commit it>
-//   npm pack @iconify-json/mingcute@1.2.10 @iconify-json/ph@1.2.2
+//   npm pack @iconify-json/ph@1.2.2 lucide-static@1.87.0
 //   for f in *.tgz; do mkdir "${f%.tgz}" && tar xzf "$f" -C "${f%.tgz}"; done
-//   node scripts/generate-icons.mjs <mingcute>/package/icons.json <ph>/package/icons.json
+//   node scripts/generate-icons.mjs <ph>/package/icons.json <lucide-static>/package/icon-nodes.json
 //
-// Two arguments, one per package: the Phosphor sets read the same icons.json. Each glyph becomes one or two filled layers in its
-// 24 x 24 box (Phosphor and the own set are scaled down from their 256 grid): the solid layer and, for the duotone sets, the
-// lighter one. The own set adds stroked lines (round caps and joins, drawn by SpaceVibeIcon as the mock's SVG strokes them);
-// its dots are the solid layer. All take one colour in the app. Every path is reduced to absolute move, line, cubic and close:
-// H and V become lines, Q, T and S become cubics, and arcs are split into cubics of at most 90 degrees. Numbers are rounded to
-// 3 decimals, glyphs are sorted by name, so a rerun on the same input writes the same files. Each file's header names the
-// package version or the file it was made from, and the licence notices live in Credits.swift (V5-R15).
+// Phosphor glyphs become one or two filled layers in their 24 x 24 box (scaled down from the 256 grid): the solid layer and, for
+// the duotone set, the lighter one. Lucide glyphs are outlines on the 24 grid: every element is a stroked line, drawn by
+// SpaceVibeIcon and FrameGlyph at the mock's stroke 1.7 with round caps and joins, so the stroke scales with the icon as the
+// mock's SVG does. All take one colour in the app. Every path is reduced to absolute move, line, cubic and close: H and V become
+// lines, Q, T and S become cubics, and arcs are split into cubics of at most 90 degrees. Numbers are rounded to 3 decimals,
+// glyphs are sorted by name, so a rerun on the same input writes the same files. Each file's header names the package version,
+// and the licence notices live in Credits.swift (V5-R15).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_DIR = join(REPO, 'Sources/SpaceVibe/Components');
-const PAGE_ICONS = 'Resources/PageIcons.json';
 
 // MARK: SVG body
 
@@ -89,6 +85,15 @@ function shapeCommands(name, a) {
       const ry = Math.min(n('ry', n('rx', 0)), h / 2);
       if (!rx || !ry) return [['M', x, y], ['L', x + w, y], ['L', x + w, y + h], ['L', x, y + h], ['Z']];
       return pathCommands(`M${x + rx} ${y}H${x + w - rx}A${rx} ${ry} 0 0 1 ${x + w} ${y + ry}V${y + h - ry}A${rx} ${ry} 0 0 1 ${x + w - rx} ${y + h}H${x + rx}A${rx} ${ry} 0 0 1 ${x} ${y + h - ry}V${y + ry}A${rx} ${ry} 0 0 1 ${x + rx} ${y}Z`);
+    }
+    case 'line':
+      return [['M', n('x1', 0), n('y1', 0)], ['L', n('x2', 0), n('y2', 0)]];
+    case 'polyline': {
+      const values = (a.points ?? '').trim().split(/[\s,]+/).map(Number);
+      if (values.length < 4 || values.length % 2 || values.some((v) => !Number.isFinite(v))) throw new Error(`bad points ${a.points}`);
+      const out = [];
+      for (let i = 0; i < values.length; i += 2) out.push([i ? 'L' : 'M', values[i], values[i + 1]]);
+      return out;
     }
     default:
       throw new Error(`<${name}> is not drawn`);
@@ -248,13 +253,6 @@ function arcToCubics(x1, y1, rxIn, ryIn, angle, large, sweep, x2, y2) {
 
 // MARK: Sources
 
-/** [Swift case, MingCute icon without the "-line" suffix, what it stands for]. The category glyphs (spec V5-R10, D32). */
-const CATEGORY_GLYPHS = [
-  ['hook', 'fish-symbol', 'a hook (Hooks category)'],
-  ['skill', 'flash', 'a skill (Skills category)'],
-  ['subagent', 'robot', 'a subagent (Subagents category)'],
-];
-
 /** [Swift case, Phosphor icon without the "-duotone" suffix, what it stands for]. The mock's sidebar and content glyphs
  *  (system/shared.js sprite), plus the stop, copy and bug glyphs Activity drew page-locally, and the Settings and Undo glyphs
  *  that were Solar until Settings moved to the v5 blocks (2026-11-16). */
@@ -304,68 +302,147 @@ const STATE_GLYPHS = [
 
 const camel = (icon) => icon.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase());
 
-/** [Phosphor icon without the "-bold" suffix, what it stands for in the reference mock]. The new frame's content glyphs (RD37):
- *  every Phosphor Bold name the mock draws (`src/icons.js`), except the four session state glyphs `StateGlyph` already holds.
- *  The Swift case is the icon name in camel case, so a mock name maps to one case without a table. */
-const INTERFACE_GLYPHS = [
-  ['arrow-clockwise', 'reload, try again, scan again; a scan in progress'],
-  ['arrow-counter-clockwise', 'Undo'],
+/** [Lucide icon, what it stands for]. The frame's interface glyphs (PT8): every Lucide icon the dark mock draws (its `P` table in
+ *  `src/build.mjs` and `X` in `src/icons-extra.mjs`, under the name lucide-static 1.87.0 gives the drawn paths), and the Lucide
+ *  glyph for each frame icon the mock has no drawing of. The Swift case is the icon name in camel case. */
+const LUCIDE_GLYPHS = [
+  ['activity', 'the Activity page'],
   ['arrow-up', 'an ascending sort column; the Push and deploy capability of a rule'],
-  ['caret-down', 'a menu or sort chevron'],
-  ['check', 'a ticked box, a chosen menu entry, an allowed rule'],
-  ['clock', 'when an item was added'],
-  ['clock-counter-clockwise', 'the Journal (Settings: Show Journal)'],
-  ['copy', 'copy; a gap between CLIs (an Inbox finding)'],
+  ['arrow-up-right', 'open elsewhere (a link out of a row)'],
+  ['ban', 'a denied rule; a dead item to clean'],
+  ['book-open', 'the Rules page (the mock\'s `book`)'],
+  ['bookmark', 'a kept item'],
+  ['bot', 'the Subagents page; a subagent'],
+  ['brush-cleaning', 'the Clean page'],
+  ['check', 'a ticked box, a chosen entry, an allowed rule'],
+  ['chevron-down', 'a menu or sort chevron'],
+  ['chevron-right', 'a disclosure chevron; a row that opens'],
+  ['chevrons-up-down', 'a picker that opens a menu (the workspace card)'],
+  ['circle-check', 'done; the ok severity'],
+  ['circle-dashed', 'a reading that cannot be measured'],
+  ['circle-dot', 'a live or selected state'],
+  ['circle-exclamation-point', 'an error'],
+  ['circle-question-mark', 'a page\'s help; an unmeasurable reading'],
+  ['circle-stop', 'stop a session'],
+  ['circle-x', 'the critical severity'],
+  ['clock', 'a time; when an item was added'],
+  ['coins', 'a token cost'],
+  ['columns-2', 'the split view'],
+  ['copy', 'copy; a gap between CLIs'],
+  ['copy-plus', 'copy to another CLI'],
+  ['download', 'an update to download'],
+  ['ellipsis', 'more actions'],
+  ['external-link', 'open in another app'],
   ['eye', 'the Read files capability of a rule'],
-  ['file-text', 'the Edit files capability of a rule'],
+  ['file-text', 'a file; the Edit files capability of a rule'],
+  ['flame', 'the most used'],
+  ['folder', 'a folder; the project picker'],
+  ['folder-clock', 'an old log folder'],
   ['folder-open', 'Show in Finder'],
-  ['folder-simple', 'the project picker (Rules)'],
-  ['gear', 'Settings (sidebar foot)'],
-  ['hard-drives', 'the Data section (Settings)'],
-  ['info', 'the legend of the CLI logos'],
+  ['gauge', 'the Limits page'],
+  ['globe', 'the Network capability of a rule'],
+  ['grip-vertical', 'a drag handle'],
+  ['hard-drive', 'the Data section (Settings)'],
+  ['hard-drive-download', 'an install on disk'],
+  ['inbox', 'the Inbox page'],
+  ['info', 'a note; the note severity'],
+  ['key', 'the Secrets capability of a rule'],
+  ['layers', 'the Skills page; a skill'],
   ['link', 'an item a CLI reads through another folder (via)'],
-  ['lock-key', 'the Secrets capability of a rule'],
-  ['lock-simple', 'read-only: owned by a plugin or not writable'],
-  ['magnifying-glass', 'search'],
+  ['list-checks', 'a checklist'],
+  ['list-filter', 'a job tile that filters the list; the Filter button'],
+  ['loader-circle', 'work in progress (the ring that rotates)'],
+  ['lock', 'read-only: owned by a plugin or not writable'],
+  ['message-circle-more', 'a session waiting for the user'],
   ['minus', 'a partly ticked box; nothing set'],
-  ['plugs-connected', 'the Network capability of a rule'],
-  ['plus', 'add (Add Rule)'],
-  ['prohibit', 'a denied rule; a dead item to clean'],
-  ['push-pin', 'the kept findings (Inbox)'],
-  ['question', 'a page\'s help; an unmeasurable reading'],
-  ['shield-warning', 'an open rule (an Inbox finding)'],
-  ['sidebar-simple', 'hide the sidebar, show the inspector; the inspector\'s empty state'],
-  ['sliders-horizontal', 'the General section (Settings)'],
-  ['stop-circle', 'stop a session'],
-  ['terminal-window', 'a CLI; Show Terminal; the Run commands capability; the CLIs section (Settings)'],
+  ['monitor', 'the System appearance'],
+  ['moon', 'the dark appearance'],
+  ['panel-left', 'hide the sidebar, show the inspector'],
+  ['pin', 'pinned; the kept findings'],
+  ['plug', 'the Hooks page; a hook'],
+  ['plus', 'add'],
+  ['refresh-cw', 'reload, try again, scan again'],
+  ['rotate-ccw-clock', 'the Journal (history)'],
+  ['search', 'search'],
+  ['settings', 'the Settings page'],
+  ['shield-exclamation-point', 'an open rule'],
+  ['sliders-horizontal', 'the General section (Settings); view options'],
+  ['square', 'an empty box'],
+  ['square-terminal', 'the Agents page; a CLI (the mock\'s `terminal`)'],
+  ['sun', 'the light appearance'],
+  ['terminal', 'a command line'],
   ['trash', 'remove'],
-  ['warning', 'a finding about what a CLI may do (Inbox)'],
+  ['triangle-exclamation-point', 'a warning; the warning severity'],
+  ['undo-2', 'Undo'],
   ['x', 'close, dismiss'],
-].map(([icon, meaning]) => [camel(icon), icon, meaning]);
-
-/** [Phosphor icon without the "-fill" suffix, what it stands for]. The new frame's state glyphs, one per severity (RD37, RD10:
- *  shown once per group). */
-const SEVERITY_GLYPHS = [
-  ['check-circle', 'the ok severity'],
-  ['info', 'the note severity (information, no action)'],
-  ['warning', 'the warning severity (needs attention)'],
-  ['x-circle', 'the critical severity'],
-].map(([icon, meaning]) => [camel(icon), icon, meaning]);
-
-/** [Swift case and key in Resources/PageIcons.json, the Phosphor name the mock stores it under, what it stands for]. SpaceVibe's
- *  own page icons (RD23); the mock keeps the Phosphor names they replaced (its apply-icon-set.py), so they are the frame's names. */
-const PAGE_GLYPHS = [
-  ['activity', 'pulse', 'the Activity page; its empty state'],
-  ['clean', 'broom', 'the Clean page'],
-  ['hooks', 'anchor-simple', 'the Hooks page; a hook'],
-  ['inbox', 'tray', 'the Inbox page'],
-  ['limits', 'gauge', 'the Limits page; a Window finding (Inbox)'],
-  ['rules', 'shield-check', 'the Rules page'],
-  ['skills', 'book-open-text', 'the Skills page; a skill'],
-  ['subagents', 'users-three', 'the Subagents page; a subagent'],
 ];
 
-const PHOSPHOR_CREDIT = 'Phosphor Icons, Copyright (c) 2023 Phosphor Icons, MIT (https://github.com/phosphor-icons/core/blob/main/LICENSE).\n// Changed from the original: the SVG path data is rewritten as absolute move, line and cubic commands and scaled from the 256 grid to 24.';
+/** [FrameIcon case, Lucide icon, what it stands for]. The frame's names from before PT8 (RD23, RD37), kept so the screens need no
+ *  edit, each with the Lucide glyph that means the same thing. Every Lucide glyph no name here takes gets a case of its own. */
+const FRAME_NAMES = [
+  ['activity', 'activity', 'the Activity page; its empty state'],
+  ['arrowClockwise', 'refresh-cw', 'reload, try again, scan again; a scan in progress'],
+  ['arrowCounterClockwise', 'undo-2', 'Undo'],
+  ['arrowUp', 'arrow-up', 'an ascending sort column; the Push and deploy capability of a rule'],
+  ['caretDown', 'chevron-down', 'a menu or sort chevron'],
+  ['chatCircleDots', 'message-circle-more', 'a session waiting for the user'],
+  ['check', 'check', 'a ticked box, a chosen menu entry, an allowed rule'],
+  ['checkCircle', 'circle-check', 'a session that finished its turn (done)'],
+  ['checkCircleFill', 'circle-check', 'the ok severity'],
+  ['circleDashed', 'circle-dashed', 'a session whose state cannot be measured'],
+  ['circleNotch', 'loader-circle', 'a working session (the ring that rotates)'],
+  ['clean', 'brush-cleaning', 'the Clean page'],
+  ['clock', 'clock', 'when an item was added'],
+  ['clockCounterClockwise', 'rotate-ccw-clock', 'the Journal (Settings: Show Journal)'],
+  ['copy', 'copy', 'copy; a gap between CLIs (an Inbox finding)'],
+  ['eye', 'eye', 'the Read files capability of a rule'],
+  ['fileText', 'file-text', 'the Edit files capability of a rule'],
+  ['folderOpen', 'folder-open', 'Show in Finder'],
+  ['folderSimple', 'folder', 'the project picker (Rules)'],
+  ['gear', 'settings', 'Settings (sidebar)'],
+  ['hardDrives', 'hard-drive', 'the Data section (Settings)'],
+  ['hooks', 'plug', 'the Hooks page; a hook'],
+  ['inbox', 'inbox', 'the Inbox page'],
+  ['info', 'info', 'the legend of the CLI logos'],
+  ['infoFill', 'info', 'the note severity (information, no action)'],
+  ['limits', 'gauge', 'the Limits page; a Window finding (Inbox)'],
+  ['link', 'link', 'an item a CLI reads through another folder (via)'],
+  ['lockKey', 'key', 'the Secrets capability of a rule'],
+  ['lockSimple', 'lock', 'read-only: owned by a plugin or not writable'],
+  ['magnifyingGlass', 'search', 'search'],
+  ['minus', 'minus', 'a partly ticked box; nothing set'],
+  ['plugsConnected', 'globe', 'the Network capability of a rule'],
+  ['plus', 'plus', 'add (Add Rule)'],
+  ['prohibit', 'ban', 'a denied rule; a dead item to clean'],
+  ['pushPin', 'pin', 'the kept findings (Inbox)'],
+  ['question', 'circle-question-mark', 'a page\'s help; an unmeasurable reading'],
+  ['rules', 'book-open', 'the Rules page'],
+  ['shieldWarning', 'shield-exclamation-point', 'an open rule (an Inbox finding)'],
+  ['sidebarSimple', 'panel-left', 'hide the sidebar, show the inspector; the inspector\'s empty state'],
+  ['skills', 'layers', 'the Skills page; a skill'],
+  ['slidersHorizontal', 'sliders-horizontal', 'the General section (Settings)'],
+  ['stopCircle', 'circle-stop', 'stop a session'],
+  ['subagents', 'bot', 'the Subagents page; a subagent'],
+  ['terminalWindow', 'square-terminal', 'a CLI; Show Terminal; the Run commands capability; the Agents page'],
+  ['trash', 'trash', 'remove'],
+  ['warning', 'triangle-exclamation-point', 'a finding about what a CLI may do (Inbox)'],
+  ['warningFill', 'triangle-exclamation-point', 'the warning severity (needs attention)'],
+  ['x', 'x', 'close, dismiss'],
+  ['xCircleFill', 'circle-x', 'the critical severity'],
+];
+
+/** Lucide's notice, as the generated file's header carries it. */
+const LUCIDE_CREDIT = 'Lucide (https://lucide.dev), ISC, Copyright (c) 2026 Lucide Icons and Contributors; icons derived from Feather, MIT, Copyright (c) 2013-present Cole Bemis.\n// Changed from the original: the SVG elements are rewritten as absolute move, line and cubic commands. The full licence is Resources/Licenses/Lucide-ISC.txt.';
+
+/** The Lucide set: outlines on the 24 grid, stroked at the mock's 1.7 (`system.md` section 1, "Icons"). */
+const LUCIDE_SOURCE = {
+  key: 'lucide', label: 'Lucide', pkg: 'lucide-static', license: 'ISC', box: 24, out: 'LucideIconData.swift', type: 'LucideGlyph',
+  glyphs: LUCIDE_GLYPHS.map(([icon, meaning]) => [camel(icon), icon, meaning]),
+  light: false, lines: true, layerOpacity: 1, outline: 0, lineWidth: 1.7,
+  credit: LUCIDE_CREDIT,
+  doc: ['The frame\'s interface glyphs (spec PT8), from Lucide: outlines on its 24 x 24 grid, every shape a line stroked at `lineWidth`',
+    '(the mock\'s 1.7) with round caps and joins, in one colour; the stroke scales with the icon. `FrameIcon` is how a view picks one.'],
+};
 
 /**
  * One icon set and the Swift enum it becomes. `sourceOpacity` is the opacity the set gives its light layer, `layerOpacity`
@@ -373,12 +450,6 @@ const PHOSPHOR_CREDIT = 'Phosphor Icons, Copyright (c) 2023 Phosphor Icons, MIT 
  * box units), reproduced so the app's glyphs weigh the same.
  */
 const SOURCES = [
-  {
-    key: 'mingcute', label: 'MingCute', prefix: 'mingcute', pkg: '@iconify-json/mingcute', license: 'Apache-2.0', box: 24, suffix: '-line',
-    glyphs: CATEGORY_GLYPHS, out: 'CategoryIconData.swift', type: 'CategoryGlyph', light: false, sourceOpacity: 1, layerOpacity: 1, outline: 0,
-    credit: 'MingCute by MingCute Design, Apache-2.0 (https://www.apache.org/licenses/LICENSE-2.0).\n// Changed from the original: the SVG path data is rewritten as absolute move, line and cubic commands (Apache-2.0 section 4(b)).',
-    doc: ['The category glyphs (spec V5-R10), from MingCute Line: one layer in a 24 x 24 box, drawn in one colour.'],
-  },
   {
     key: 'phosphor', label: 'Phosphor', prefix: 'ph', pkg: '@iconify-json/ph', license: 'MIT', box: 256, suffix: '-duotone',
     glyphs: CONTENT_GLYPHS, out: 'ContentIconData.swift', type: 'ContentGlyph', light: true, sourceOpacity: 0.2, layerOpacity: 0.25, outline: 8,
@@ -393,34 +464,7 @@ const SOURCES = [
     doc: ['The session state glyphs of the glance widget (spec GW-R2), from Phosphor Bold, scaled from its 256 grid to a 24 x 24 box:',
       'one layer, drawn in one colour (the state\'s), with no outline; the Bold weight is already the mock\'s.'],
   },
-  {
-    key: 'phosphor-interface', label: 'Phosphor', prefix: 'ph', pkg: '@iconify-json/ph', license: 'MIT', box: 256, suffix: '-bold',
-    glyphs: INTERFACE_GLYPHS, out: 'InterfaceIconData.swift', type: 'InterfaceGlyph', light: false, sourceOpacity: 1, layerOpacity: 1, outline: 0,
-    credit: PHOSPHOR_CREDIT,
-    doc: ['The content glyphs of the new frame (spec RD37), from Phosphor Bold, scaled from its 256 grid to a 24 x 24 box: one layer,',
-      'drawn in one colour, with no outline. `FrameIcon` is how a view picks one.'],
-  },
-  {
-    key: 'phosphor-severity', label: 'Phosphor', prefix: 'ph', pkg: '@iconify-json/ph', license: 'MIT', box: 256, suffix: '-fill',
-    glyphs: SEVERITY_GLYPHS, out: 'SeverityIconData.swift', type: 'SeverityGlyph', light: false, sourceOpacity: 1, layerOpacity: 1, outline: 0,
-    credit: PHOSPHOR_CREDIT,
-    doc: ['The state glyphs of the new frame, one per severity (spec RD37), from Phosphor Fill, scaled from its 256 grid to a',
-      '24 x 24 box: one layer, drawn in one colour (the severity\'s), with no outline. `FrameIcon` is how a view picks one.'],
-  },
 ];
-
-/** SpaceVibe's own set: not a package, a file of the repo with lines to stroke and dots to fill. */
-const PAGE_SOURCE = {
-  key: 'page', label: 'SpaceVibe', box: 256, suffix: '', glyphs: PAGE_GLYPHS, out: 'PageIconData.swift', type: 'PageGlyph',
-  light: false, lines: true, layerOpacity: 1, outline: 0,
-  credit: 'SpaceVibe\'s own drawing (owner pick 2026-11-20); no third-party licence.',
-  doc: ['The page icons of the new frame (spec RD23), SpaceVibe\'s own Bold set, scaled from its 256 grid to a 24 x 24 box: lines',
-    'stroked at `lineWidth` with round caps and joins, and dots in the solid layer, all in one colour (the page\'s identity tone',
-    'or ink). `FrameIcon` is how a view picks one.'],
-};
-
-/** The packages the generator reads, in argument order. A set names its package; two sets may share one. */
-const PACKAGES = [...new Set(SOURCES.map((source) => source.pkg))];
 
 // MARK: Glyphs
 
@@ -482,30 +526,6 @@ export function packageGlyphs(source, set) {
   return source.glyphs.map(([name, icon, meaning]) => ({ name, icon: icon + source.suffix, meaning, layers: glyphLayers(set, icon + source.suffix, source) }));
 }
 
-/** The glyphs of SpaceVibe's own set (Resources/PageIcons.json): dots in the solid layer, lines stroked at the file's width. */
-export function pageGlyphs(source, file) {
-  if (file.grid !== source.box) throw new Error(`${PAGE_ICONS}: not a ${source.box} grid`);
-  if (!(file.stroke > 0)) throw new Error(`${PAGE_ICONS}: no stroke width`);
-  const held = Object.keys(file.icons).sort().join(', ');
-  const listed = source.glyphs.map(([name]) => name).sort().join(', ');
-  if (held !== listed) throw new Error(`${PAGE_ICONS} holds ${held}; the generator lists ${listed}`);
-  const k = DRAW_BOX / source.box;
-  const glyphs = source.glyphs.map(([name, , meaning]) => {
-    const { lines, dots } = file.icons[name];
-    if (!lines?.length) throw new Error(`${name}: no lines`);
-    for (const dot of dots) if (dot.length !== 3 || !(dot[2] > 0)) throw new Error(`${name}: a dot is [cx, cy, r]`);
-    return {
-      name, icon: name, meaning,
-      layers: {
-        solid: { commands: scaled(dots.flatMap(([cx, cy, r]) => ellipseCommands(cx, cy, r, r)), k), evenOdd: false },
-        light: { commands: [], evenOdd: false },
-        lines: { commands: scaled(lines.flatMap((d) => pathCommands(d)), k) },
-      },
-    };
-  });
-  return { glyphs, lineWidth: file.stroke * k };
-}
-
 /** One set as a Swift enum. `from` is what the header names (a package and its version, or a repo file); `lineWidth` is the
  *  stroke of a set with lines, in the 24 box. */
 export function swiftSource(source, glyphs, from, lineWidth = 0) {
@@ -537,11 +557,15 @@ export function swiftSource(source, glyphs, from, lineWidth = 0) {
     out.push(`        case .${key}: ${names.length ? `[${names.join(', ')}].contains(self)` : 'false'}`);
   }
   out.push('        }', '    }', '');
-  out.push('    func draw(_ layer: GlyphLayer, into p: inout GlyphPen) {', '        switch (self, layer) {');
-  for (const g of built) for (const key of layerKeys) if (drawn(g, key)) out.push(`        case (.${g.name}, .${key}): Self.${g.name}${cap(key)}(&p)`);
-  if (built.some((g) => !drawn(g, 'solid'))) out.push('        case (_, .solid): break');
-  if (!source.light) out.push('        case (_, .light): break');
-  out.push('        }', '    }');
+  if (built.some((g) => layerKeys.some((key) => drawn(g, key)))) {
+    out.push('    func draw(_ layer: GlyphLayer, into p: inout GlyphPen) {', '        switch (self, layer) {');
+    for (const g of built) for (const key of layerKeys) if (drawn(g, key)) out.push(`        case (.${g.name}, .${key}): Self.${g.name}${cap(key)}(&p)`);
+    if (built.some((g) => !drawn(g, 'solid'))) out.push('        case (_, .solid): break');
+    if (!source.light) out.push('        case (_, .light): break');
+    out.push('        }', '    }');
+  } else {
+    out.push('    /// Nothing is filled: every shape is a stroked line.', '    func draw(_ layer: GlyphLayer, into p: inout GlyphPen) {}');
+  }
   if (source.lines) {
     out.push('', '    func drawLines(into p: inout GlyphPen) {', '        switch self {');
     for (const g of built) out.push(`        case .${g.name}: Self.${g.name}Lines(&p)`);
@@ -559,58 +583,81 @@ export function swiftSource(source, glyphs, from, lineWidth = 0) {
   return out.join('\n');
 }
 
+/** The Lucide glyphs from lucide-static's `icon-nodes.json`: every element is a stroked line on the 24 grid, nothing is filled. */
+export function lucideGlyphs(source, nodes) {
+  return source.glyphs.map(([name, icon, meaning]) => {
+    const node = nodes[icon];
+    if (!node) throw new Error(`${icon}: not in lucide-static`);
+    const commands = [];
+    for (const [tag, attrs] of node) {
+      for (const key of Object.keys(attrs)) {
+        if (key === 'fill' || key.startsWith('stroke') || key === 'transform') throw new Error(`${icon}: <${tag} ${key}> is not drawn as a plain line`);
+      }
+      commands.push(...shapeCommands(tag, attrs));
+    }
+    if (!commands.length) throw new Error(`${icon}: no shapes`);
+    return {
+      name, icon, meaning,
+      layers: { solid: { commands: [], evenOdd: false }, light: { commands: [], evenOdd: false }, lines: { commands } },
+    };
+  });
+}
+
 /**
- * The lookup of the new frame: one case per icon the reference mock draws, its raw value the mock's name, and the glyph it takes
- * from the set its role names (RD23, RD37). The session state glyphs come from `StateGlyph`, which the glance widget and
- * `SessionStateGlyph` share; nothing reaches the v5 MingCute or Duotone sets.
+ * The lookup of the frame: one case per icon a view picks, and the Lucide glyph it takes (PT8). The names from before PT8 come
+ * first (`FRAME_NAMES`); every Lucide glyph none of them takes gets a case named after it, so each generated glyph is reachable.
  */
 export function frameSource() {
-  const entries = [
-    ...PAGE_GLYPHS.map(([name, mock, meaning]) => ({ name, raw: mock, glyph: `${PAGE_SOURCE.type}.${name}`, meaning, role: 'own page icon' })),
-    ...INTERFACE_GLYPHS.map(([name, icon, meaning]) => ({ name, raw: icon, glyph: `InterfaceGlyph.${name}`, meaning, role: 'Phosphor Bold' })),
-    ...SEVERITY_GLYPHS.map(([name, icon, meaning]) => ({ name: camel(`${icon}-fill`), raw: `${icon}-fill`, glyph: `SeverityGlyph.${name}`, meaning, role: 'Phosphor Fill' })),
-    ...STATE_GLYPHS.map(([name, icon, meaning]) => ({ name, raw: icon, glyph: `StateGlyph.${name}`, meaning, role: 'Phosphor Bold, shared with the glance widget' })),
-  ].sort((a, b) => a.name.localeCompare(b.name, 'en'));
-  for (const key of ['name', 'raw']) {
-    const seen = new Set();
-    for (const e of entries) {
-      if (seen.has(e[key])) throw new Error(`FrameIcon: ${key} ${e[key]} twice`);
-      seen.add(e[key]);
-    }
+  const lucide = new Map(LUCIDE_SOURCE.glyphs.map(([name, icon, meaning]) => [icon, { name, meaning }]));
+  const entries = FRAME_NAMES.map(([name, icon, meaning]) => {
+    if (!lucide.has(icon)) throw new Error(`FrameIcon.${name}: ${icon} is not in LUCIDE_GLYPHS`);
+    return { name, icon, meaning };
+  });
+  const taken = new Set(entries.map((e) => e.icon));
+  for (const [icon, { name, meaning }] of lucide) if (!taken.has(icon)) entries.push({ name, icon, meaning });
+  entries.sort((a, b) => a.name.localeCompare(b.name, 'en'));
+  const seen = new Set();
+  for (const e of entries) {
+    if (seen.has(e.name)) throw new Error(`FrameIcon: ${e.name} twice`);
+    seen.add(e.name);
   }
   const cap = (s) => s[0].toUpperCase() + s.slice(1);
   const out = [];
   out.push('// Generated by scripts/generate-icons.mjs from its glyph lists. Do not edit; rerun the script.');
   out.push('');
-  out.push('/// Every icon the new frame draws (spec RD23, RD37, RD38), by the name the reference mock gives it (`src/icons.js`): the 8 page');
-  out.push('/// icons from SpaceVibe\'s own set (`PageGlyph`, under the Phosphor names the mock keeps for them), content glyphs from');
-  out.push('/// Phosphor Bold (`InterfaceGlyph`, and the session state glyphs `StateGlyph` shares with the glance widget), state glyphs');
-  out.push('/// from Phosphor Fill (`SeverityGlyph`). It never returns a v5 MingCute or Duotone glyph.');
-  out.push('enum FrameIcon: String, CaseIterable, Sendable {');
-  for (const e of entries) out.push(`    /// ${cap(e.meaning)} (${e.role}).`, `    case ${e.name}${e.name === e.raw ? '' : ` = "${e.raw}"`}`);
-  out.push('', '    /// The glyph `SpaceVibeIcon` draws for this icon.');
-  out.push('    var glyph: any GlyphSource {', '        switch self {');
-  for (const e of entries) out.push(`        case .${e.name}: ${e.glyph}`);
+  out.push('/// Every icon the frame draws (spec PT8), each a Lucide glyph (`LucideGlyph`, the set the dark mock draws). The names from');
+  out.push('/// before PT8 stay, so a screen picks `.skills` or `.trash` as before; every other Lucide glyph the mock draws has a case');
+  out.push('/// named after it (`.listFilter`, `.chevronRight`). It never returns a v5 Phosphor glyph.');
+  out.push('enum FrameIcon: CaseIterable, Sendable {');
+  for (const e of entries) out.push(`    /// ${cap(e.meaning)} (Lucide \`${e.icon}\`).`, `    case ${e.name}`);
+  out.push('', '    /// The glyph `SpaceVibeIcon` and `FrameGlyph` draw for this icon.');
+  out.push('    var glyph: LucideGlyph {', '        switch self {');
+  for (const e of entries) out.push(`        case .${e.name}: .${lucide.get(e.icon).name}`);
   out.push('        }', '    }', '}', '');
   return out.join('\n');
 }
 
 function main() {
-  const paths = process.argv.slice(2);
-  if (paths.length !== PACKAGES.length) {
-    console.error('usage: node scripts/generate-icons.mjs <mingcute icons.json> <phosphor (ph) icons.json>');
+  const [phosphorPath, lucidePath, ...rest] = process.argv.slice(2);
+  if (!phosphorPath || !lucidePath || rest.length) {
+    console.error('usage: node scripts/generate-icons.mjs <@iconify-json/ph icons.json> <lucide-static icon-nodes.json>');
     process.exit(2);
   }
+  const packageOf = (path, name, license) => {
+    const pkg = JSON.parse(readFileSync(join(dirname(path), 'package.json'), 'utf8'));
+    if (pkg.name !== name) throw new Error(`${path} is not ${name}`);
+    if (pkg.license !== license) throw new Error(`${name}: licence changed to ${pkg.license}; check it before shipping`);
+    return pkg;
+  };
+  const phosphor = JSON.parse(readFileSync(phosphorPath, 'utf8'));
   const outputs = SOURCES.map((source) => {
-    const i = PACKAGES.indexOf(source.pkg);
-    const set = JSON.parse(readFileSync(paths[i], 'utf8'));
-    const pkg = JSON.parse(readFileSync(join(dirname(paths[i]), 'package.json'), 'utf8'));
-    if (set.prefix !== source.prefix || pkg.name !== source.pkg) throw new Error(`argument ${i + 1} is not ${source.pkg}`);
-    if (pkg.license !== source.license) throw new Error(`${source.pkg}: licence changed to ${pkg.license}; check it before shipping`);
-    return [join(OUT_DIR, source.out), swiftSource(source, packageGlyphs(source, set), `${source.pkg} ${pkg.version}`)];
+    const pkg = packageOf(phosphorPath, source.pkg, source.license);
+    if (phosphor.prefix !== source.prefix) throw new Error(`${phosphorPath} is not ${source.pkg}`);
+    return [join(OUT_DIR, source.out), swiftSource(source, packageGlyphs(source, phosphor), `${source.pkg} ${pkg.version}`)];
   });
-  const page = pageGlyphs(PAGE_SOURCE, JSON.parse(readFileSync(join(REPO, PAGE_ICONS), 'utf8')));
-  outputs.push([join(OUT_DIR, PAGE_SOURCE.out), swiftSource(PAGE_SOURCE, page.glyphs, PAGE_ICONS, page.lineWidth)]);
+  const lucidePkg = packageOf(lucidePath, LUCIDE_SOURCE.pkg, LUCIDE_SOURCE.license);
+  const lucide = lucideGlyphs(LUCIDE_SOURCE, JSON.parse(readFileSync(lucidePath, 'utf8')));
+  outputs.push([join(OUT_DIR, LUCIDE_SOURCE.out), swiftSource(LUCIDE_SOURCE, lucide, `${LUCIDE_SOURCE.pkg} ${lucidePkg.version}`, LUCIDE_SOURCE.lineWidth)]);
   outputs.push([join(OUT_DIR, 'FrameIcon.swift'), frameSource()]);
   // Nothing is written until every set has been read and checked.
   for (const [file, text] of outputs) {
@@ -620,3 +667,4 @@ function main() {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) main();
+

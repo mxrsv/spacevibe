@@ -435,7 +435,7 @@ Built on 2026-11-23: the owner approved the before/after review of this section 
 - [x] **BL-LAND-29** Download band has a centred backdrop · `P2` `ui` · from M5
   - `download-band.tsx` draws a dot grid and a veil biased to the left behind centred copy. → Remove the dot grid and use a centred radial veil. The redesign (spec L21–L39, 2026-11-27) replaced the download band with the two ending cards of [ending.tsx](../site/components/landing/ending.tsx) (L29), on the reference's dot grid (L24).
 - [x] **BL-LAND-30** Band icons are SpaceVibe's own page icons (`RD23`) · `P2` `ui` · from M5
-  - `band-icon.ts` used Lucide icons; it is now [band-icon.tsx](../site/components/landing/band-icon.tsx). → Inline the 5 Bold page icons from [PageIcons.json](../Resources/PageIcons.json).
+  - `band-icon.ts` used Lucide icons; it is now [band-icon.tsx](../site/components/landing/band-icon.tsx). → Inline the 5 Bold page icons from the app's `Resources/PageIcons.json` (deleted with PT8 on 2026-12-05, when the app moved to Lucide; in git history).
 - [x] **BL-LAND-31** Ledger rows carry the CLI marks · `P2` `ui` · from M5
   - `Ledger` names each CLI with an 8 px dot and has no row dividers. → Use the 14 px brand marks and `divide-y divide-edge`.
 

@@ -3,12 +3,12 @@ import SwiftUI
 import Testing
 @testable import SpaceVibe
 
-/// Every icon comes from a generated set or from SpaceVibe's own verdict glyphs (V5-A4; the v3 rule DL7 it extends): category
-/// glyphs from MingCute Line, sidebar, content and Settings glyphs from Phosphor Duotone, the glance widget's session state
-/// glyphs from Phosphor Bold, the CLI marks from `CLIMark`; no SF Symbol outside `Gallery/`, no size under 12, and a credit
-/// for every set in use. Solar went with the old Settings blocks (2026-11-16). The checks read `allCases`, so a glyph added to a set needs no edit here.
-/// The new frame (RD23, RD37, RD38) draws through `FrameIcon`: page icons from SpaceVibe's own set, content glyphs from Phosphor
-/// Bold, state glyphs from Phosphor Fill; `FrameIconPolicyTests` below holds the reference mock's names.
+/// Every icon comes from a generated set or from SpaceVibe's own verdict glyphs (V5-A4; the v3 rule DL7 it extends): the v5
+/// files' content and Settings glyphs from Phosphor Duotone, the glance widget's session state glyphs from Phosphor Bold, the
+/// CLI marks from `CLIMark`; no SF Symbol outside `Gallery/`, no size under 12, and a credit for every set in use. Solar went
+/// with the old Settings blocks (2026-11-16), MingCute and the own Bold page set with PT8. The checks read `allCases`, so a glyph
+/// added to a set needs no edit here. The frame draws through `FrameIcon`, every glyph a Lucide outline (PT8);
+/// `FrameIconPolicyTests` below holds the dark mock's names.
 @Suite("Icon policy: generated sets")
 struct IconPolicyTests {
     static var appSources: URL { StyleBoundaryTests.appSources }
@@ -23,23 +23,17 @@ struct IconPolicyTests {
         let layers: Int
         let credit: String?
         let licence: String
-        /// Whether the set strokes lines (SpaceVibe's own page set only).
+        /// Whether the set strokes lines (Lucide only).
         var lines = false
     }
 
     static let sets: [GlyphSet] = [
-        GlyphSet(glyphs: CategoryGlyph.allCases, file: "CategoryIconData.swift", package: "@iconify-json/mingcute", suffix: "-line", layers: 1,
-                 credit: "MingCute by MingCute Design", licence: "Apache-2.0"),
         GlyphSet(glyphs: ContentGlyph.allCases, file: "ContentIconData.swift", package: "@iconify-json/ph", suffix: "-duotone", layers: 2,
                  credit: "Phosphor Icons", licence: "MIT"),
         GlyphSet(glyphs: StateGlyph.allCases, file: "StateIconData.swift", package: "@iconify-json/ph", suffix: "-bold", layers: 1,
                  credit: "Phosphor Icons", licence: "MIT"),
-        GlyphSet(glyphs: InterfaceGlyph.allCases, file: "InterfaceIconData.swift", package: "@iconify-json/ph", suffix: "-bold", layers: 1,
-                 credit: "Phosphor Icons", licence: "MIT"),
-        GlyphSet(glyphs: SeverityGlyph.allCases, file: "SeverityIconData.swift", package: "@iconify-json/ph", suffix: "-fill", layers: 1,
-                 credit: "Phosphor Icons", licence: "MIT"),
-        GlyphSet(glyphs: PageGlyph.allCases, file: "PageIconData.swift", package: "Resources/PageIcons.json", suffix: "", layers: 1,
-                 credit: nil, licence: "none", lines: true),
+        GlyphSet(glyphs: LucideGlyph.allCases, file: "LucideIconData.swift", package: "lucide-static 1.87.0", suffix: "", layers: 1,
+                 credit: "Lucide", licence: "ISC", lines: true),
     ]
 
     /// What only the generated sets may draw. `Image(` is allowed in `imageFiles`: the CLI marks are images, not icons, and the
@@ -109,7 +103,7 @@ struct IconPolicyTests {
                 #expect(glyph.layerOpacity > 0 && glyph.layerOpacity <= 1, "\(glyph.iconName)")
                 for layer in [GlyphLayer.solid] + (glyph.hasLightLayer ? [.light] : []) {
                     let path = glyph.path(layer)
-                    // The own set's solid layer holds only its dots, so a glyph of lines alone has none.
+                    // Lucide fills nothing: its solid layer is empty and every shape is a line.
                     if !set.lines { #expect(!path.isEmpty, "\(glyph.iconName) \(layer)") }
                     if !path.isEmpty { #expect(box.contains(path.boundingRect), "\(glyph.iconName) \(layer) leaves its box: \(path.boundingRect)") }
                 }
@@ -121,20 +115,17 @@ struct IconPolicyTests {
                     let stroked = lines.boundingRect.insetBy(dx: -glyph.lineWidth / 2, dy: -glyph.lineWidth / 2)
                     #expect(box.contains(stroked), "\(glyph.iconName) lines leave the box: \(stroked)")
                 } else {
-                    #expect(glyph.lineWidth == 0 && glyph.linePath().isEmpty, "\(glyph.iconName) strokes lines; only the own page set does")
+                    #expect(glyph.lineWidth == 0 && glyph.linePath().isEmpty, "\(glyph.iconName) strokes lines; only Lucide does")
                 }
             }
         }
         // The light layer's opacity: the mock's 25% for Phosphor's (its set gives 20%).
         #expect(ContentGlyph.allCases.allSatisfy { $0.layerOpacity == 0.25 && $0.outlineWidth == 0.75 })
-        #expect(CategoryGlyph.allCases.allSatisfy { $0.outlineWidth == 0 })
         #expect(StateGlyph.allCases.allSatisfy { $0.outlineWidth == 0 })
     }
 
-    @Test("category glyphs are the three MingCute Line icons of V5-R10; the rest come from Phosphor")
-    func categoryAndContent() {
-        let category = Dictionary(uniqueKeysWithValues: CategoryGlyph.allCases.map { (String(describing: $0), $0.iconName) })
-        #expect(category == ["skill": "flash-line", "subagent": "robot-line", "hook": "fish-symbol-line"])
+    @Test("the v5 content glyphs are Phosphor Duotone")
+    func content() {
         // Rules is the mock's checklist glyph, a Phosphor one (D32 names none); the sidebar glyphs are the mock's.
         let content = Dictionary(uniqueKeysWithValues: ContentGlyph.allCases.map { (String(describing: $0), $0.iconName) })
         #expect(content["rule"] == "list-checks-duotone")
@@ -142,8 +133,6 @@ struct IconPolicyTests {
                              ("sun", "sun"), ("moon", "moon"), ("stop", "stop-circle"), ("copy", "copy"), ("bug", "bug")] {
             #expect(content[name] == icon + "-duotone", "\(name)")
         }
-        // A name belongs to one family, so a category glyph is never picked from the content set by mistake.
-        #expect(Set(content.values).isDisjoint(with: Set(category.values)))
     }
 
     @Test("state glyphs are the four Phosphor Bold icons of GW-R2")
@@ -191,20 +180,21 @@ struct IconPolicyTests {
         #expect(Credits.text.contains("SIL Open Font License"))
     }
 
-    @Test("each licence a set asks for is shown: MIT's notice and the Apache-2.0 text in the bundle")
+    @Test("each licence a set asks for is shown: MIT's notice for Phosphor, ISC's for Lucide with its full text in the bundle")
     func licences() throws {
         #expect(Credits.text.contains("Copyright (c) 2023 Phosphor Icons"))
         #expect(Credits.text.contains("The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software."))
-        // Apache-2.0 section 4(a): the text itself, in the About panel or as a file the credit names and the build copies.
-        if !Credits.text.contains("Apache License\n") {
-            let name = "MingCute-Apache-2.0.txt"
-            #expect(Credits.text.contains("Licenses/" + name))
-            let root = StyleBoundaryTests.appSources.deletingLastPathComponent().deletingLastPathComponent()
-            let licence = try String(contentsOf: root.appendingPathComponent("Resources/Licenses/" + name), encoding: .utf8)
-            #expect(licence.contains("Apache License") && licence.contains("Version 2.0, January 2004") && licence.contains("4. Redistribution."))
-            let script = try String(contentsOf: root.appendingPathComponent("scripts/build-app.sh"), encoding: .utf8)
-            #expect(script.contains("Resources/Licenses/*.txt"))
-        }
+        // ISC: the notice and the permission notice; Lucide's Feather icons are MIT, whose notice is in the licence file.
+        #expect(Credits.text.contains("Copyright (c) 2026 Lucide Icons and Contributors"))
+        #expect(Credits.text.contains("provided that the above copyright notice and this permission notice appear in all copies."))
+        let name = "Lucide-ISC.txt"
+        #expect(Credits.text.contains("Licenses/" + name))
+        let root = StyleBoundaryTests.appSources.deletingLastPathComponent().deletingLastPathComponent()
+        let licence = try String(contentsOf: root.appendingPathComponent("Resources/Licenses/" + name), encoding: .utf8)
+        #expect(licence.contains("ISC License") && licence.contains("Copyright (c) 2026 Lucide Icons and Contributors"))
+        #expect(licence.contains("Copyright (c) 2013-present Cole Bemis"))
+        let script = try String(contentsOf: root.appendingPathComponent("scripts/build-app.sh"), encoding: .utf8)
+        #expect(script.contains("Resources/Licenses/*.txt"))
     }
 
     /// A dependency the app ships needs a Credits notice and a licence file in `Resources/Licenses/` that `scripts/build-app.sh` copies into the bundle.
@@ -252,75 +242,47 @@ struct IconPolicyTests {
     }
 }
 
-/// The new frame's icons (RD23, RD37, RD38): every name the reference mock draws resolves through `FrameIcon`, each from the set
-/// its role names, and none from the v5 MingCute or Duotone sets.
-@Suite("Icon policy: the new frame")
+/// The frame's icons (PT8): every glyph `FrameIcon` returns is a Lucide outline, every Lucide icon the dark mock draws resolves,
+/// and the pages take the mock's nav glyphs.
+@Suite("Icon policy: the frame")
 struct FrameIconPolicyTests {
-    /// Every icon name the reference mock draws (`~/scratch/spacevibe-reins/2026-11-20-redesign-v2/mock.html`, 2026-11-21): the
-    /// names its pages pass to `ic(…)` or list as a page, row, menu or capability icon; 49 of the 67 in its icon map.
+    /// Every Lucide icon the dark mock draws (`~/scratch/spacevibe-reins/2026-11-27-kanu-redesign/src/build.mjs` table `P` and
+    /// `src/icons-extra.mjs` table `X`, 2026-12-05), under the name lucide-static 1.87.0 gives the drawn paths.
     static let mockNames: Set<String> = [
-        "anchor-simple", "arrow-clockwise", "arrow-counter-clockwise", "arrow-up", "book-open-text", "broom", "caret-down",
-        "chat-circle-dots", "check", "check-circle", "check-circle-fill", "circle-dashed", "circle-notch", "clock",
-        "clock-counter-clockwise", "copy", "eye", "file-text", "folder-open", "folder-simple", "gauge", "gear", "hard-drives",
-        "info", "info-fill", "link", "lock-key", "lock-simple", "magnifying-glass", "minus", "plugs-connected", "plus", "prohibit",
-        "pulse", "push-pin", "question", "shield-check", "shield-warning", "sidebar-simple", "sliders-horizontal", "stop-circle",
-        "terminal-window", "trash", "tray", "users-three", "warning", "warning-fill", "x", "x-circle-fill",
+        "activity", "arrow-up-right", "book-open", "bookmark", "bot", "brush-cleaning", "check", "chevron-down", "chevron-right",
+        "chevrons-up-down", "circle-check", "circle-dashed", "circle-dot", "circle-exclamation-point", "circle-question-mark",
+        "circle-stop", "clock", "coins", "columns-2", "copy", "copy-plus", "download", "ellipsis", "external-link", "file-text",
+        "flame", "folder", "folder-clock", "folder-open", "gauge", "grip-vertical", "hard-drive", "hard-drive-download", "inbox",
+        "info", "layers", "list-checks", "list-filter", "loader-circle", "lock", "message-circle-more", "minus", "monitor", "moon",
+        "panel-left", "pin", "plug", "plus", "refresh-cw", "rotate-ccw-clock", "search", "settings", "sliders-horizontal", "square",
+        "square-terminal", "sun", "terminal", "trash", "triangle-exclamation-point", "undo-2", "x",
     ]
 
-    /// The mock stores its own page icons under the Phosphor names they replaced (its `apply-icon-set.py`).
-    static let pageIcons: [String: PageGlyph] = [
-        "tray": .inbox, "broom": .clean, "book-open-text": .skills, "users-three": .subagents,
-        "anchor-simple": .hooks, "shield-check": .rules, "gauge": .limits, "pulse": .activity,
+    /// The nav glyphs of the mock (`system.md` section 1, "Icons"; its `book` and `terminal` draw Lucide's `book-open` and
+    /// `square-terminal`).
+    static let pages: [FrameIcon: String] = [
+        .inbox: "inbox", .skills: "layers", .subagents: "bot", .hooks: "plug", .rules: "book-open", .clean: "brush-cleaning",
+        .limits: "gauge", .activity: "activity", .terminalWindow: "square-terminal", .gear: "settings",
     ]
 
-    @Test("every icon name the mock draws resolves, and the frame holds no other")
+    @Test("every Lucide icon the mock draws is generated, and every generated glyph is reachable from FrameIcon")
     func mockNamesResolve() {
-        #expect(Self.mockNames.count == 49)
-        for name in Self.mockNames.sorted() { #expect(FrameIcon(rawValue: name) != nil, "\(name) does not resolve") }
-        let extra = Set(FrameIcon.allCases.map(\.rawValue)).subtracting(Self.mockNames)
-        #expect(extra.isEmpty, "not drawn by the mock: \(extra.sorted())")
+        let generated = Set(LucideGlyph.allCases.map(\.iconName))
+        for name in Self.mockNames.sorted() { #expect(generated.contains(name), "\(name) is not generated") }
+        let reached = Set(FrameIcon.allCases.map(\.glyph))
+        for glyph in LucideGlyph.allCases { #expect(reached.contains(glyph), "\(glyph.iconName) is generated but no FrameIcon takes it") }
     }
 
-    @Test("the 8 page icons come from SpaceVibe's own Bold set")
-    func pages() {
-        #expect(Set(PageGlyph.allCases) == Set(Self.pageIcons.values))
-        for (name, page) in Self.pageIcons {
-            #expect((FrameIcon(rawValue: name)?.glyph as? PageGlyph) == page, "\(name)")
+    @Test("the pages take the mock's nav glyphs")
+    func pageGlyphs() {
+        for (icon, name) in Self.pages { #expect(icon.glyph.iconName == name, "\(icon) is \(icon.glyph.iconName)") }
+    }
+
+    @Test("Lucide is drawn as the mock draws it: outline only, stroke 1.7 on the 24 grid")
+    func outline() {
+        for glyph in LucideGlyph.allCases {
+            #expect(glyph.lineWidth == 1.7 && glyph.outlineWidth == 0 && !glyph.hasLightLayer, "\(glyph.iconName)")
+            #expect(glyph.path(.solid).isEmpty && !glyph.linePath().isEmpty, "\(glyph.iconName) fills a shape")
         }
-        // Bold is stroke 24 on the 256 grid: 2.25 in the 24 box, the mock's 1.875 pt at the sidebar's 20 pt.
-        #expect(PageGlyph.allCases.allSatisfy { $0.lineWidth == 2.25 && $0.outlineWidth == 0 && !$0.hasLightLayer })
-        // Only the page icons are the own set.
-        let own = FrameIcon.allCases.filter { $0.glyph is PageGlyph }.map(\.rawValue)
-        #expect(Set(own) == Set(Self.pageIcons.keys))
-    }
-
-    @Test("content glyphs are Phosphor Bold, state glyphs Phosphor Fill, none is MingCute or Duotone")
-    func roles() {
-        for icon in FrameIcon.allCases {
-            let glyph = icon.glyph
-            #expect(!(glyph is CategoryGlyph) && !(glyph is ContentGlyph), "\(icon) takes a v5 MingCute or Duotone glyph")
-            if Self.pageIcons[icon.rawValue] != nil { continue }
-            if icon.rawValue.hasSuffix("-fill") {
-                #expect(glyph is SeverityGlyph && glyph.iconName == icon.rawValue, "\(icon) is \(glyph.iconName)")
-            } else {
-                // The session state glyphs are the ones `SessionStateGlyph` and the glance widget draw (`StateGlyph`).
-                #expect((glyph is InterfaceGlyph || glyph is StateGlyph) && glyph.iconName == icon.rawValue + "-bold", "\(icon) is \(glyph.iconName)")
-            }
-        }
-        #expect(Set(FrameIcon.allCases.compactMap { $0.glyph as? StateGlyph }) == Set(StateGlyph.allCases))
-        // Every glyph generated for the frame is reachable from it.
-        let reached = Set(FrameIcon.allCases.map { $0.glyph.iconName })
-        let generated: [any GlyphSource] = InterfaceGlyph.allCases + SeverityGlyph.allCases + PageGlyph.allCases
-        for glyph in generated { #expect(reached.contains(glyph.iconName), "\(glyph.iconName) is generated but no FrameIcon takes it") }
-    }
-
-    @Test("the own set's source is committed and holds exactly the page glyphs")
-    func ownSource() throws {
-        let root = StyleBoundaryTests.appSources.deletingLastPathComponent().deletingLastPathComponent()
-        let data = try Data(contentsOf: root.appendingPathComponent("Resources/PageIcons.json"))
-        let json = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
-        #expect(json["grid"] as? Int == 256 && json["stroke"] as? Int == 24)
-        let icons = try #require(json["icons"] as? [String: Any])
-        #expect(Set(icons.keys) == Set(PageGlyph.allCases.map(\.iconName)))
     }
 }

@@ -10,20 +10,19 @@ enum GlyphBox {
     static let side: CGFloat = 24
 }
 
-/// One glyph of a generated icon set (`CategoryIconData.swift`, `ContentIconData.swift`, `StateIconData.swift`, and for the new
-/// frame `PageIconData.swift`, `InterfaceIconData.swift`, `SeverityIconData.swift`): its shapes in the 24 x 24 box and how the
-/// set is drawn. `SpaceVibeIcon` draws any of them.
+/// One glyph of a generated icon set (`ContentIconData.swift` and `StateIconData.swift` for the v5 files, `LucideIconData.swift`
+/// for the frame): its shapes in the 24 x 24 box and how the set is drawn. `SpaceVibeIcon` draws any of them.
 protocol GlyphSource: Sendable {
-    /// The icon of the set this glyph is drawn from, for example `flash-line`.
+    /// The icon of the set this glyph is drawn from, for example `layers`.
     var iconName: String { get }
-    /// False for a single-layer set (MingCute Line).
+    /// False for a single-layer set (Phosphor Bold, Lucide).
     var hasLightLayer: Bool { get }
     /// The opacity of the lighter layer.
     var layerOpacity: Double { get }
     /// A stroke in the glyph's colour added around every shape, in the 24 box (Phosphor's, as the mock draws it); 0 for none.
     var outlineWidth: CGFloat { get }
-    /// The width of the glyph's stroked lines in the 24 box, drawn with round caps and joins over the solid layer; 0 for a set
-    /// that only fills. Only SpaceVibe's own page set (`PageGlyph`) has lines.
+    /// The width of the glyph's stroked lines in the 24 box, drawn with round caps and joins over the solid layer and scaled with
+    /// the icon; 0 for a set that only fills. Only the Lucide set (`LucideGlyph`, outline at the mock's 1.7) has lines.
     var lineWidth: CGFloat { get }
     func evenOdd(_ layer: GlyphLayer) -> Bool
     func draw(_ layer: GlyphLayer, into p: inout GlyphPen)
@@ -122,10 +121,9 @@ enum IconSize: CaseIterable {
 /// current foreground style, so an icon is neutral wherever it sits; `ink` is for the two places that tint one (a state tag, a
 /// banner). Hidden from VoiceOver unless it has a `label`, for an icon that carries meaning on its own.
 ///
-/// Each set has its own label, so a name that exists in two sets never reads two ways: `SpaceVibeIcon(category: .skill)`
-/// (MingCute), `SpaceVibeIcon(content: .stack)` (Phosphor Duotone) and `SpaceVibeIcon(state: .checkCircle)` (Phosphor Bold). The
-/// new frame picks by the mock's name instead: `SpaceVibeIcon(frame: .skills)` (own set), `SpaceVibeIcon(frame: .trash)`
-/// (Phosphor Bold), `SpaceVibeIcon(frame: .warningFill)` (Phosphor Fill).
+/// Each set has its own label, so a name that exists in two sets never reads two ways: `SpaceVibeIcon(content: .stack)` (Phosphor
+/// Duotone) and `SpaceVibeIcon(state: .checkCircle)` (Phosphor Bold) for the v5 files. The frame picks by name instead:
+/// `SpaceVibeIcon(frame: .skills)` or `SpaceVibeIcon(frame: .trash)`, each a Lucide outline (PT8).
 struct SpaceVibeIcon: View {
     let source: any GlyphSource
     /// The drawn side: a v5 `IconSize`'s points, or a new-frame `SizeRole.Icon`'s (`init(frame:size:)` in `FrameGlyph.swift`).
@@ -142,10 +140,6 @@ struct SpaceVibeIcon: View {
         self.side = side
         self.ink = ink
         self.label = label
-    }
-
-    init(category glyph: CategoryGlyph, size: IconSize = .control, ink: Color? = nil, label: String? = nil) {
-        self.init(source: glyph, size: size, ink: ink, label: label)
     }
 
     init(content glyph: ContentGlyph, size: IconSize = .control, ink: Color? = nil, label: String? = nil) {
@@ -172,7 +166,7 @@ struct SpaceVibeIcon: View {
 }
 
 /// A layer's fill, with the set's outline over it where it has one, and the solid layer's stroked lines in a set that has them
-/// (round caps and joins, as the mock's SVG strokes them). One group, so the layer's opacity applies once and a line crossing a
+/// (Lucide: round caps and joins, as the mock's SVG strokes them). One group, so the layer's opacity applies once and a line crossing a
 /// dot never draws darker.
 private struct GlyphLayerView: View {
     let source: any GlyphSource
