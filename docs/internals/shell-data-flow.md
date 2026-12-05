@@ -28,6 +28,7 @@ How the redesign's frame gets its data, derives what each page shows, writes and
 - **Clean's log age is a fact, not page state.** The 30 / 90 / 180 days control writes `FrameFacts.cleanLogAges`, because what can be cleaned, which the sidebar shows too, depends on it (hero = sidebar).
 - **A Clean write is two entries and one Undo.** Equipment goes first through `loadout.removeMany`, then logs and caches through `clean.move`; the toast's one Undo reverts both, newest first (`FrameWriteOutcome.entries`). Once the equipment is gone, a refused, cancelled or partial move is a partial toast (`ToastTone.partial`) with Undo, never a refusal. Cancel cancels the move's own task, so the re-read after it still runs.
 - **The registry is the one list of CLIs.** `limits.read` still carries the v5 `gemini` entry; the world drops every CLI the registry does not list.
+- **Limits opens on the Window that needs you, judged once.** [`LimitsPage`](../../Sources/SpaceVibe/Limits/LimitsPage.swift) turns each `WindowPace` into one judgement (behind, over, at 5% or less, old reading, reset passed, too early, no length, on pace) that the row's word and glyph, the meter's tick colour, the hero's sub-line and the panel's badge and sentence all read, so they cannot disagree. The first-row rule gets the hero's row first (`LimitsPage.selectionOrder`), so opening the page selects `FrameWorld.heroWindow`, and the panel's × selects it again; a route from the countdown pill keeps its own Window, which is listed.
 
 ## Traps
 

@@ -46,10 +46,3 @@ enum TableColumnWidth {
     static let cleanBandFigure: CGFloat = 232
 }
 
-/// The Window row's grid (the mock's `.win-row`): 96, 120, the rest, 200, 20 apart.
-enum WindowRowColumn {
-    static let name: CGFloat = 96
-    static let figure: CGFloat = 120
-    static let reset: CGFloat = 200
-    static let gap = SpaceRole.step20
-}

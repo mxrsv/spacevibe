@@ -58,9 +58,26 @@ enum FigureListRole {
     static let paceTickHalo: CGFloat = 2
     /// At or under this share left a window reads red whatever its pace (mock `.mt.red`: "over or at 5% or less").
     static let paceLowShare = 0.05
-    /// The pace key under a panel meter's head (`.mt-key`): the fill swatch 14 x 6, the tick 2 x 11, 8 before the tick.
-    static let paceKeySwatchWidth: CGFloat = 14
+    /// The meter's key in a card head (`.mt-key`): a 14 x 6 fill swatch, then 8 on a 2 x 11 tick swatch, each 6 from its word.
+    static let paceKeyFillWidth: CGFloat = 14
     static let paceKeyTickHeight: CGFloat = 11
+    static let paceKeyGap = SpaceRole.step6
+    static let paceKeyTickLead = SpaceRole.step8
+    /// The big meter in the panel (`.mt.big`): 8 above it, 12 under it.
+    static let paceBigTop = SpaceRole.step8
+    static let paceBigBottom = SpaceRole.step12
+
+    // A Window row (`.lm .all li.w`, mock L2): 56 high, glyph 16 | name, word and meter | 116 for the share and the reset,
+    // 12 between the columns and 8 between the two lines.
+    static let windowGlyphColumn = SizeRole.icon16
+    static let windowTrailingColumn: CGFloat = 116
+    static let windowLineGap = SpaceRole.step8
+    static let windowCountdownGap = SpaceRole.step6
+    /// The one Unmeasurable line at the list's foot (`li.grp.un`, RD-R10): 56 high, 8 above it.
+    static let unmeasurableTop = SpaceRole.step8
+    static let unmeasurableTextGap = SpaceRole.step2
+    /// A note under a group head wraps by this width, inside the compact list's 520 column too.
+    static let groupNoteMaxWidth: CGFloat = 440
 
     // Inbox (`src/pages/inbox.mjs`): job tiles that filter, finding rows, the kept foot.
     /// An on job tile's edge: the 1 pt border plus the 1 pt inset ring (`.ib-f.on`).

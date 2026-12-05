@@ -392,26 +392,51 @@ struct GroupHeadNote: View {
 /// compact window (S98). `banner` sits over the card head (the stale banner, mock S75); `foot` under the rows, pinned to the
 /// card's bottom (the reading foot, S73).
 ///
-/// - `scrolls` false: the card hugs its rows instead of filling the column (Inbox's clear state, `.ib-clear .all-card`).
-/// - `headTrailing`: a control at the right of the card head instead of the caption (Inbox's agent dropdown, S62); the head
-///   then centres its parts on the control.
+/// - `headTrailing`: a view where the caption goes, on the title's baseline (Limits' meter key).
+/// - `headControl`: a control at the right of the head instead of the caption (Inbox's agent dropdown, S62); the head then
+///   centres its parts on the control.
+/// - `hugsRows`: the card is as tall as its rows while they fit and scrolls inside only when they do not (mock L4, Inbox's
+///   clear state `.ib-clear .all-card`).
+/// - A card with no title and nothing at the head's right has no head (Inbox's clear state, `.ib-quiet`).
 struct ListCard<Rows: View, Banner: View, Foot: View>: View {
     let title: String
     var caption = ""
     var fades = false
-    var scrolls = true
-    var headTrailing: AnyView?
     let rows: Rows
     let banner: Banner
     let foot: Foot
+    private var trailing: AnyView?
+    private var trailingIsControl = false
+    private var hugs = false
 
-    init(_ title: String, caption: String = "", fades: Bool = false, scrolls: Bool = true, headTrailing: AnyView? = nil,
-         @ViewBuilder rows: () -> Rows, @ViewBuilder banner: () -> Banner, @ViewBuilder foot: () -> Foot) {
+    /// The card head's right end is `view` instead of the caption.
+    func headTrailing<V: View>(@ViewBuilder _ view: () -> V) -> ListCard {
+        var copy = self
+        copy.trailing = AnyView(view())
+        copy.trailingIsControl = false
+        return copy
+    }
+
+    /// The card head's right end is a control, and the head centres on it.
+    func headControl<V: View>(@ViewBuilder _ view: () -> V) -> ListCard {
+        var copy = self
+        copy.trailing = AnyView(view())
+        copy.trailingIsControl = true
+        return copy
+    }
+
+    /// The card is as tall as its rows while they fit.
+    func hugsRows() -> ListCard {
+        var copy = self
+        copy.hugs = true
+        return copy
+    }
+
+    init(_ title: String, caption: String = "", fades: Bool = false, @ViewBuilder rows: () -> Rows, @ViewBuilder banner: () -> Banner,
+         @ViewBuilder foot: () -> Foot) {
         self.title = title
         self.caption = caption
         self.fades = fades
-        self.scrolls = scrolls
-        self.headTrailing = headTrailing
         self.rows = rows()
         self.banner = banner()
         self.foot = foot()
@@ -420,12 +445,24 @@ struct ListCard<Rows: View, Banner: View, Foot: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             banner.padding(.horizontal, SpaceRole.step20)
-            if !title.isEmpty || headTrailing != nil { head }
-            if scrolls {
-                scrollingRows
-            } else {
-                VStack(spacing: 0) { rows }
-                    .padding(.horizontal, SpaceRole.step12)
+            if !title.isEmpty || trailing != nil { head }
+            Group {
+                if hugs {
+                    // The hidden copy only measures the rows at the card's width; the scroll view draws them.
+                    HuggingRowsLayout {
+                        rowStack.hidden().accessibilityHidden(true).allowsHitTesting(false)
+                        SpaceVibeScrollView { rowStack }
+                    }
+                } else {
+                    SpaceVibeScrollView { rowStack }
+                }
+            }
+            .overlay(alignment: .bottom) {
+                if fades {
+                    LinearGradient(colors: [ColorRole.groupSurface.opacity(0), ColorRole.groupSurface], startPoint: .top, endPoint: .bottom)
+                        .frame(height: FigureListRole.listFade)
+                        .allowsHitTesting(false)
+                }
             }
             foot.padding(.horizontal, SpaceRole.step20)
         }
@@ -436,33 +473,41 @@ struct ListCard<Rows: View, Banner: View, Foot: View>: View {
         .clipShape(CornerRoleShape(.radius(RadiusRole.step14)))
     }
 
-    private var scrollingRows: some View {
-        SpaceVibeScrollView {
-            VStack(spacing: 0) { rows }
-                .padding(.horizontal, SpaceRole.step12)
-        }
-        .overlay(alignment: .bottom) {
-            if fades {
-                LinearGradient(colors: [ColorRole.groupSurface.opacity(0), ColorRole.groupSurface], startPoint: .top, endPoint: .bottom)
-                    .frame(height: FigureListRole.listFade)
-                    .allowsHitTesting(false)
-            }
-        }
-    }
-
-    /// The card head; a card with no title and no control has none (Inbox's clear state, `.ib-quiet`).
     private var head: some View {
-        HStack(alignment: headTrailing == nil ? .firstTextBaseline : .center, spacing: SpaceRole.step12) {
+        HStack(alignment: trailingIsControl ? .center : .firstTextBaseline, spacing: SpaceRole.step12) {
             Text(title).typeRole(.bodyMedium).foregroundStyle(ColorRole.ink).lineLimit(1)
             Spacer(minLength: 0)
-            if let headTrailing {
-                headTrailing
+            if let trailing {
+                trailing
             } else if !caption.isEmpty {
                 FigureText(caption, role: .quiet).foregroundStyle(ColorRole.ink3).lineLimit(1)
             }
         }
         .padding(.horizontal, SpaceRole.step20)
-        .padding(.bottom, headTrailing == nil ? SpaceRole.step8 : SpaceRole.step6)
+        .padding(.bottom, trailingIsControl ? SpaceRole.step6 : SpaceRole.step8)
+    }
+
+    private var rowStack: some View {
+        VStack(spacing: 0) { rows }
+            .padding(.horizontal, SpaceRole.step12)
+    }
+}
+
+/// `ListCard.hugsRows`: two subviews, the rows to measure and the scroll view that draws them. The height is the rows' own
+/// height at the offered width, capped by the height offered, so the card hugs short lists and scrolls long ones.
+private struct HuggingRowsLayout: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let rows = subviews.first else { return .zero }
+        let width = proposal.width
+        let natural = rows.sizeThatFits(ProposedViewSize(width: width, height: nil))
+        let height = proposal.height.map { min($0, natural.height) } ?? natural.height
+        return CGSize(width: width ?? natural.width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for subview in subviews {
+            subview.place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(width: bounds.width, height: bounds.height))
+        }
     }
 }
 

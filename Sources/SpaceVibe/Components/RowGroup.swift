@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// A group of rows on the group surface (DS-R10 "Row" sits inside it; the mock's `.grp`): the one block every list, table and
-/// skeleton stacks its rows in, top to bottom with no gap, full width, on `groupSurface()`. A padded card is `GroupCard`.
+/// skeleton stacks its rows in, top to bottom with no gap, full width, on `groupSurface()`.
 ///
 /// A table gives its head row as `head` (a `RowTableHead` or the page's own): the head is pinned while its rows scroll under
 /// it, on the group's ground, until the group itself leaves the screen (the mock's `.grp>.th{position:sticky}`). Pinning

@@ -94,7 +94,7 @@ struct InboxListCard: View {
 
     /// Nothing needs the owner (mock S59, `inbox-clear`): one quiet sentence and the kept foot, the card as tall as they are.
     private func clearCard(_ actions: InboxActions) -> some View {
-        ListCard("", scrolls: false) {
+        ListCard("") {
             Text("Nothing needs you right now.")
                 .typeRole(.pageText)
                 .foregroundStyle(ColorRole.ink2)
@@ -107,10 +107,11 @@ struct InboxListCard: View {
         } foot: {
             keptFoot(actions)
         }
+        .hugsRows()
     }
 
     private func rowsCard(_ actions: InboxActions) -> some View {
-        ListCard(page.listTitle, headTrailing: AnyView(InboxAgentPicker(state: state, world: actions.world))) {
+        ListCard(page.listTitle) {
             if page.isSearchMiss {
                 FrameSearchNoMatch(items: InboxPage.searchItems, search: actions.model.search)
             } else if page.groups.isEmpty {
@@ -135,6 +136,7 @@ struct InboxListCard: View {
         } foot: {
             keptFoot(actions)
         }
+        .headControl { InboxAgentPicker(state: state, world: actions.world) }
     }
 
     @ViewBuilder

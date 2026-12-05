@@ -164,7 +164,7 @@ private struct SettingsLimitsPane: View {
             let pasteboard = NSPasteboard.general
             pasteboard.clearContents()
             pasteboard.setString(SettingsLimitsWording.command(remove: remove), forType: .string)
-            context.toast(LimitsCards.copiedMessage, .info)
+            context.toast(LimitsPage.copiedMessage, .info)
         } label: {
             PushButtonLabel(title, icon: .copy, size: .small)
         }

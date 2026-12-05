@@ -49,7 +49,7 @@ struct FramePageSwitchTests {
         #expect(Self.settled(.skills, width: 1440, sidebarHidden: false, height: 600).bottomPadding == 16 && wide.bottomPadding == 24)
     }
 
-    @Test("the split: list 584 and the panel the rest from 1360, list 520 below, a sheet below 1100; Clean and Limits have none")
+    @Test("the split: list 584 and the panel the rest from 1360, list 520 below, a sheet below 1100; Clean has none")
     func splitPerPage() {
         for width in Self.widths {
             for page in FramePage.allCases {

@@ -193,25 +193,3 @@ struct PanelCode: View {
         }
     }
 }
-
-/// The head over a panel's pace meter (`.card-head` "Pace" with `.mt-key`, mock S106): the 13/500 title at the left, the key
-/// at the right (a `meterFillHigh` swatch "Left", an `ink2` tick "Time left"), 12 `ink3`.
-struct PanelPaceHead: View {
-    var title = "Pace"
-
-    var body: some View {
-        HStack(spacing: SpaceRole.step6) {
-            Text(title).typeRole(.bodyMedium).foregroundStyle(ColorRole.ink)
-            Spacer(minLength: 0)
-            Capsule().fill(ColorRole.meterFillHigh)
-                .frame(width: FigureListRole.paceKeySwatchWidth, height: FigureListRole.paceMeter)
-            Text("Left").typeRole(.quiet).foregroundStyle(ColorRole.ink3)
-            Capsule().fill(ColorRole.ink2)
-                .frame(width: FigureListRole.paceTickWidth, height: FigureListRole.paceKeyTickHeight)
-                .padding(.leading, SpaceRole.step8)
-            Text("Time left").typeRole(.quiet).foregroundStyle(ColorRole.ink3)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title): the bar is the share left, the tick the share of time left")
-    }
-}

@@ -88,7 +88,8 @@ enum ShotRenderer {
             if let pages = framePages(forScreen: screen) {
                 try requireSyntheticHome(environment)
                 try writeFrame(on: pages, into: directory)
-                // Limits adds its page in every state from synthetic readings (RB-R6).
+                // Limits draws its page in every mock state from synthetic readings (PT-R4, `LimitsFrameShots`); its default
+                // state replaces the live frame's `frame-limits-1440-*`, which ImageRenderer draws before any read.
                 if screen == FramePage.limits.rawValue { try LimitsFrameShots.run(into: directory) }
                 // The `shell` run adds the design system and the blocks.
                 if screen == "shell" { try writeFrameGalleries(into: directory) }

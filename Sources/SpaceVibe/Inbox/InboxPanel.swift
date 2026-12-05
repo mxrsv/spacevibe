@@ -67,7 +67,7 @@ struct InboxPanel: View {
             let meter = InboxPanelFacts.pace(pace)
             VStack(alignment: .leading, spacing: SpaceRole.step8) {
                 PanelStatsRow(stats: stats)
-                PanelPaceHead()
+                PaceSectionHead(title: "Pace")
                 PaceMeter(leftShare: meter.left, timeLeftShare: meter.timeLeft, tone: meter.tone, big: true)
                     .padding(.vertical, SpaceRole.step6)
             }
