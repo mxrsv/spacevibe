@@ -122,6 +122,8 @@ struct CleanPlan: Equatable, Sendable {
         let cli: String
         /// The ages that hold a log (a bucket holds every older age too), ascending; the age control offers these.
         let ages: [Int]
+        /// Every bucket that holds a log, ascending: the panel lists them as nested facts (a bucket holds every older age).
+        var buckets: [CoreCleanBucket] = []
         let ageDays: Int
         let files: Int
         let bytes: Int64
@@ -182,8 +184,8 @@ struct CleanPlan: Equatable, Sendable {
             let wanted = logAge[cli.cli] ?? Self.defaultLogAge
             let age = ages.contains(wanted) ? wanted : ages.contains(Self.defaultLogAge) ? Self.defaultLogAge : ages[0]
             let bucket = buckets.first { $0.olderThanDays == age }!
-            return LogRow(cli: cli.cli, ages: ages, ageDays: age, files: bucket.files, bytes: bucket.bytes, lock: locks.logs[cli.cli],
-                          isUnreadable: false)
+            return LogRow(cli: cli.cli, ages: ages, buckets: buckets, ageDays: age, files: bucket.files, bytes: bucket.bytes,
+                          lock: locks.logs[cli.cli], isUnreadable: false)
         }
         caches = scanned.flatMap { cli in
             cli.caches.filter { $0.bytes > 0 || $0.entries > 0 }.map { CacheRow(cli: cli.cli, cache: $0, lock: locks.caches[cli.cli]) }

@@ -112,7 +112,8 @@ struct FrameSidebarValue: Equatable, Sendable {
         case .count(let n, _): self.init(text: NumberWording.count(n), criticalCount: criticalCount)
         case .percentLeft(_, _, isOver: true): self.init(text: Self.overLimit)
         case .percentLeft(let left, _, _): self.init(text: "\(WindowPace.percentText(left)) left")
-        case .bytes(let bytes): self.init(text: NumberWording.bytes(bytes))
+        // Clean's figure in MB only, as its hero draws it (mock D47).
+        case .bytes(let bytes): self.init(text: NumberWording.megabytes(bytes))
         }
     }
 

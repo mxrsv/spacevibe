@@ -54,6 +54,8 @@ enum LucideGlyph: CaseIterable, GlyphSource {
     case copy
     /// Copy to another CLI.
     case copyPlus
+    /// A cache folder (Clean).
+    case database
     /// An update to download.
     case download
     /// More actions.
@@ -120,6 +122,8 @@ enum LucideGlyph: CaseIterable, GlyphSource {
     case refreshCw
     /// The Journal (history).
     case rotateCcwClock
+    /// Session logs (Clean).
+    case scrollText
     /// Search.
     case search
     /// The Settings page.
@@ -172,6 +176,7 @@ enum LucideGlyph: CaseIterable, GlyphSource {
         case .columns2: "columns-2"
         case .copy: "copy"
         case .copyPlus: "copy-plus"
+        case .database: "database"
         case .download: "download"
         case .ellipsis: "ellipsis"
         case .externalLink: "external-link"
@@ -205,6 +210,7 @@ enum LucideGlyph: CaseIterable, GlyphSource {
         case .plus: "plus"
         case .refreshCw: "refresh-cw"
         case .rotateCcwClock: "rotate-ccw-clock"
+        case .scrollText: "scroll-text"
         case .search: "search"
         case .settings: "settings"
         case .shieldExclamationPoint: "shield-exclamation-point"
@@ -262,6 +268,7 @@ enum LucideGlyph: CaseIterable, GlyphSource {
         case .columns2: Self.columns2Lines(&p)
         case .copy: Self.copyLines(&p)
         case .copyPlus: Self.copyPlusLines(&p)
+        case .database: Self.databaseLines(&p)
         case .download: Self.downloadLines(&p)
         case .ellipsis: Self.ellipsisLines(&p)
         case .externalLink: Self.externalLinkLines(&p)
@@ -295,6 +302,7 @@ enum LucideGlyph: CaseIterable, GlyphSource {
         case .plus: Self.plusLines(&p)
         case .refreshCw: Self.refreshCwLines(&p)
         case .rotateCcwClock: Self.rotateCcwClockLines(&p)
+        case .scrollText: Self.scrollTextLines(&p)
         case .search: Self.searchLines(&p)
         case .settings: Self.settingsLines(&p)
         case .shieldExclamationPoint: Self.shieldExclamationPointLines(&p)
@@ -442,6 +450,12 @@ enum LucideGlyph: CaseIterable, GlyphSource {
         p.m(12, 15); p.l(18, 15)
         p.m(10, 8); p.l(20, 8); p.c(21.105, 8, 22, 8.895, 22, 10); p.l(22, 20); p.c(22, 21.105, 21.105, 22, 20, 22); p.l(10, 22); p.c(8.895, 22, 8, 21.105, 8, 20); p.l(8, 10); p.c(8, 8.895, 8.895, 8, 10, 8); p.z()
         p.m(4, 16); p.c(2.9, 16, 2, 15.1, 2, 14); p.l(2, 4); p.c(2, 2.9, 2.9, 2, 4, 2); p.l(14, 2); p.c(15.1, 2, 16, 2.9, 16, 4)
+    }
+
+    private static func databaseLines(_ p: inout GlyphPen) {
+        p.m(3, 5); p.c(3, 6.657, 7.029, 8, 12, 8); p.c(16.971, 8, 21, 6.657, 21, 5); p.c(21, 3.343, 16.971, 2, 12, 2); p.c(7.029, 2, 3, 3.343, 3, 5); p.z()
+        p.m(3, 5); p.l(3, 19); p.c(3, 20.657, 7.029, 22, 12, 22); p.c(16.971, 22, 21, 20.657, 21, 19); p.l(21, 5)
+        p.m(3, 12); p.c(3, 13.657, 7.029, 15, 12, 15); p.c(16.971, 15, 21, 13.657, 21, 12)
     }
 
     private static func downloadLines(_ p: inout GlyphPen) {
@@ -634,6 +648,13 @@ enum LucideGlyph: CaseIterable, GlyphSource {
         p.m(3, 12); p.c(3, 16.971, 7.029, 21, 12, 21); p.c(16.971, 21, 21, 16.971, 21, 12); p.c(21, 7.029, 16.971, 3, 12, 3); p.c(9.484, 3.009, 7.069, 3.991, 5.26, 5.74); p.l(3, 8)
         p.m(3, 3); p.l(3, 8); p.l(8, 8)
         p.m(12, 7); p.l(12, 12); p.l(16, 14)
+    }
+
+    private static func scrollTextLines(_ p: inout GlyphPen) {
+        p.m(15, 12); p.l(10, 12)
+        p.m(15, 8); p.l(10, 8)
+        p.m(19, 17); p.l(19, 5); p.c(19, 3.895, 18.105, 3, 17, 3); p.l(4, 3)
+        p.m(8, 21); p.l(20, 21); p.c(21.105, 21, 22, 20.105, 22, 19); p.l(22, 18); p.c(22, 17.448, 21.552, 17, 21, 17); p.l(11, 17); p.c(10.448, 17, 10, 17.448, 10, 18); p.l(10, 19); p.c(10, 20.105, 9.105, 21, 8, 21); p.c(6.895, 21, 6, 20.105, 6, 19); p.l(6, 5); p.c(6, 3.895, 5.105, 3, 4, 3); p.c(2.895, 3, 2, 3.895, 2, 5); p.l(2, 7); p.c(2, 7.552, 2.448, 8, 3, 8); p.l(6, 8)
     }
 
     private static func searchLines(_ p: inout GlyphPen) {

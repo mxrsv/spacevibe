@@ -212,8 +212,8 @@ struct CleanWriteTests {
         let state = CleanPageState.of(model)
         #expect(CleanPageState.of(model) === state, "one page state per model")
         let actions = CleanActions(model: model, state: state, page: CleanPage(CleanSynthetic.inputs(.normal, clis: 2)), world: CleanSynthetic.world(.normal, clis: 2))
-        actions.setAge(30, cli: "codex")
-        #expect(model.store.facts.cleanLogAges == ["codex": 30])
+        actions.setAge(30)
+        #expect(model.store.facts.cleanLogAges == ["claude": 30, "codex": 30], "one age for every CLI (mock C3)")
     }
 
     @Test("the usage scan's problems are kept for Clean's band, and start reads clean.scan once (RD45)")
@@ -277,8 +277,8 @@ struct CleanWriteTests {
         #expect(state.ticked.isEmpty, "unticked once the move answered, while the re-read still runs")
         #expect(model.writes.isPending(FrameWrite.cleanControl))
         let during = CleanPage(inputs, ticked: ["caches:none", "logs:codex"], move: state.run.snapshot, isWriting: true)
-        #expect(during.phase == .ready && !during.primary.isEnabled && during.rows.allSatisfy { !$0.isOpen })
-        #expect(during.sections.allSatisfy { $0.pick == .none })
+        #expect(during.phase == .ready && during.rows.allSatisfy { !$0.isOpen })
+        #expect(actions.isWriting, "the review's button is disabled while Clean's write is pending")
         await gate.open()
         #expect(await task?.value == true)
         #expect(!model.writes.isPending(FrameWrite.cleanControl))

@@ -1,20 +1,27 @@
 import SwiftUI
 
 extension FramePageContent {
-    /// The Clean region (RB-R5): `FrameRegions` hands it the frame's model; a shot passes `fixed` inputs and a prepared page
-    /// state. No panel (RD-R14 retires the static Clean inspector); the header holds the one `Remove …`, the filter row Scan
-    /// Again.
+    /// The Clean region (PT-R4, the dark mock's `src/pages/clean.mjs`): `FrameRegions` hands it the frame's model; a shot
+    /// passes `fixed` inputs and a prepared page state. The hero row, the list card and the panel are separate views the frame
+    /// places (`CleanHeroRow`, `CleanListCard`, `CleanPanel`); all read one `CleanPage`. No filter row (mock C11).
     @MainActor
     static func clean(model: FrameModel, fixed: CleanInputs? = nil, state: CleanPageState? = nil) -> FramePageContent {
         let state = state ?? CleanPageState.of(model)
         let inputs = fixed ?? .live(model.store)
-        let page = CleanPage(inputs, ticked: state.ticked, move: inputs.move ?? state.run.snapshot,
-                             isWriting: model.writes.isPending(FrameWrite.cleanControl))
+        let page = CleanPage(inputs, ticked: state.ticked, isSelecting: state.isSelecting, move: inputs.move ?? state.run.snapshot,
+                             isWriting: model.writes.isPending(FrameWrite.cleanControl), query: model.search.query)
         let actions = CleanActions(model: model, state: state, page: page, world: inputs.world)
+        let selection = fixed == nil ? model.router.route.selection : inputs.selection
+        let failed = page.phase == .failed
         return FramePageContent(
-            filters: AnyView(CleanFilterRow(page: page, isMeasuring: inputs.isMeasuring, actions: actions)),
-            headerButton: page.primary == .hidden ? nil : AnyView(CleanRemoveButton(page: page, actions: actions)),
-            body: AnyView(CleanList(page: page, state: state, actions: actions, measuresOnOpen: fixed == nil)),
+            // The scan failed with nothing read before: the failed card alone (mock S74), as on Skills and Inbox.
+            hero: failed ? nil : AnyView(CleanHeroRow(page: page)),
+            searchItems: failed ? nil : "items",
+            headerButton: AnyView(CleanSelectButton(page: page, actions: actions)),
+            body: AnyView(CleanListCard(page: page, selection: selection, state: state, actions: actions, measuresOnOpen: fixed == nil)),
+            inspector: AnyView(CleanPanel(page: page, selection: selection, world: inputs.world, now: inputs.now, actions: actions)),
+            ownsPanel: true,
+            overlayActions: nil,
             dialog: state.confirming.flatMap { $0.routeRevision == model.router.revision ? $0 : nil }.map { confirmation in
                 FrameDialog(id: "clean.confirm", cancel: actions.cancelConfirmation) {
                     CleanConfirmationDialog(confirmation: confirmation, actions: actions)
@@ -23,8 +30,8 @@ extension FramePageContent {
     }
 }
 
-/// The removal that names its readers first (RD-R11; the mock's `rmConfirm`, only at 3+ CLIs where a file is shared), as the
-/// page's dialog over the whole window (RD-R16). Confirming runs the whole selection, logs and caches included.
+/// The removal that names its readers first (RD-R11; only at 3+ CLIs, where a file is shared), as the page's dialog over the
+/// whole window (RD-R16). Confirming runs the whole press, logs and caches included.
 struct CleanConfirmationDialog: View {
     let confirmation: CleanConfirmation
     let actions: CleanActions
@@ -35,47 +42,18 @@ struct CleanConfirmationDialog: View {
     }
 }
 
-/// The filter row: the mock draws none on Clean, but Scan Again needs a home now the toolbar is gone, so it sits at the row's
-/// right edge as a small button.
-struct CleanFilterRow: View {
+/// The header's button (`btn('listChecks', 'Select')` / `btn('check', 'Done')`, mock S32, S47): select mode on and off.
+/// Disabled while the sizes are measured, when nothing is listed, and while a Clean write runs.
+struct CleanSelectButton: View {
     let page: CleanPage
-    let isMeasuring: Bool
     let actions: CleanActions
 
     var body: some View {
-        Spacer(minLength: 0)
-        CleanScanAgainButton(page: page, isMeasuring: isMeasuring, actions: actions)
-    }
-}
-
-/// Scan Again (the mock's `rescan`): `clean.scan` on demand, disabled while it measures or a move runs, with no spinner of
-/// its own: the hero's `…`, the band's "Measuring…" and the header's `Measuring…` already show the scan.
-struct CleanScanAgainButton: View {
-    let page: CleanPage
-    let isMeasuring: Bool
-    let actions: CleanActions
-    @Environment(ToastCenter.self) private var toasts
-
-    var body: some View {
-        CommandButton("Scan Again", icon: .arrowClockwise) { actions.using(toasts).scanAgain() }
-            .disabled(!page.canScanAgain || isMeasuring)
-    }
-}
-
-/// The header's `Remove …` (RD-R2): the trash glyph and the selected bytes or count, never primary (RD-R9); `Select` disabled
-/// at zero (mock S47); `Measuring…` and `Moving 58%` disabled with their spinner.
-struct CleanRemoveButton: View {
-    let page: CleanPage
-    let actions: CleanActions
-    @Environment(ToastCenter.self) private var toasts
-
-    var body: some View {
-        let title = page.primary.title
-        CommandButton(title, icon: page.primary.isLoading ? nil : page.primary.isEnabled ? .trash : .listChecks, size: .header,
-                      isLoading: page.primary.isLoading) {
-            actions.using(toasts).remove()
+        let selecting = page.isSelecting
+        CommandButton(selecting ? "Done" : FrameHeaderButton.selectTitle, icon: selecting ? .check : .listChecks, size: .header) {
+            actions.toggleSelecting()
         }
-        .disabled(!page.primary.isEnabled)
-        .help(page.primary.isEnabled || page.primary.isLoading ? title : FrameHeaderButton.selectHelp)
+        .disabled(!(page.canSelect || selecting) || actions.isWriting)
+        .help(selecting ? "Leave select mode" : "Tick items to clean several at once")
     }
 }

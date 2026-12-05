@@ -52,6 +52,8 @@ enum FrameIcon: CaseIterable, Sendable {
     case copy
     /// Copy to another CLI (Lucide `copy-plus`).
     case copyPlus
+    /// A cache folder (Clean) (Lucide `database`).
+    case database
     /// An update to download (Lucide `download`).
     case download
     /// More actions (Lucide `ellipsis`).
@@ -118,6 +120,8 @@ enum FrameIcon: CaseIterable, Sendable {
     case question
     /// The Rules page (Lucide `book-open`).
     case rules
+    /// Session logs (Clean) (Lucide `scroll-text`).
+    case scrollText
     /// An open rule (an Inbox finding) (Lucide `shield-exclamation-point`).
     case shieldWarning
     /// Hide the sidebar, show the inspector; the inspector's empty state (Lucide `panel-left`).
@@ -176,6 +180,7 @@ enum FrameIcon: CaseIterable, Sendable {
         case .columns2: .columns2
         case .copy: .copy
         case .copyPlus: .copyPlus
+        case .database: .database
         case .download: .download
         case .ellipsis: .ellipsis
         case .externalLink: .externalLink
@@ -209,6 +214,7 @@ enum FrameIcon: CaseIterable, Sendable {
         case .pushPin: .pin
         case .question: .circleQuestionMark
         case .rules: .bookOpen
+        case .scrollText: .scrollText
         case .shieldWarning: .shieldExclamationPoint
         case .sidebarSimple: .panelLeft
         case .skills: .layers

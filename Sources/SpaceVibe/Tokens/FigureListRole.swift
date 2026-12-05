@@ -92,6 +92,19 @@ enum FigureListRole {
     static let kindTileGlyph = SizeRole.icon14
     /// The kept foot sits 6 under the rows (`.ib-foot{margin-top:6px}`), its toggle row 40 high.
     static let keptFootTop = SpaceRole.step6
+
+    // Clean (`src/pages/clean.mjs`): a sized row (grid `[18px] 26px 1fr auto 64px 80px`), the panel's log buckets.
+    /// The size meter or "In use" column of a sized row.
+    static let sizeMeterColumn: CGFloat = 64
+    /// The size column, right-aligned.
+    static let sizeColumn: CGFloat = 80
+    /// A size skeleton (`sk(48, 11)`) and a group total's (`sk(44, 12)`).
+    static let sizePendingWidth: CGFloat = 48
+    static let totalPendingWidth: CGFloat = 44
+    /// A log bucket row of the panel (`.cl-bk`): the age 90, the meter 90 and the size 52 wide.
+    static let bucketAgeColumn: CGFloat = 90
+    static let bucketMeterWidth: CGFloat = 90
+    static let bucketSizeColumn: CGFloat = 52
 }
 
 extension OpacityRole {

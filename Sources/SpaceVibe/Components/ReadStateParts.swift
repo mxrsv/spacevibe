@@ -27,8 +27,8 @@ enum ReadingFootText {
     static func agentStep(_ index: Int, of total: Int) -> String { "agent \(index) of \(total)" }
 
     /// The line read aloud: "Reading ~/.codex/skills, agent 2 of 5".
-    static func spoken(path: String?, step: String?) -> String {
-        ["Reading" + (path.map { " \($0)" } ?? ""), step].compactMap { $0 }.joined(separator: ", ")
+    static func spoken(path: String?, step: String?, verb: String = "Reading") -> String {
+        [verb + (path.map { " \($0)" } ?? ""), step].compactMap { $0 }.joined(separator: ", ")
     }
 }
 
@@ -37,6 +37,8 @@ enum ReadingFootText {
 struct ReadingFoot: View {
     var path: String?
     var step: String?
+    /// The word before the path: "Reading", or "Measuring" while Clean measures sizes (`clean-measuring`).
+    var verb = "Reading"
 
     var body: some View {
         HStack(spacing: PendingRole.readingGap) {
@@ -57,11 +59,11 @@ struct ReadingFoot: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .top) { PanelHairline() }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(ReadingFootText.spoken(path: path, step: step))
+        .accessibilityLabel(ReadingFootText.spoken(path: path, step: step, verb: verb))
     }
 
     private var line: Text {
-        var text = Text("Reading").typeRole(.quiet).foregroundStyle(ColorRole.ink3)
+        var text = Text(verb).typeRole(.quiet).foregroundStyle(ColorRole.ink3)
         if let path {
             text = text + Text(" ").typeRole(.quiet) + Text(path).typeRole(.mono).foregroundStyle(ColorRole.ink2)
         }
