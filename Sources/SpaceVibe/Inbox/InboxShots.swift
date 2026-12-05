@@ -1,79 +1,78 @@
 import SwiftUI
 
-/// The redesign's Inbox shots (`SPACEVIBE_SHOT_SCREEN=inbox`): every page state of RD-R13 from the
-/// in-memory readings of `InboxSynthetic`, at 2 and 10 CLIs, in both looks, dark only (PT4), beside the mock's same state
-/// (`mock.html?page=inbox&state=<state>&nclis=<n>`). Files are `frame-inbox-<shot>-<width>-<look>-dark.png`, 1440 wide unless the shot names a width:
+/// The Inbox shots (`SPACEVIBE_SHOT_SCREEN=inbox`) from the in-memory readings of `InboxSynthetic`, in both looks, dark only
+/// (PT4), each named to pair with the dark mock's shot (`out/<name>.png`). Files are
+/// `frame-inbox[-<state>]-1440-<look>-dark.png`:
 ///
-/// A shot with no selection of its own selects the first row shown, as the page does on opening (RD44).
+/// - `frame-inbox` (the first finding, a dead Hook, selected: `inbox`), `kept` (the kept foot open: `inbox-kept`), `filter`
+///   (the Control tile filters the list, the failing Hook selected: `inbox-filter`), `skill` (a Never ran Skill:
+///   `inbox-skill`), `balance` (the Balance gap: `inbox-balance`), `hook` (the failing Hook: `inbox-hook`), `rule` (a wide
+///   allow in a project: `inbox-rule`), `window` (the Window behind pace: `inbox-window`), `session` (the waiting session:
+///   `inbox-session`), `clear` (nothing needs you, one kept finding: `inbox-clear`);
+/// - `scanning`, `failed`, `unreadable` (the shared states sheet: `states-scanning`, `states-failed`; an unreadable Codex
+///   folder shows the band over the list, as `states-stale` draws it);
+/// - `dialog-10` (a shared `~/.agents/skills` file at 10 CLIs: the confirmation names every reader), `write` (a removal's
+///   toast with Undo), `refused` (the core's 409 sentence with Reload).
 ///
-/// - `normal-2`, `normal-10`, `overlay` at 1000 wide (no evidence column, the overlay inspector open on the selected Skill,
-///   under the toolbar, RD57);
-/// - `selected-2`, `selected-10` (a Never ran Skill selected: its row actions and the CLI tiles), `session-2` (the waiting
-///   session: Show Terminal), `window-2` (the Window behind pace: Keep only), `rule-2` (the dial and the Capability), `hook-2`
-///   (a failing Hook), `balance-2` (Claude Code and Codex pinned, the Balance finding selected: Add to Codex),
-///   `balance-off-2` (fewer than two pins: no Balance group), `ticked-2` (`Select N Suggested` pressed: `Remove 6`),
-///   `kept-2` (Show Kept open);
-/// - `empty-2` (Clear, one kept finding), `scanning-2`, `error-2` (Codex folder unreadable), `worst-2`, `worst-10` (break-ui
-///   data: long and right-to-left names, huge counts, a Window over the limit, no host app);
-/// - `write-2` (a removal's toast with Undo, in `FrameWrite.removedMany`'s words), `refused-2` (the core's 409 sentence in
-///   `FrameWrites.showRefused`'s toast, with Reload), `dialog-10` (a shared `~/.agents/skills` file: the confirmation names
-///   every reader). At 2 CLIs no file is shared, so removal never asks (mock `MOCK.na`).
+/// The normal shots carry two kept findings (`InboxSynthetic.world(withKept:)`), so the foot reads "2 kept" as in the mock.
 @MainActor
 enum InboxShots {
     struct Shot {
+        /// The name after `frame-inbox`; empty for the mock's `inbox`.
         let name: String
         let state: InboxSynthetic.State
         var clis = 2
         var width: CGFloat = ShotRenderer.size.width
-        /// Claude Code and Codex pinned (Balance on).
-        var pinned = true
-        /// Below 1100 pt: the overlay inspector open (RD57).
-        var inspectorOpen = false
+        var withKept = false
+        /// The read failed (the store's `failedEmpty`): the failed card alone.
+        var failed = false
         var selection: (FrameWorld) -> String? = { _ in nil }
         var prepare: @MainActor (InboxPageState, FrameWorld, ToastCenter, FrameRouter) -> Void = { _, _, _, _ in }
     }
 
     static let skill = "skill::pdf-extract"
+    static let longSkill = "skill::changelog-writer"
+    static let failingHook = "hook::h4@claude:fail"
 
     static let shots: [Shot] = [
-        Shot(name: "normal-2", state: .normal),
-        Shot(name: "normal-10", state: .normal, clis: 10),
-        Shot(name: "overlay", state: .normal, width: 1000, inspectorOpen: true, selection: { _ in skill }),
-        Shot(name: "selected-2", state: .normal, selection: { _ in skill }),
-        Shot(name: "selected-10", state: .normal, clis: 10, selection: { _ in skill }),
-        Shot(name: "session-2", state: .normal, selection: { _ in "S:claude:s-waiting" }),
-        Shot(name: "window-2", state: .normal, selection: { world in world.findings.first { $0.job == .watch && $0.id.hasPrefix("W:") }?.id }),
-        Shot(name: "rule-2", state: .normal, selection: { _ in "R::global:allow:Bash" }),
-        Shot(name: "hook-2", state: .normal, selection: { _ in "hook::h4@claude:fail" }),
-        Shot(name: "balance-2", state: .normal, selection: { world in world.findings.first { $0.job == .balance }?.id }),
-        Shot(name: "balance-off-2", state: .normal, pinned: false),
-        Shot(name: "ticked-2", state: .normal) { state, world, _, _ in
-            state.pickSuggested(InboxPage(world: world, figure: figure(world), now: InboxSynthetic.now).groups.first?.suggested ?? [])
-        },
-        Shot(name: "kept-2", state: .empty) { state, _, _, _ in state.showsKept = true },
-        Shot(name: "empty-2", state: .empty),
-        Shot(name: "scanning-2", state: .scanning),
-        Shot(name: "error-2", state: .error),
-        Shot(name: "worst-2", state: .worst, selection: { _ in "S:claude:s-waiting" }),
-        Shot(name: "worst-10", state: .worst, clis: 10),
-        Shot(name: "write-2", state: .normal) { _, world, toasts, _ in
+        Shot(name: "", state: .normal, withKept: true),
+        Shot(name: "kept", state: .normal, withKept: true, prepare: { state, _, _, _ in state.showsKept = true }),
+        Shot(name: "filter", state: .normal, withKept: true, selection: { _ in failingHook },
+             prepare: { state, _, _, _ in state.filter(.control) }),
+        Shot(name: "skill", state: .normal, withKept: true, selection: { world in
+            world.findings.contains { $0.id == longSkill } ? longSkill : skill
+        }),
+        Shot(name: "balance", state: .normal, withKept: true, selection: { world in world.findings.first { $0.job == .balance }?.id }),
+        Shot(name: "hook", state: .normal, withKept: true, selection: { _ in failingHook }),
+        Shot(name: "rule", state: .normal, withKept: true, selection: { world in
+            world.findings.first { $0.id.hasPrefix("R:\(InboxSynthetic.project):") }?.id
+        }),
+        Shot(name: "window", state: .normal, withKept: true, selection: { world in
+            world.findings.first { $0.job == .watch && $0.id.hasPrefix("W:") }?.id
+        }),
+        Shot(name: "session", state: .normal, withKept: true, selection: { _ in "S:claude:s-waiting" }),
+        Shot(name: "clear", state: .empty),
+        Shot(name: "scanning", state: .scanning),
+        Shot(name: "failed", state: .normal, failed: true),
+        Shot(name: "unreadable", state: .error),
+        Shot(name: "write", state: .normal, prepare: { _, world, toasts, _ in
             // What `FrameWrites` shows once the core removed the Hook from Claude Code (`removeMany`'s toast, with Undo).
             let rows = world.rows.filter { $0.id == "hook::h1@claude" }
             toasts.show(FrameWrite.removedMany(rows, lost: ["claude"], registry: world.snapshot.registry), journalEntries: ["shot"], asyncUndo: {})
-        },
-        Shot(name: "refused-2", state: .normal) { _, _, toasts, _ in
+        }),
+        Shot(name: "refused", state: .normal, prepare: { _, _, toasts, _ in
             // The core's 409 when the file changed under the edit (`mutate/file-edit.go`), in the refused-write toast.
             FrameWrites.showRefused("~/.claude/settings.json changed while SpaceVibe was editing it, so it was left alone. Try again.",
                                     on: toasts) {}
-        },
-        Shot(name: "dialog-10", state: .normal, clis: 10) { state, world, _, router in
+        }),
+        Shot(name: "dialog-10", state: .normal, clis: 10, prepare: { state, world, _, router in
             guard let row = world.rows.first(where: { $0.id == skill }) else { return }
             let wording = InboxWording(world: world, now: InboxSynthetic.now)
             // Opened on the router the frame draws with, as the page opens it: the region shows it while the revision holds.
             state.confirming = InboxConfirmation(items: [InboxActions.item(row, losers: wording.losers(row).map(wording.name))],
                                                  write: .removeMany([row], registry: world.snapshot.registry), rowIDs: [row.id],
                                                  routeRevision: router.revision)
-        },
+        }),
     ]
 
     /// A host app for every session but the worst state's, which has none (tmux, ssh): "Terminal app not found".
@@ -95,24 +94,27 @@ enum InboxShots {
     }
 
     private static func write(_ shot: Shot, look: MaterialLook, choice: AppearanceChoice, into directory: URL) throws {
-        let world = InboxSynthetic.world(shot.state, clis: shot.clis, pinned: shot.pinned)
+        let world = InboxSynthetic.world(shot.state, clis: shot.clis, withKept: shot.withKept)
         let toasts = ToastCenter(announce: false)
         let state = InboxPageState()
         let env = AppEnvironment.shared
         // The shot owns the frame's model, so a dialog it prepares records the revision of the router that draws it.
         let model = FrameModel(core: env.goCore, toasts: env.toasts, route: FrameRoute(page: .inbox))
         shot.prepare(state, world, toasts, model.router)
+        let figure: PageFigure = shot.failed ? .failed : figure(world)
+        let failure = shot.failed ? "The core stopped before it answered. SpaceVibe starts it again on the next refresh." : nil
         // What the page does on opening (RD44, `frameFirstRowSelection`), which `ImageRenderer` never runs.
-        let shown = InboxPage(world: world, figure: figure(world), ticked: state.ticked, showsKept: state.showsKept, now: InboxSynthetic.now)
+        let shown = InboxPage(world: world, figure: figure, failure: failure, ticked: state.ticked, showsKept: state.showsKept,
+                              only: state.only, cli: state.cli, now: InboxSynthetic.now)
         let selection = FrameFirstRow.selection(current: shot.selection(world), rows: shown.order)
-        let inputs = InboxInputs(world: world, figure: figure(world), now: InboxSynthetic.now, selection: selection)
-        let view = AppFrame(model: model, look: look, sidebarValues: sidebar(world, state: shot.state),
-                            inspectorOpen: shot.inspectorOpen) { page, model in
+        let inputs = InboxInputs(world: world, figure: figure, failure: failure, now: InboxSynthetic.now, selection: selection)
+        let view = AppFrame(model: model, look: look, sidebarValues: sidebar(world, state: shot.state)) { page, model in
             page == .inbox ? .inbox(model: model, fixed: inputs, host: host(shot.state), state: state) : .notBuilt(page)
         }
         .spaceVibeRoot(appearance: AppearanceStore(forced: choice), toasts: toasts, env: env)
         .frame(width: shot.width, height: ShotRenderer.size.height)
-        try ShotRenderer.write(view, name: "frame-inbox-\(shot.name)-\(Int(shot.width))-\(look)", choice: choice, to: directory)
+        let name = shot.name.isEmpty ? "frame-inbox" : "frame-inbox-\(shot.name)"
+        try ShotRenderer.write(view, name: "\(name)-\(Int(shot.width))-\(look)", choice: choice, to: directory)
     }
 
     /// The sidebar of an Inbox shot: the same world with the Clean scan the store reads at launch (RD45), so Clean shows its

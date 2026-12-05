@@ -113,7 +113,7 @@ struct FrameIntegrationTests {
 
     @Test("no list draws its own scrim, sheet or overlay host, and no toolbar control waits on a sheet")
     func noRegionScrims() throws {
-        for path in ["Inbox/InboxList.swift", "Skills/EquipListCard.swift", "Skills/EquipPanel.swift", "Rules/RulesList.swift"] {
+        for path in ["Inbox/InboxListCard.swift", "Inbox/InboxPanel.swift", "Skills/EquipListCard.swift", "Skills/EquipPanel.swift", "Rules/RulesList.swift"] {
             let text = try Self.source(path)
             for needle in ["RemoveConfirmation(", "PerCLISheet(", "RulesAddSheet(", ".overlayHost()", "scrimFill"] {
                 #expect(!text.contains(needle), "\(path) still holds \(needle)")

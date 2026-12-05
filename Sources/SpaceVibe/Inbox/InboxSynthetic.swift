@@ -122,7 +122,9 @@ enum InboxSynthetic {
 
     /// The engine readings of one state at `count` CLIs (2 or 10), with the facts the store would fill. `pinned`: Claude Code
     /// and Codex are pinned, as the mock's Settings default (`UI.pin`), so Balance compares them; false leaves no Balance group.
-    static func snapshot(_ state: State, clis count: Int, pinned: Bool = true) -> (snapshot: FrameSnapshot, facts: FrameFacts) {
+    /// `withKept`: two more Never ran items the owner kept (a Skill only Codex has, a Subagent only Claude Code has), so the
+    /// list's foot reads "2 kept" as the mock draws it (`inbox-kept`); the shots only.
+    static func snapshot(_ state: State, clis count: Int, pinned: Bool = true, withKept: Bool = false) -> (snapshot: FrameSnapshot, facts: FrameFacts) {
         let registry = registry(count)
         let unreadable: Set<String> = state == .error ? ["codex"] : []
         let worst = state == .worst
@@ -137,6 +139,10 @@ enum InboxSynthetic {
             Item(name: "code-review", description: "Reviews a diff.", on: ["claude": 312, "codex": 41]),
             Item(name: "test-runner", kind: .agent, description: "Runs the tests that cover a change.", on: ["claude": 88]),
         ]
+        if withKept {
+            list += [Item(name: "tidy-imports", description: "Sorts and groups import lines.", on: ["codex": 0], addedDaysAgo: 50),
+                     Item(name: "doc-writer", kind: .agent, description: "Writes the docs for a change.", on: ["claude": 0], addedDaysAgo: 70)]
+        }
         if worst {
             let stems = [longName, "データ変換-スキル", "مراجعة-طلبات-الدمج"]
             for index in 0 ..< 9 {
@@ -214,11 +220,12 @@ enum InboxSynthetic {
             // Everything is fixed but one Never ran Skill, which is kept: `Clear`, and `1 kept, not counted` (RD-A9).
             facts.findings.kept = ["skill::changelog-writer"]
         }
+        if withKept { facts.findings.kept.formUnion(["skill::tidy-imports", "agent::doc-writer"]) }
         return (snapshot, facts)
     }
 
-    static func world(_ state: State, clis count: Int, pinned: Bool = true) -> FrameWorld {
-        let built = snapshot(state, clis: count, pinned: pinned)
+    static func world(_ state: State, clis count: Int, pinned: Bool = true, withKept: Bool = false) -> FrameWorld {
+        let built = snapshot(state, clis: count, pinned: pinned, withKept: withKept)
         return FrameWorld(snapshot: built.snapshot, facts: built.facts, now: now)
     }
 }

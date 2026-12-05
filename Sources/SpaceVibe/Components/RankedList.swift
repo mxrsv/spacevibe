@@ -391,19 +391,27 @@ struct GroupHeadNote: View {
 /// rows' column sits 12 in, so a row's highlight bleeds 8 past the text edge. `fades` adds the 28 pt bottom fade of a
 /// compact window (S98). `banner` sits over the card head (the stale banner, mock S75); `foot` under the rows, pinned to the
 /// card's bottom (the reading foot, S73).
+///
+/// - `scrolls` false: the card hugs its rows instead of filling the column (Inbox's clear state, `.ib-clear .all-card`).
+/// - `headTrailing`: a control at the right of the card head instead of the caption (Inbox's agent dropdown, S62); the head
+///   then centres its parts on the control.
 struct ListCard<Rows: View, Banner: View, Foot: View>: View {
     let title: String
     var caption = ""
     var fades = false
+    var scrolls = true
+    var headTrailing: AnyView?
     let rows: Rows
     let banner: Banner
     let foot: Foot
 
-    init(_ title: String, caption: String = "", fades: Bool = false, @ViewBuilder rows: () -> Rows, @ViewBuilder banner: () -> Banner,
-         @ViewBuilder foot: () -> Foot) {
+    init(_ title: String, caption: String = "", fades: Bool = false, scrolls: Bool = true, headTrailing: AnyView? = nil,
+         @ViewBuilder rows: () -> Rows, @ViewBuilder banner: () -> Banner, @ViewBuilder foot: () -> Foot) {
         self.title = title
         self.caption = caption
         self.fades = fades
+        self.scrolls = scrolls
+        self.headTrailing = headTrailing
         self.rows = rows()
         self.banner = banner()
         self.foot = foot()
@@ -412,23 +420,12 @@ struct ListCard<Rows: View, Banner: View, Foot: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             banner.padding(.horizontal, SpaceRole.step20)
-            HStack(alignment: .firstTextBaseline, spacing: SpaceRole.step12) {
-                Text(title).typeRole(.bodyMedium).foregroundStyle(ColorRole.ink).lineLimit(1)
-                Spacer(minLength: 0)
-                if !caption.isEmpty { FigureText(caption, role: .quiet).foregroundStyle(ColorRole.ink3).lineLimit(1) }
-            }
-            .padding(.horizontal, SpaceRole.step20)
-            .padding(.bottom, SpaceRole.step8)
-            SpaceVibeScrollView {
+            if !title.isEmpty || headTrailing != nil { head }
+            if scrolls {
+                scrollingRows
+            } else {
                 VStack(spacing: 0) { rows }
                     .padding(.horizontal, SpaceRole.step12)
-            }
-            .overlay(alignment: .bottom) {
-                if fades {
-                    LinearGradient(colors: [ColorRole.groupSurface.opacity(0), ColorRole.groupSurface], startPoint: .top, endPoint: .bottom)
-                        .frame(height: FigureListRole.listFade)
-                        .allowsHitTesting(false)
-                }
             }
             foot.padding(.horizontal, SpaceRole.step20)
         }
@@ -437,6 +434,35 @@ struct ListCard<Rows: View, Banner: View, Foot: View>: View {
         .background(ColorRole.groupSurface, in: CornerRoleShape(.radius(RadiusRole.step14)))
         .overlay(CornerRoleShape(.radius(RadiusRole.step14)).strokeBorder(ColorRole.hairline, lineWidth: StrokeRole.hairline))
         .clipShape(CornerRoleShape(.radius(RadiusRole.step14)))
+    }
+
+    private var scrollingRows: some View {
+        SpaceVibeScrollView {
+            VStack(spacing: 0) { rows }
+                .padding(.horizontal, SpaceRole.step12)
+        }
+        .overlay(alignment: .bottom) {
+            if fades {
+                LinearGradient(colors: [ColorRole.groupSurface.opacity(0), ColorRole.groupSurface], startPoint: .top, endPoint: .bottom)
+                    .frame(height: FigureListRole.listFade)
+                    .allowsHitTesting(false)
+            }
+        }
+    }
+
+    /// The card head; a card with no title and no control has none (Inbox's clear state, `.ib-quiet`).
+    private var head: some View {
+        HStack(alignment: headTrailing == nil ? .firstTextBaseline : .center, spacing: SpaceRole.step12) {
+            Text(title).typeRole(.bodyMedium).foregroundStyle(ColorRole.ink).lineLimit(1)
+            Spacer(minLength: 0)
+            if let headTrailing {
+                headTrailing
+            } else if !caption.isEmpty {
+                FigureText(caption, role: .quiet).foregroundStyle(ColorRole.ink3).lineLimit(1)
+            }
+        }
+        .padding(.horizontal, SpaceRole.step20)
+        .padding(.bottom, headTrailing == nil ? SpaceRole.step8 : SpaceRole.step6)
     }
 }
 

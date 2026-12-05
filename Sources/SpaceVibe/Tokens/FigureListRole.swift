@@ -58,6 +58,23 @@ enum FigureListRole {
     static let paceTickHalo: CGFloat = 2
     /// At or under this share left a window reads red whatever its pace (mock `.mt.red`: "over or at 5% or less").
     static let paceLowShare = 0.05
+    /// The pace key under a panel meter's head (`.mt-key`): the fill swatch 14 x 6, the tick 2 x 11, 8 before the tick.
+    static let paceKeySwatchWidth: CGFloat = 14
+    static let paceKeyTickHeight: CGFloat = 11
+
+    // Inbox (`src/pages/inbox.mjs`): job tiles that filter, finding rows, the kept foot.
+    /// An on job tile's edge: the 1 pt border plus the 1 pt inset ring (`.ib-f.on`).
+    static let activeTileEdge: CGFloat = 2
+    /// The `list-filter` glyph at the right of a job tile's label (13 pt).
+    static let tileFilterGlyph: CGFloat = 13
+    /// The severity glyph that leads a group head (`.g-sev .ic`, 17 pt).
+    static let severityGlyph: CGFloat = 17
+    /// The finding row's fact column (`.ib-fact`, grid `26px 1fr auto 96px`).
+    static let findingFactColumn: CGFloat = 96
+    /// The kind tile of a finding row and an Inbox panel title (`.kind-tile`, 24 x 24, radius 8, a 14 pt glyph).
+    static let kindTileGlyph = SizeRole.icon14
+    /// The kept foot sits 6 under the rows (`.ib-foot{margin-top:6px}`), its toggle row 40 high.
+    static let keptFootTop = SpaceRole.step6
 }
 
 extension OpacityRole {

@@ -9,6 +9,14 @@ import SwiftUI
 final class InboxPageState {
     var ticked: Set<String> = []
     var showsKept = false
+    /// The job tile that filters the list (mock S62); nil shows every job.
+    var only: InboxJob?
+    /// The `All agents` pick at the list card's head: a shown CLI id, nil for every agent.
+    var cli: String?
+    var isCLIMenuOpen = false
+    /// The panel's × was pressed: nothing is selected and no panel shows until a row is picked; the first-row rule (RD44)
+    /// waits meanwhile, as on Skills.
+    var isPanelClosed = false
     var confirming: InboxConfirmation?
     /// Verdict changes under way from the rule inspector's dial or Change to Ask, by their write control: what each is
     /// writing, for the dial's pending step (FE-L2).
@@ -25,6 +33,19 @@ final class InboxPageState {
     /// The head's pick: ticks every suggested row of the group, or clears them when all are ticked (the mock's `selsug`).
     func pickSuggested(_ ids: [String]) {
         if !ids.isEmpty, ids.allSatisfy(ticked.contains) { ticked.subtract(ids) } else { ticked.formUnion(ids) }
+    }
+
+    /// A job tile pressed: that job only, or every job again when it was the one shown (mock S62, "Select again to show
+    /// all"). Ticks on rows the filter hides are dropped, so `Remove N` never takes a row the list does not show.
+    func filter(_ job: InboxJob) {
+        only = only == job ? nil : job
+        if only != nil { ticked = [] }
+    }
+
+    func scope(_ cli: String?) {
+        self.cli = cli
+        isCLIMenuOpen = false
+        ticked = []
     }
 }
 
@@ -74,27 +95,33 @@ struct InboxHost {
 }
 
 extension FramePageContent {
-    /// The Inbox region (RB-R1): `FrameRegions` hands it the frame's model; a shot passes `fixed` inputs, its own host and a
-    /// prepared page state.
+    /// The Inbox region (RB-R1, PT-R4): `FrameRegions` hands it the frame's model; a shot passes `fixed` inputs, its own host
+    /// and a prepared page state. The hero row, the list card and the panel are separate views the frame places
+    /// (`InboxHeroRow`, `InboxListCard`, `InboxPanel`); all read one `InboxPage`.
     @MainActor
     static func inbox(model: FrameModel, fixed: InboxInputs? = nil, host: InboxHost? = nil, state: InboxPageState? = nil) -> FramePageContent {
         let host = host ?? .live
         let state = state ?? InboxPageState.of(model)
         let inputs = fixed ?? .live(model.store)
         let page = InboxPage(world: inputs.world, figure: inputs.figure, failure: inputs.failure, ticked: state.ticked,
-                             showsKept: state.showsKept, hasHost: { host.hostApp($0) != nil }, query: model.search.query,
-                             now: inputs.now)
+                             showsKept: state.showsKept, only: state.only, cli: state.cli, hasHost: { host.hostApp($0) != nil },
+                             query: model.search.query, now: inputs.now)
         let selection = fixed == nil ? model.router.route.selection : inputs.selection
         var actions = InboxActions(model: model, state: state, page: page, world: inputs.world, host: host)
         if fixed == nil { actions.liveWorld = { model.store.world() } }
+        let failed: Bool = if case .failed = page.banner { true } else { false }
         let selected = page.row(selection)
         return FramePageContent(
+            // The read failed: the failed card alone (mock S74), as on Skills.
+            hero: failed ? nil : AnyView(InboxHeroRow(page: page, state: state)),
             searchItems: InboxPage.searchItems,
-            headerButton: page.primary == .hidden ? nil : AnyView(InboxRemoveButton(page: page, actions: actions)),
-            body: AnyView(InboxList(page: page, selection: selection, state: state, actions: actions)),
-            inspector: AnyView(InboxInspector(row: selected, world: inputs.world, now: inputs.now, actions: actions,
-                                              hasRows: !page.rows.isEmpty || !page.kept.isEmpty)),
-            overlayActions: selected.map { AnyView(InboxOverlayActions(row: $0, actions: actions)) },
+            headerButton: AnyView(InboxRemoveButton(page: page, actions: actions)),
+            body: AnyView(InboxListCard(page: page, selection: selection, state: state, actions: actions, now: inputs.now)),
+            // Clear, scanning or failed: no panel (mock S59), but the list keeps its column.
+            inspector: AnyView(InboxPanel(row: page.isClear || !page.showsList ? nil : selected, world: inputs.world, now: inputs.now,
+                                          actions: actions)),
+            ownsPanel: true,
+            overlayActions: nil,
             dialog: state.confirming.flatMap { $0.routeRevision == model.router.revision ? $0 : nil }.map { confirmation in
                 FrameDialog(id: "inbox.confirm", cancel: actions.cancelConfirmation) {
                     InboxConfirmationDialog(confirmation: confirmation, actions: actions)
@@ -197,7 +224,39 @@ struct InboxActions {
     }
 
     func select(_ id: String?) {
+        if id != nil { state.isPanelClosed = false }
         model.router.select(id)
+    }
+
+    /// The panel's ×: nothing selected, no panel, until a row is picked again (as Skills, mock D14 O2).
+    func closePanel() {
+        state.isPanelClosed = true
+        model.router.select(nil)
+    }
+
+    /// A Window finding's Open in Limits: the Limits page with that Window selected (`FrameRoute.window`).
+    func openInLimits(_ pace: WindowPace) {
+        model.router.go(to: .window(pace.id))
+    }
+
+    /// The panel's trash on a failing Hook (mock `fail-prettier`): the same removal a Clean up row's Remove runs. A Hook
+    /// SpaceVibe does not write (D25) offers none.
+    func removeHook(_ item: FrameRow) {
+        guard item.kind == .hook, !item.isHookSpaceVibeDoesNotWrite, !isItemLocked(item.id) else { return }
+        remove([item], control: Self.removeControl(item.id))
+    }
+
+    /// The panel's trash on a wide allow Rule (mock `wide-read`): the rule leaves its own file, with Undo (the Rules page's
+    /// `removeRule` write).
+    func removeRule(_ rule: CoreRule, in file: FrameScope) {
+        let write = FrameWrite.removeRule(rule.rule, verdict: rule.verdict, in: file,
+                                          label: "Removed \(rule.rule) from \(InboxWording.settingsFile(file))")
+        guard !writes.isPending(write.control) else { return }
+        _ = writes.start(write)
+    }
+
+    func isRemovingRule(_ rule: CoreRule, in file: FrameScope) -> Bool {
+        writes.isPending(FrameWrite.removeRule(rule.rule, verdict: rule.verdict, in: file, label: "").control)
     }
 
     /// Space on the selected row (the arrow keys select as they move): ticks or unticks it when it can be removed, as its
@@ -385,13 +444,4 @@ struct InboxActions {
         let icon: FrameIcon = row.kind == .hook ? .hooks : row.kind == .agent ? .subagents : .skills
         return RemoveConfirmation.Item(id: row.id, name: row.name, icon: icon, losers: losers)
     }
-}
-
-/// The selected row's actions at the overlay inspector's top below 1100 pt, where the overlay covers the row (DS-R10).
-struct InboxOverlayActions: View {
-    let row: InboxRowModel
-    let actions: InboxActions
-    @Environment(ToastCenter.self) private var toasts
-
-    var body: some View { FrameRowActionButtons(actions: actions.using(toasts).rowActions(row)) }
 }
