@@ -87,20 +87,6 @@ struct FramePageSwitchTests {
         #expect(chrome.layout(on: .skills, hasInspector: true).presentation == .hidden, "crossing 1100 closed the sheet")
     }
 
-    // MARK: The hero (RD58)
-
-    @Test("the page header keeps the hero at its top-left: a shorter band sits on the hero's bottom line, a taller one grows down (RD58)")
-    func pageHeaderHoldsTheHero() {
-        // Clean's band was the case this pinned; Clean's header has no band since the dark mock (PT-R4), Hooks and Rules
-        // keep `PageHeader`, so the placement is checked with sizes alone.
-        let hero = CGSize(width: 180, height: 68)
-        let short = PageHeaderLayout.place(hero: hero, band: CGSize(width: 400, height: 40), spacing: SpaceRole.step24, width: 900)
-        #expect(short.hero.origin == .zero && short.band?.maxY == hero.height && short.size.height == hero.height)
-        let tall = CGSize(width: 400, height: 120)
-        let placed = PageHeaderLayout.place(hero: hero, band: tall, spacing: SpaceRole.step24, width: 900)
-        #expect(placed.hero.origin == .zero && placed.band?.minY == 0 && placed.size.height == tall.height)
-    }
-
     @Test("the first render of a page already has that page's panel, not the page before's")
     func firstRenderAfterPageChange() {
         // The chrome still says the page before had no panel when Skills renders for the first time.

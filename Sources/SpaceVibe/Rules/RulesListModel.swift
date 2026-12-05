@@ -1,16 +1,43 @@
 import Foundation
 
-/// The Rules page's view state that is not in the route (AR3): the CLI page chosen with the CLI pop-up, and the ticked
-/// rules of the file shown. The file itself is the route's scope (AR5).
+/// The Rules page's view state that is not in the route (AR3): the filter pill, the agent pick, select mode and its ticks. The
+/// selected file is the route's selection (`RulesFileRow.id`).
 struct RulesViewState: Equatable, Sendable {
-    var cli = RulesListModel.editableCLI
+    var filter = RulesFileFilter.all
+    /// The agent dropdown: nil is All agents; Claude Code's id keeps the files only; another agent's id keeps its read-only row.
+    var cli: String?
+    /// Rule rows ticked in the panel's select mode (`RulesRuleRow.id`), all of the one file shown.
     var ticked: Set<String> = []
-    /// Project was picked while Claude Code knows no project: the route keeps the global file, the page says so.
-    var wantsProjects = false
+    var isSelecting = false
 }
 
-/// One capability row of Claude Code's grid (the mock's `.cap`): the engine's cell (`rules.snapshot` `grid`) with its icon,
-/// why line and whether its dial may be pressed.
+/// The filter pills (`pill('All files · 5')` …, mock S39): every file, the files with a wide allow, and one per kind of file.
+enum RulesFileFilter: CaseIterable, Hashable, Sendable {
+    case all, wide, global, shared, local
+
+    var title: String {
+        switch self {
+        case .all: "All files"
+        case .wide: "With wide allows"
+        case .global: "Global"
+        case .shared: "Shared"
+        case .local: "Local"
+        }
+    }
+
+    func keeps(_ file: RulesFileRow) -> Bool {
+        switch self {
+        case .all: true
+        case .wide: file.wide > 0
+        case .global: file.file.scope == .global
+        case .shared: file.file.scope == .project
+        case .local: file.file.scope == .local
+        }
+    }
+}
+
+/// One capability of a file (`.rl-cap`, mock D19, F-E1): the engine's cell (`rules.snapshot` `grid`) and whether its dropdown
+/// may be used.
 struct RulesCapabilityRow: Identifiable, Equatable, Sendable {
     let cell: CoreCapabilityCell
     /// False for a Mixed cell (the engine refuses it) and for a file that cannot be read or does not parse.
@@ -19,44 +46,34 @@ struct RulesCapabilityRow: Identifiable, Equatable, Sendable {
     var id: CoreCapability { cell.capability }
     var label: String { cell.label }
     var isMixed: Bool { cell.state == .mixed }
-    /// The dial's chosen step; nil for no rule and for Mixed.
+    /// The dropdown's verdict; nil for no rule and for Mixed.
     var selection: CoreVerdict? { CoreVerdict(rawValue: cell.state.rawValue) }
 
-    var icon: FrameIcon {
+    /// The cell's word in the grid (`.rl-cap small`): the engine's label shortened as the mock draws it ("Read", "Run").
+    var shortLabel: String {
         switch cell.capability {
-        case .read: .eye
-        case .edit: .fileText
-        case .run: .terminalWindow
-        case .network: .plugsConnected
-        case .push: .arrowUp
-        case .secrets: .lockKey
+        case .read: "Read"
+        case .edit: "Edit"
+        case .run: "Run"
+        case .network: "Network"
+        case .push: "Push"
+        case .secrets: "Secrets"
         }
     }
 
-    /// "Read-only: any: allow · scoped: allow/deny" for Mixed (the mock's `mixedWhy`), "2 rules", or "No rules". A wide rule
-    /// is "any"; a path or command rule is "scoped", except under Push and deploy and Secrets, whose own rules are "own".
-    var why: String {
-        if isMixed {
-            let ownsNarrow = cell.capability == .push || cell.capability == .secrets
-            let wide = cell.rules.filter(WholeToolRule.isWide), narrow = cell.rules.filter { !WholeToolRule.isWide($0) }
-            let parts = [Self.part("any:", wide), ownsNarrow ? nil : Self.part("scoped:", narrow), ownsNarrow ? Self.part("own:", narrow) : nil]
-            return "Read-only: " + parts.compactMap { $0 }.joined(separator: " \u{00B7} ")
-        }
-        return cell.rules.isEmpty ? "No rules" : NumberWording.plural(cell.rules.count, "rule")
-    }
-
-    private static func part(_ head: String, _ rules: [CoreRule]) -> String? {
-        guard !rules.isEmpty else { return nil }
-        let verdicts = CoreVerdict.allCases.filter { verdict in rules.contains { $0.verdict == verdict } }
-        return "\(head) \(verdicts.map(\.rawValue).joined(separator: "/"))"
+    /// "Opened by the wide allow Read" when a wide allow of another capability's tool reaches this cell (a bare `Read` opens
+    /// Secrets, a bare `Bash` opens Push and deploy, F-E1) and the cell reads Allow; nil otherwise.
+    var openedBy: String? {
+        guard cell.state == .allow, cell.capability == .secrets || cell.capability == .push,
+              let wide = cell.rules.first(where: { $0.verdict == .allow && WholeToolRule.isWide($0) }) else { return nil }
+        return "Opened by the wide allow \(wide.rule)"
     }
 }
 
-/// One rule row of the table (the mock's Rules `.tr`).
+/// One rule of a file, in the panel (`.rl-rules li`).
 struct RulesRuleRow: Identifiable, Equatable, Sendable {
     let rule: CoreRule
-    /// The file and the rule's text, never its verdict (`rowIDs`): a verdict change, or its Undo, keeps the row selected
-    /// and ticked.
+    /// The file and the rule's text, never its verdict (`rowIDs`): a verdict change, or its Undo, keeps the row ticked.
     let id: String
 
     /// The row ids of one file's rules, in order: `<scope>:<dir>:<rule>`. A hand-edited file can hold one text under two
@@ -73,196 +90,291 @@ struct RulesRuleRow: Identifiable, Equatable, Sendable {
     static func rows(_ rules: [CoreRule], in file: FrameScope) -> [RulesRuleRow] {
         zip(rules, rowIDs(rules, in: file)).map { RulesRuleRow(rule: $0, id: $1) }
     }
-    /// An allow that covers a whole tool (the engine's `wide`, RB-E6): the `Whole tool` chip, the red `Remove Rule` and
-    /// `Change to Ask`. A bare MCP tool name is never one (RD-R17 Honesty): the engine never flags it.
-    var isWideAllow: Bool { rule.verdict == .allow && WholeToolRule.isWide(rule) }
 
-    var permissionIcon: FrameIcon {
-        switch rule.verdict {
-        case .allow: .check
-        case .ask: .question
-        case .deny: .prohibit
+    /// An allow that opens a whole tool (the engine's `wide`, mock D18): the amber `Wide` badge. A bare MCP tool name is never
+    /// one: the engine never flags it.
+    var isWideAllow: Bool { rule.verdict == .allow && WholeToolRule.isWide(rule) }
+}
+
+/// One rule file of Claude Code (`.rl-list li`, mock S39): each file stands alone, nothing is merged.
+struct RulesFileRow: Identifiable, Equatable, Sendable {
+    let file: FrameScope
+    /// "Global", or the project's name.
+    let name: String
+    /// "all projects", "shared" or "local".
+    let scopeWord: String
+    /// The file as the page names it in toasts and the Add Rule sheet: `~/.claude/settings.json`,
+    /// `payments-web/.claude/settings.local.json`.
+    let fileName: String
+    /// The path the panel's sub-line shows: `~/.claude/settings.json`, `.claude/settings.json` under a project.
+    let shownPath: String
+    /// The file's rules in the order the core lists them.
+    let rules: [RulesRuleRow]
+    let capabilities: [RulesCapabilityRow]
+    /// The file cannot be read or does not parse: its counts are unknown and nothing on it is written.
+    let problem: String?
+    let isReadable: Bool
+
+    var id: String { Self.id(file) }
+    var isWritable: Bool { problem == nil }
+
+    func count(_ verdict: CoreVerdict) -> Int? { isReadable ? rules.filter { $0.rule.verdict == verdict }.count : nil }
+    var total: Int? { isReadable ? rules.count : nil }
+    var wideRules: [RulesRuleRow] { rules.filter(\.isWideAllow) }
+    var wide: Int { wideRules.count }
+
+    /// "Global · all projects" or "spacevibe-academy · shared".
+    var label: String { file == .global ? "Global" : "\(name) \u{00B7} \(scopeWord)" }
+
+    /// `global`, `project:<dir>`, `local:<dir>`: the route's selection for this file.
+    static func id(_ file: FrameScope) -> String { file == .global ? "global" : "\(file.scope.rawValue):\(file.dir ?? "")" }
+
+    /// The file a selection names; nil for a read-only agent's row or none.
+    static func file(id: String?) -> FrameScope? {
+        guard let id else { return nil }
+        if id == "global" { return .global }
+        for scope in [CoreRuleScope.project, .local] where id.hasPrefix("\(scope.rawValue):") {
+            return FrameScope(scope: scope, dir: String(id.dropFirst(scope.rawValue.count + 1)))
         }
+        return nil
     }
 }
 
-/// What the Claude Code page draws below the hero.
+/// Another agent's rules, shown read only (`.rl-codex-list`, mock S42): Codex's summary, or a CLI with no reading.
+struct RulesReadOnlyRow: Identifiable, Equatable, Sendable {
+    let page: RulesReadOnlyPage
+
+    var id: String { Self.id(page.cli.id) }
+    var name: String { page.cli.name }
+
+    static func id(_ cli: String) -> String { "cli:\(cli)" }
+}
+
+/// The hero row's figures (`heroTile`, three `tileB`, mock D18, S82): nil while the global file is read.
+struct RulesFigures: Equatable, Sendable {
+    /// Wide allows in every file: the hero (= `FrameWorld.figure(for: .rules)`).
+    var wide: Int?
+    /// "Read in 2 files · Edit in 1": each tool a wide allow opens, with the files it is opened in.
+    var wideWhere = ""
+    /// Every rule of the files listed, and "5 ask · 5 deny".
+    var rules: Int?
+    var askDeny = ""
+    /// The files listed, and "1 global · 4 project".
+    var files: Int?
+    var filesSplit = ""
+    /// Codex's command rules (`rules/*.rules`), nil when Codex is not reported or its rules were not read.
+    var codexRules: Int?
+    var codexSub = ""
+    /// Whether the core reports Codex with rules.
+    var hasCodex = false
+}
+
+/// What the Rules page draws below the header.
 enum RulesPhase: Equatable, Sendable {
-    /// The file has not been read yet: the scanning band and skeleton rows.
+    /// The global file has not been read yet: skeleton rows and the reading foot.
     case loading
-    /// The file could not be read and nothing was read before.
+    /// The global file could not be read and nothing was read before: the failed card alone.
     case failed(String)
-    /// Rules › Project with no project known to Claude Code.
-    case noProjects
-    /// The project shown is no longer listed (the last refresh dropped it).
-    case projectGone
-    /// The file holds no rule: the empty state with `Add Rule…`.
-    case empty
     case normal
 }
 
-/// The toolbar's fixed slot (RD-R17 Layout): `Add Rule…` (the page's one primary, RD11), `Remove N selected` once rules are
-/// ticked, or nothing while there is nothing to act on.
-enum RulesPrimary: Equatable, Sendable {
-    case none, addRule
-    case removeSelected(Int)
-}
-
-/// Everything the Rules page shows, derived from the store's readings and the page's view state. Pure (AR3), so the tests
-/// drive it. The reference mock's `pageRules` (`src/d-hooks-rules.js`): one page per CLI, Claude Code's editable, every
-/// other CLI read only in its own terms (the owner's 2026-11-04 pick).
+/// Everything the Rules page shows, derived from the store's readings and the page's view state (the dark mock's
+/// `pages/rules.mjs`). Pure (AR3), so the tests drive it.
 struct RulesListModel: Equatable {
-    /// The one CLI whose rules SpaceVibe writes.
+    /// The one agent whose rules SpaceVibe writes.
     static let editableCLI = "claude"
-    /// The other CLIs' lines beside the hero before `+N more CLIs`.
-    static let summaryLimit = 3
 
-    let cliOptions: [CLIMenuEntries.Option]
-    /// The CLI page shown: the chosen one while it has Rules, else Claude Code.
-    let cli: CoreRegistryCLI
-    /// Every other shown CLI with Rules, each in its own terms; the first `summaryLimit` stand beside Claude Code's hero.
-    let others: [RulesReadOnlyPage]
-
-    // Claude Code's page
-    let file: FrameScope
-    let fileName: String
-    let projects: [RulesProject]
-    let hero: PageHero.Figure
-    let heroLabel: String
     let phase: RulesPhase
-    /// The file cannot be read or does not parse: the band says so, and nothing on the page writes (mock "not shown").
-    let problem: String?
-    let capabilities: [RulesCapabilityRow]
-    let rows: [RulesRuleRow]
-    let ticked: Set<String>
-    /// The toolbar's search (⌘F): `rows` keeps only the rules whose text it matches; the hero, the grid and the strip count
-    /// every rule.
+    /// The last refresh of the global file failed; the rows are the reading before it.
+    var isStale = false
+    let figures: RulesFigures
+    let view: RulesViewState
     let query: FrameSearchQuery
+    /// The dropdown's agents: Claude Code and every other agent the core reports with rules.
+    let agents: [CoreRegistryCLI]
+    /// Agents the core reports that have no rules support: the card foot names them (mock S38, S41).
+    let unsupported: [String]
+    let projects: [RulesProject]
 
-    /// The search hides every rule of the file: "No rules match" with Clear Search.
-    var isSearchMiss: Bool { phase == .normal && !query.isEmpty && rows.isEmpty }
+    /// Every file listed, and those the pill, the agent pick and the search leave.
+    let files: [RulesFileRow]
+    let visibleFiles: [RulesFileRow]
+    let readOnly: [RulesReadOnlyRow]
+    let visibleReadOnly: [RulesReadOnlyRow]
+    /// Every wide allow of the files listed, with its file: the idle panel (`railIdle`).
+    let wideAllows: [(rule: RulesRuleRow, file: RulesFileRow)]
 
-    var isClaudePage: Bool { cli.id == Self.editableCLI }
-    var isGlobal: Bool { file == .global && phase != .noProjects }
-    var isWritable: Bool { problem == nil && (phase == .normal || phase == .empty) }
-    /// The CLI page shown when it is not Claude Code's.
-    var readOnly: RulesReadOnlyPage? { isClaudePage ? nil : others.first { $0.cli.id == cli.id } }
-    var shownSummaries: [RulesReadOnlyPage] { Array(others.prefix(Self.summaryLimit)) }
-    var hiddenSummaryCount: Int { max(0, others.count - Self.summaryLimit) }
+    /// The route's selection: a file, a read-only agent, or nothing (the idle panel).
+    let selection: String?
 
-    /// The ticked rules among those shown: what `Remove N selected` takes, all from the one file shown.
-    var removal: [CoreRule] { isWritable ? rows.filter { ticked.contains($0.id) }.map(\.rule) : [] }
-
-    var primary: RulesPrimary {
-        guard isClaudePage, isWritable, phase == .normal else { return .none }
-        return removal.isEmpty ? .addRule : .removeSelected(removal.count)
+    static func == (a: RulesListModel, b: RulesListModel) -> Bool {
+        a.phase == b.phase && a.isStale == b.isStale && a.figures == b.figures && a.view == b.view && a.files == b.files
+            && a.visibleFiles == b.visibleFiles && a.readOnly == b.readOnly && a.selection == b.selection && a.query == b.query
     }
 
-    var project: RulesProject? { projects.first { $0.dir == file.dir } }
+    // MARK: Reading
+
+    /// The ids the list shows, in order: the files, then the read-only agents.
+    var visibleIDs: [String] { visibleFiles.map(\.id) + visibleReadOnly.map(\.id) }
+
+    /// The file the panel shows; nil for a read-only agent or nothing selected.
+    var shown: RulesFileRow? { files.first { $0.id == selection } }
+    var shownReadOnly: RulesReadOnlyRow? { readOnly.first { $0.id == selection } }
+
+    func filterCount(_ filter: RulesFileFilter) -> Int { files.filter(filter.keeps).count }
+
+    /// The shown file's rules the search leaves (the hero, the counts and the grid count every rule).
+    var rows: [RulesRuleRow] { (shown?.rules ?? []).filter { query.matches([$0.rule.rule]) } }
+    var capabilities: [RulesCapabilityRow] { shown?.capabilities ?? [] }
+    var file: FrameScope { shown?.file ?? .global }
+    var fileName: String { shown?.fileName ?? Self.fileName(.global, projects: projects) }
+    var isWritable: Bool { phase == .normal && (shown?.isWritable ?? false) }
 
     func row(_ id: String?) -> RulesRuleRow? { rows.first { $0.id == id } }
 
-    /// The rule Space ticks: the selected one while it is shown and the file can be changed here, as its checkbox would.
-    func spaceTicks(_ selection: String?) -> String? {
-        isWritable ? rows.first { $0.id == selection }?.id : nil
+    /// The ticked rules among those shown: what `Remove N Rules` takes, all from the one file shown.
+    var removal: [CoreRule] { isWritable && view.isSelecting ? rows.filter { view.ticked.contains($0.id) }.map(\.rule) : [] }
+
+    /// Select mode needs a file whose rules may be written.
+    var canSelect: Bool { isWritable && !(shown?.rules.isEmpty ?? true) }
+
+    var isSearchMiss: Bool { phase == .normal && !query.isEmpty && visibleFiles.isEmpty && visibleReadOnly.isEmpty }
+
+    /// The card foot: "Cursor CLI and OpenCode: rules not supported yet"; nil when every agent reported has rules.
+    var unsupportedLine: String? {
+        guard !unsupported.isEmpty else { return nil }
+        let names = unsupported.count == 1 ? unsupported[0]
+            : unsupported.dropLast().joined(separator: ", ") + " and " + unsupported[unsupported.count - 1]
+        return "\(names): rules not supported yet"
     }
 
-    /// The rule table's zebra, as the mock's group draws it (`.tr:nth-child(odd)`, `style.css:142`): the head row is the
-    /// group's first child, so the second rule, the fourth and so on carry the stripe.
-    static func isStriped(_ index: Int) -> Bool { !index.isMultiple(of: 2) }
-
-    /// The capability a rule belongs to, by the engine's grid; nil for a rule outside the six (a `Skill` or MCP rule).
-    func capability(of rule: CoreRule) -> RulesCapabilityRow? { capabilities.first { $0.cell.rules.contains { $0.id == rule.id } } }
-
-    /// "Global", or "Project · payments-web · Shared".
-    var scopeTitle: String {
-        guard let project else { return "Global" }
-        return "Project \u{00B7} \(project.name) \u{00B7} \(file.scope == .local ? "Local" : "Shared")"
-    }
+    /// The agent dropdown's label: "All agents", or the agent picked.
+    var agentTitle: String { view.cli.flatMap { id in agents.first { $0.id == id }?.name } ?? "All agents" }
 
     // MARK: Building
 
-    /// From the store's world, the states of its sources and the route's file.
     @MainActor
-    static func from(_ store: FrameStore, view: RulesViewState, file: FrameScope, query: FrameSearchQuery = FrameSearchQuery(""),
+    static func from(_ store: FrameStore, view: RulesViewState, selection: String?, query: FrameSearchQuery = FrameSearchQuery(""),
                      now: Date = Date()) -> RulesListModel {
         let world = store.world(now: now)
-        return RulesListModel(world: world, states: store.states, file: file, view: view,
-                              figure: world.figure(for: .rules, loading: store.loading, failed: store.failedEmpty), query: query)
+        var list = RulesListModel(world: world, states: store.states, selection: selection, view: view,
+                                  figure: world.figure(for: .rules, loading: store.loading, failed: store.failedEmpty), query: query)
+        if case .failed = store.states[.rules(.global)], store.snapshot.rules[.global] != nil { list.isStale = true }
+        return list
     }
 
-    init(world: FrameWorld, states: [FrameSource: FrameSourceState], file: FrameScope, view: RulesViewState, figure: PageFigure,
+    init(world: FrameWorld, states: [FrameSource: FrameSourceState], selection: String?, view: RulesViewState, figure: PageFigure,
          query: FrameSearchQuery = FrameSearchQuery("")) {
+        self.view = view
         self.query = query
+        self.selection = selection
         let snapshot = world.snapshot
-        let global = snapshot.rules[.global]
-        let supported = world.clis.filter(\.supports.rule)
-        cliOptions = world.clis.map { cli in
-            CLIMenuEntries.Option(cli: CLIIdentity(id: cli.id, name: cli.name), isSupported: cli.supports.rule, isReadOnly: cli.id != Self.editableCLI)
-        }
+        let global = snapshot.rules[.global].flatMap { $0.scope == .global ? $0 : nil }
+        let projects = RulesScopes.projects(from: global?.projectDirs ?? [])
+        self.projects = projects
+
         let claude = world.clis.first { $0.id == Self.editableCLI }
-            ?? CoreRegistryCLI(id: Self.editableCLI, name: "Claude Code", supports: CoreRegistrySupports(skill: true, agent: true, hook: true, rule: true, logs: true, limits: true))
-        cli = supported.first { $0.id == view.cli } ?? claude
-        others = supported.filter { $0.id != Self.editableCLI }.map { RulesReadOnlyPage.of($0, global: global, state: states[.rules(.global)]) }
+        let others = world.clis.filter { $0.id != Self.editableCLI && $0.supports.rule }
+        agents = (claude.map { [$0] } ?? []) + others
+        unsupported = world.clis.filter { !$0.supports.rule }.map(\.name)
+        readOnly = others.map { RulesReadOnlyRow(page: RulesReadOnlyPage.of($0, global: global, state: states[.rules(.global)])) }
 
-        projects = RulesScopes.projects(from: global?.projectDirs ?? [])
-        self.file = file
-        fileName = Self.fileName(file, projects: projects)
-        ticked = view.ticked
-
-        let count: Int? = if case .count(let n, _) = figure { n } else { nil }
-        hero = switch figure {
-        case .pending: .scanning
-        case .count(let n, _): .value(NumberWording.count(n), unit: nil)
-        default: .unmeasurable
-        }
-        heroLabel = Self.heroLabel(count: count, wideAllows: world.wideAllows)
-
-        let reading = snapshot.rules[file]
-        let state = states[.rules(file)]
-        let readingMatches = reading.map { $0.scope == file.scope && $0.dir == file.dir } ?? false
-        if file == .global, view.wantsProjects {
-            phase = .noProjects
-        } else if file != .global, global != nil, !(global?.projectDirs ?? []).contains(file.dir ?? "") {
-            phase = .projectGone
-        } else if let reading, readingMatches {
-            phase = reading.rules.isEmpty && !reading.notReadable && reading.problems.isEmpty ? .empty : .normal
-        } else if case .failed(let message) = state {
+        if global != nil {
+            phase = .normal
+        } else if case .failed(let message) = states[.rules(.global)] {
             phase = .failed(message)
         } else {
             phase = .loading
         }
 
-        if let reading, readingMatches, phase == .normal || phase == .empty {
-            let editable = RulesSnapshot(reading)
-            problem = reading.notReadable || !reading.problems.isEmpty
-                ? (reading.problems.first ?? "\(fileName) could not be read, so its rules are unknown, not empty.") : nil
-            capabilities = reading.grid.map { RulesCapabilityRow(cell: $0, isEditable: editable.isEditable($0)) }
-            // The ids are made over the whole file, before the search, so a row keeps its id while the search changes.
-            let fileRules = reading.rules.filter { $0.scope == file.scope && $0.dir == file.dir }
-                .sorted { $0.rule.localizedCompare($1.rule) == .orderedAscending }
-            rows = RulesRuleRow.rows(fileRules, in: file).filter { query.matches([$0.rule.rule]) }
-        } else {
-            problem = nil
-            capabilities = []
-            rows = []
+        // Global first, then each project's Shared and Local file that exists or could not be read (FrameWorld's file order).
+        let listed: [FrameScope] = global == nil ? [] : [.global] + projects.flatMap { [FrameScope.shared($0.dir), .local($0.dir)] }
+        files = listed.compactMap { file -> RulesFileRow? in
+            guard let reading = snapshot.rules[file], reading.scope == file.scope, reading.dir == file.dir else { return nil }
+            let broken = reading.notReadable || !reading.problems.isEmpty
+            guard file == .global || reading.exists || broken else { return nil }
+            return Self.fileRow(file, reading: reading, projects: projects)
+        }
+
+        let wide = files.flatMap { file in file.wideRules.map { (rule: $0, file: file) } }
+        wideAllows = wide
+        figures = Self.figures(files: files, wide: wide, figure: figure, codex: others.first { $0.id == RulesReadOnlyPage.codexID },
+                               global: global)
+
+        let showsFiles = view.cli == nil || view.cli == Self.editableCLI
+        visibleFiles = showsFiles ? files.filter { file in
+            view.filter.keeps(file) && (query.isEmpty || query.matches([file.name, file.fileName] + file.rules.map(\.rule.rule)))
+        } : []
+        visibleReadOnly = readOnly.filter { row in
+            (view.cli == nil || view.cli == row.page.cli.id) && view.filter == .all && query.matches([row.name])
         }
     }
 
-    /// "2 rules allow a whole tool · 1 in Global, 1 in a project": every file is counted, as in Inbox and the sidebar
-    /// ("Inferred, not decided": Project rules in Inbox), and the label says where once a project file holds one.
-    static func heroLabel(count: Int?, wideAllows: [(rule: CoreRule, file: FrameScope)]) -> String {
-        let head = count == 1 ? "rule allows a whole tool" : "rules allow a whole tool"
-        guard count != nil else { return head }
-        let inGlobal = wideAllows.filter { $0.file == .global }.count, inProjects = wideAllows.count - inGlobal
-        guard inProjects > 0 else { return head }
-        return head + " \u{00B7} \(NumberWording.count(inGlobal)) in Global, \(NumberWording.count(inProjects)) in \(inProjects == 1 ? "a project" : "projects")"
+    static func fileRow(_ file: FrameScope, reading: CoreRulesSnapshot, projects: [RulesProject]) -> RulesFileRow {
+        let name = fileName(file, projects: projects)
+        let broken = reading.notReadable || !reading.problems.isEmpty
+        let editable = RulesSnapshot(reading)
+        let own = reading.rules.filter { $0.scope == file.scope && $0.dir == file.dir }
+        return RulesFileRow(
+            file: file,
+            name: file == .global ? "Global" : projectName(file, projects: projects),
+            scopeWord: file == .global ? "all projects" : file.scope == .local ? "local" : "shared",
+            fileName: name,
+            shownPath: file == .global ? name : ".claude/settings\(file.scope == .local ? ".local" : "").json",
+            rules: RulesRuleRow.rows(own, in: file),
+            capabilities: reading.grid.map { RulesCapabilityRow(cell: $0, isEditable: editable.isEditable($0)) },
+            problem: broken ? (reading.problems.first ?? "\(name) could not be read, so its rules are unknown, not empty.") : nil,
+            isReadable: !reading.notReadable)
+    }
+
+    static func figures(files: [RulesFileRow], wide: [(rule: RulesRuleRow, file: RulesFileRow)], figure: PageFigure,
+                        codex: CoreRegistryCLI?, global: CoreRulesSnapshot?) -> RulesFigures {
+        var out = RulesFigures()
+        out.hasCodex = codex != nil
+        if case .count(let n, _) = figure { out.wide = n }
+        out.wideWhere = wideWhere(wide.map { (tool: $0.rule.rule.tool ?? $0.rule.rule.rule, file: $0.file.id) })
+        guard global != nil else { return out }
+        let readable = files.filter(\.isReadable)
+        let all = readable.flatMap(\.rules)
+        out.rules = all.count
+        out.askDeny = "\(NumberWording.count(all.filter { $0.rule.verdict == .ask }.count)) ask \u{00B7} "
+            + "\(NumberWording.count(all.filter { $0.rule.verdict == .deny }.count)) deny"
+        out.files = files.count
+        let globals = files.filter { $0.file == .global }.count
+        out.filesSplit = "\(NumberWording.count(globals)) global \u{00B7} \(NumberWording.count(files.count - globals)) project"
+        if let codex = global?.codex, codex.present, !codex.notReadable, !codex.rules.folderNotReadable {
+            let rules = codex.rules
+            out.codexRules = rules.allow + rules.prompt + rules.forbidden + rules.other
+        }
+        out.codexSub = "Read-only summary"
+        return out
+    }
+
+    /// "Read in 2 files · Edit in 1": the tools in the order their first wide allow is listed, each with the number of files
+    /// that open it; "No rule opens a whole tool" when there is none.
+    static func wideWhere(_ wide: [(tool: String, file: String)]) -> String {
+        guard !wide.isEmpty else { return "No rule opens a whole tool" }
+        var tools: [String] = []
+        var filesOf: [String: Set<String>] = [:]
+        for (tool, file) in wide {
+            if filesOf[tool] == nil { tools.append(tool) }
+            filesOf[tool, default: []].insert(file)
+        }
+        return tools.enumerated().map { index, tool in
+            let count = filesOf[tool]?.count ?? 0
+            return index == 0 ? "\(tool) in \(NumberWording.plural(count, "file"))" : "\(tool) in \(NumberWording.count(count))"
+        }.joined(separator: " \u{00B7} ")
+    }
+
+    /// The project's name, as `RulesScopes` tells two folders of one name apart.
+    static func projectName(_ file: FrameScope, projects: [RulesProject]) -> String {
+        guard let dir = file.dir else { return "Global" }
+        return projects.first { $0.dir == dir }?.name ?? (dir as NSString).lastPathComponent
     }
 
     /// The file as the page names it: `~/.claude/settings.json`, `payments-web/.claude/settings.local.json`.
     static func fileName(_ file: FrameScope, projects: [RulesProject]) -> String {
-        guard let dir = file.dir else { return "~/.claude/settings.json" }
-        let name = projects.first { $0.dir == dir }?.name ?? (dir as NSString).lastPathComponent
-        return "\(name)/.claude/settings\(file.scope == .local ? ".local" : "").json"
+        guard file.dir != nil else { return "~/.claude/settings.json" }
+        return "\(projectName(file, projects: projects))/.claude/settings\(file.scope == .local ? ".local" : "").json"
     }
 }

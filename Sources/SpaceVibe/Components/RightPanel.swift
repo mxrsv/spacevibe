@@ -461,7 +461,7 @@ struct PanelTaskList<Rows: View>: View {
 }
 
 /// One task row (`rowAct()`): the name at 13 (monospace 12 for a command, `.acts code`; cut with an ellipsis; the full
-/// name is its help), with an optional 13 pt `ink3` marker after it (a project Hook's lock), under it a 12 `ink3` line the
+/// name is its help; `isMono` for a command or a Rules pattern), with an optional 13 pt `ink3` marker after it (a project Hook's lock), under it a 12 `ink3` line the
 /// screen fills (the strip and a short value), and the row's buttons at the trailing edge, 6 apart.
 struct PanelTaskRow<SubLine: View, Trailing: View>: View {
     let name: String

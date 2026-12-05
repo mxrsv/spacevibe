@@ -20,11 +20,5 @@ enum TableColumnWidth {
     static let failureAction: CGFloat = 148
     /// A table's header line: the hit cell's 28 (the mock's final `.th{height:var(--h-hit)}`, which overrides its 30).
     static let headerHeight = SizeRole.hitCell
-    /// Rules: a rule's permission, glyph and word (`104px`).
-    static let permission: CGFloat = 104
-    /// Rules: a capability's name (`120px`).
-    static let capabilityName: CGFloat = 120
-    /// Rules: a capability's Allow / Ask / Deny dial (`190px`).
-    static let capabilityDial: CGFloat = 190
 }
 

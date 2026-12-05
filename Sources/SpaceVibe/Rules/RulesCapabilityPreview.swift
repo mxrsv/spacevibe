@@ -99,6 +99,18 @@ enum RulesWriteWording {
         "Changed \(rule.rule) from \(PermissionDial.title(rule.verdict)) to \(PermissionDial.title(verdict)) in \(fileName)"
     }
 
+    /// The panel's `Change N Wide Allows to Ask`: "Changed Read and Edit from Allow to Ask in spacevibe-academy/.claude/
+    /// settings.json"; past two rules, "Changed 3 wide allows from Allow to Ask in …".
+    static func changedWide(_ rules: [CoreRule], in fileName: String) -> String {
+        let what = rules.count <= 2 ? rules.map(\.rule).joined(separator: " and ") : NumberWording.plural(rules.count, "wide allow")
+        return "Changed \(what) from Allow to Ask in \(fileName)"
+    }
+
+    /// `Change N Wide Allows to Ask` (Title Case, PT9): "Change 1 Wide Allow to Ask".
+    static func changeWideTitle(_ count: Int) -> String {
+        "Change \(NumberWording.count(count)) Wide \(count == 1 ? "Allow" : "Allows") to Ask"
+    }
+
     static func added(_ rule: String, as verdict: CoreVerdict, in fileName: String) -> String {
         "Added \(rule) as \(PermissionDial.title(verdict)) in \(fileName)"
     }

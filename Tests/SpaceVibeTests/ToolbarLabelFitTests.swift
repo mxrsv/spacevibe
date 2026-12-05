@@ -3,7 +3,7 @@ import SwiftUI
 import Testing
 @testable import SpaceVibe
 
-/// RD52: the header button's label stays short at worst-case counts (Activity's Stop, Rules' Remove), so the
+/// RD52: the header button's label stays short at worst-case counts (Activity's Stop; Hooks' and Rules' Remove sit in their panels), so the
 /// header's tools never take more than the search field and one field-wide button beside the title (PT-R3: the header
 /// button has a natural width, min 98). Measured as drawn: the button at its ideal width.
 @Suite("Header button labels stay short")
@@ -15,18 +15,11 @@ struct ToolbarLabelFitTests {
         let stop = try #require(stopTitle(ticked: ticked))
         let labels: [(String, FrameIcon)] = [
             (stop, .square),
-            (RulesFrame.removeSelectedTitle(count), .trash),
         ]
         for (title, icon) in labels {
             let width = try idealWidth(title, icon: icon)
             #expect(width <= ChromeRole.headerSearchWidth, "\(title) is \(width) pt wide")
         }
-    }
-
-    @Test("the whole sentence moves to the tooltip and VoiceOver")
-    func help() {
-        #expect(RulesFrame.removeSelectedHelp(1_006) == "Remove 1,006 selected rules")
-        #expect(RulesFrame.removeSelectedTitle(1_006) == "Remove 1,006")
     }
 
     /// Activity's select-mode `Stop N…` with `ticked` sessions running.

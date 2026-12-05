@@ -1,33 +1,27 @@
 import Foundation
 import Observation
 
-/// Where the frame is: the page, the selected id on it and the scope (plan AR5). One value, so every way in sets the
-/// same thing. Selecting a row never changes the page (FE7).
+/// Where the frame is: the page and the selected id on it (plan AR5). One value, so every way in sets the same thing.
+/// Selecting a row never changes the page (FE7).
 struct FrameRoute: Equatable, Sendable {
     var page: FramePage
     /// The selected row's id on `page`, in that page's terms: a row key, an Activity item id (`cli:sessionID`), a Limits
-    /// Window id (`cli:windowID`), an Inbox finding id.
+    /// Window id (`cli:windowID`), an Inbox finding id, a Rules file (`RulesFileRow.id`).
     var selection: String?
-    /// The Claude Code permission file Rules shows; global elsewhere.
-    var scope: FrameScope
 
-    init(page: FramePage = .inbox, selection: String? = nil, scope: FrameScope = .global) {
+    init(page: FramePage = .inbox, selection: String? = nil) {
         self.page = page
         self.selection = selection
-        self.scope = scope
     }
 
     /// Another page: its own selection starts empty, and the page's first row is selected once its rows are known (RD44,
-    /// `FrameRouter.keepSelection`; RD41's "nothing is pre-selected" is about ticks); the scope stays.
+    /// `FrameRouter.keepSelection`; RD41's "nothing is pre-selected" is about ticks).
     func opening(_ next: FramePage) -> FrameRoute {
-        next == page ? self : FrameRoute(page: next, selection: nil, scope: scope)
+        next == page ? self : FrameRoute(page: next, selection: nil)
     }
 
     /// A row on the same page; the page never changes.
-    func selecting(_ id: String?) -> FrameRoute { FrameRoute(page: page, selection: id, scope: scope) }
-
-    /// Another file on Rules: the old selection named a rule of the old file.
-    func scoped(_ next: FrameScope) -> FrameRoute { FrameRoute(page: page, selection: next == scope ? selection : nil, scope: next) }
+    func selecting(_ id: String?) -> FrameRoute { FrameRoute(page: page, selection: id) }
 
     /// ⌘1 to ⌘8 in sidebar order (RD39): 1 is Inbox, 7 Limits, 8 Activity. Nil outside 1...8.
     static func page(forShortcut number: Int) -> FramePage? {
@@ -56,7 +50,7 @@ struct FrameRoute: Equatable, Sendable {
 @Observable
 final class FrameRouter {
     private(set) var route: FrameRoute
-    /// Counts page changes and outside routes (`go(to:)`), never a selection or a scope. A page's dialog records it when it
+    /// Counts page changes and outside routes (`go(to:)`), never a selection. A page's dialog records it when it
     /// opens and is closed by any change after (the glance widget routes from outside the window while the dialog covers
     /// it), so it never comes back over another page; the automatic first-row selection (RD44) never closes it.
     private(set) var revision = 0
@@ -86,17 +80,14 @@ final class FrameRouter {
 
     func select(_ id: String?) { route = route.selecting(id) }
 
-    func setScope(_ scope: FrameScope) { route = route.scoped(scope) }
-
-    /// An outside route (the glance widget, the countdown pill): that page with that row, revealed. The scope stays the
-    /// current one (a widget click never resets Rules to Global); the search is cleared and the page's revealer clears what
-    /// would hide the row, so the first-row rule keeps it selected. Always counts as a change (`revision`), even to the
+    /// An outside route (the glance widget, the countdown pill): that page with that row, revealed. The search is cleared and
+    /// the page's revealer clears what would hide the row, so the first-row rule keeps it selected. Always counts as a change (`revision`), even to the
     /// route already showing: a dialog open over it closes.
     func go(to next: FrameRoute) {
         search?.clear()
         if let id = next.selection { revealers[next.page]?(id) }
         revision += 1
-        route = FrameRoute(page: next.page, selection: next.selection, scope: route.scope)
+        route = FrameRoute(page: next.page, selection: next.selection)
     }
 
     /// `reveal` runs before `go(to:)` routes to a row of `page`: it clears the page's own filters that would hide that row.
@@ -115,7 +106,7 @@ final class FrameRouter {
     }
 
     /// RD44: `page` shows `rows`, in order. While it is the page showing and its selection is none of them (the page just
-    /// opened, or a filter, the scope or the search hid the selected row), the first row is selected, so the inspector shows
+    /// opened, or a filter or the search hid the selected row), the first row is selected, so the inspector shows
     /// it; with no rows, nothing is. `select` is the page's own way to select (it may reset view state); the router's by
     /// default. A page that is not showing changes nothing, so a list leaving the screen never selects on the next page.
     func keepSelection(onPage page: FramePage, among rows: [String], select: ((String?) -> Void)? = nil) {

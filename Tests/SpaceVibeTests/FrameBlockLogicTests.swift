@@ -234,8 +234,6 @@ struct FrameBlockLogicTests {
         #expect(CLIMenuEntries.scope(options, scope: "codex").filter(\.isChosen).map(\.id) == ["codex"])
         #expect(CLIMenuEntries.scopeTitle(options, scope: nil) == "All agents")
         #expect(CLIMenuEntries.scopeTitle(options, scope: "codex") == "Codex")
-        let picker = CLIMenuEntries.picker([.init(cli: .claude), .init(cli: .codex, isReadOnly: true)], chosen: "claude")
-        #expect(picker.map(\.note) == [nil, "Read only"])
     }
 
     @Test("menu keys move over enabled lines only, wrapping, starting at the chosen line")

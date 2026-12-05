@@ -69,16 +69,16 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Spac
 
 ## Components
 
-- [ ] **BL-COMP-1** One `PageHeader`, aligned to the top (`RD58`) · `P1` `ui` · from BL1
-  - [RulesList.swift](../Sources/SpaceVibe/Rules/RulesList.swift) aligns its hero `.bottom` (Clean's and Hooks' hero rows are the dark mock's since PT-R4). → Extract a shared `PageHeader` built on `HStack(alignment: .top, ...)`.
+- [x] **BL-COMP-1** One `PageHeader`, aligned to the top (`RD58`) · `P1` `ui` · from BL1
+  - Superseded by the dark mock port (PT-R4): every page's hero row is `HeroTileRow`, aligned to the top, and `PageHeader` is deleted.
 - [ ] **BL-COMP-2** Hero line height and gap · `P1` `ui` · from BL1
   - The audit recorded the fix only. → Raise `TypeRole.hero` line height from `44` to `48` in [TypeRole.swift](../Sources/SpaceVibe/Tokens/TypeRole.swift) and the `PageHero` gap from `step2` to `step4`.
 - [ ] **BL-COMP-3** One surface per popover · `P1` `ui` · from BL2
-  - [MenuPanel.swift](../Sources/SpaceVibe/Components/MenuPanel.swift) and [PopoverPanel.swift](../Sources/SpaceVibe/Components/PopoverPanel.swift) apply `.overlayPanelSurface()` (border plus a 17 pt shadow, or glass) while 9 of 10 call sites wrap them in SwiftUI `.popover(...)`, which gives double chrome; only [RulesCapabilityGrid.swift](../Sources/SpaceVibe/Rules/RulesCapabilityGrid.swift) uses `.anchoredOverlay(...)`. → Move every call site to `.anchoredOverlay(...)`, or strip `.overlayPanelSurface()` inside system popovers.
+  - [MenuPanel.swift](../Sources/SpaceVibe/Components/MenuPanel.swift) and [PopoverPanel.swift](../Sources/SpaceVibe/Components/PopoverPanel.swift) apply `.overlayPanelSurface()` (border plus a 17 pt shadow, or glass) while 9 of 10 call sites wrap them in SwiftUI `.popover(...)`, which gives double chrome; only the capability preview in [RulesPanel.swift](../Sources/SpaceVibe/Rules/RulesPanel.swift) uses `.anchoredOverlay(...)`. → Move every call site to `.anchoredOverlay(...)`, or strip `.overlayPanelSurface()` inside system popovers.
 - [ ] **BL-COMP-4** Solid inspector stands on `groupSurface` (`DS-R1`) · `P1` `ui` · from BL2
   - [FrameSurfaces.swift](../Sources/SpaceVibe/Components/FrameSurfaces.swift) paints the Solid-look inspector with `canvasSurface`, so `tileLogoDisc` and `tileCheckDisc` read as mismatched stickers. → Use `ColorRole.groupSurface`.
 - [ ] **BL-COMP-5** Glass stays on the sidebar, toolbar and overlays (`DS-R8`) · `P1` `ui` · from BL2
-  - [PushButtonStyle.swift](../Sources/SpaceVibe/Components/PushButtonStyle.swift) and [FrameSegmentedControl.swift](../Sources/SpaceVibe/Components/FrameSegmentedControl.swift) gate `.glassEffect` on control size only, which leaks Glass into `DialogSheet`, `PerCLISheet`, `SettingsPanes` and `RulesScopeBar`. → Add `@Environment(\.controlSurface)` (`.toolbar` or `.content`, default `.content`; only `FrameToolbar` sets `.toolbar`) and make `FrameGlassSurface` paint `solid` when `when: false`.
+  - [PushButtonStyle.swift](../Sources/SpaceVibe/Components/PushButtonStyle.swift) and [FrameSegmentedControl.swift](../Sources/SpaceVibe/Components/FrameSegmentedControl.swift) gate `.glassEffect` on control size only, which leaks Glass into `DialogSheet`, `PerCLISheet` and `SettingsPanes`. → Add `@Environment(\.controlSurface)` (`.toolbar` or `.content`, default `.content`; only `FrameToolbar` sets `.toolbar`) and make `FrameGlassSurface` paint `solid` when `when: false`.
 - [ ] **BL-COMP-6** Group surface has an edge under Increase Contrast · `P1` `a11y` · from BL2
   - The audit recorded the fix only. → Add the `controlEdge` hairline to `GroupSurfaceGround`.
 - [ ] **BL-COMP-7** Sticky group headers have a bottom hairline · `P1` `ui` · from BL2
@@ -90,7 +90,7 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Spac
 - [ ] **BL-COMP-10** Switch reaches the minimum hit height (`DS-R5`) · `P1` `a11y` · from BL3
   - [FrameSwitch.swift](../Sources/SpaceVibe/Components/FrameSwitch.swift) is `20 pt` tall; the minimum is `24 pt`. → Wrap it in a `28 pt` hit cell with hover and press states.
 - [ ] **BL-COMP-11** `StatusBadge` primitive · `P2` `M` `ui` `decision` ([#8](https://github.com/mxrsv/spacevibe/issues/8), `RD15`, `RD-R2`, `RD-R12`, `RD48`, `DS-R10`) · from BL6
-  - [LabelChip.swift](../Sources/SpaceVibe/Components/LabelChip.swift) is used in one place (`Whole tool`) and has no `mono` and no semantic tone, so scope, freshness, `Read-only`, `Dead`, `Never ran` and `Unmeasurable` are bare `·`-joined text. → Introduce `StatusBadge` (tones `.neutral`, `.attention`, `.critical`, `.ok`, `.quiet`; outlined or tinted; `isMono`) for metadata and status in rows and inspectors. Settle the unconfirmed mock choices first.
+  - `ToneBadge` in [FilterPills.swift](../Sources/SpaceVibe/Components/FilterPills.swift) has tones but no `mono` (`LabelChip` went with the old Rules page), so scope, freshness, `Read-only`, `Dead`, `Never ran` and `Unmeasurable` are bare `·`-joined text. → Introduce `StatusBadge` (tones `.neutral`, `.attention`, `.critical`, `.ok`, `.quiet`; outlined or tinted; `isMono`) for metadata and status in rows and inspectors. Settle the unconfirmed mock choices first.
 - [ ] **BL-COMP-12** Per-CLI inspector rows replace the boxed tiles · `P2` `M` `ui` `decision` (`RD53`, [#8](https://github.com/mxrsv/spacevibe/issues/8)) · from BL6
   - [CLITileGrid.swift](../Sources/SpaceVibe/Components/CLITileGrid.swift) packs 5 overlapping layers into `72×60 pt` boxes with `2 pt` padding and clips large counts. → Compact rows, `[Logo 16] Name | ShareMeter + full count | Switch/Toggle`, in line with the bar comparison in [PRODUCT.md](../PRODUCT.md).
 - [ ] **BL-COMP-13** `CLILegend` explains every mark · `P2` `ui` · from BL9
@@ -100,7 +100,7 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Spac
 - [ ] **BL-COMP-15** One icon renderer · `P4` `refactor` · from housekeeping
   - [FrameGlyph.swift](../Sources/SpaceVibe/Components/FrameGlyph.swift) duplicates the icon rendering. → Collapse it into `SpaceVibeIcon(frame:size:)` and restore `.accessibilityAddTraits(.isImage)`.
 - [ ] **BL-COMP-16** `FrameRowAction` carries a loading state · `P4` `refactor` · from housekeeping
-  - `HooksRowActionButtons` and `RulesRowActionButtons` duplicate [FrameRowActions.swift](../Sources/SpaceVibe/Shell/FrameRowActions.swift), and the Activity row `Stop…` gives no loading feedback. → Add `isLoading: Bool = false` to `FrameRowAction`, delete the two duplicates, and use it on `Stop…`.
+  - `HooksRowActionButtons` duplicates [FrameRowActions.swift](../Sources/SpaceVibe/Shell/FrameRowActions.swift), and the Activity row `Stop…` gives no loading feedback. → Add `isLoading: Bool = false` to `FrameRowAction`, delete the two duplicates, and use it on `Stop…`.
 - [ ] **BL-COMP-17** One `Try Again` button · `P4` `refactor` · from housekeeping
   - 4 `Try Again` buttons differ. → Unify them into `FrameTryAgainButton`.
 - [ ] **BL-COMP-18** Shared clipboard, day and path helpers · `P4` `refactor` · from housekeeping
@@ -191,24 +191,24 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Spac
 
 ## Rules
 
-- [ ] **BL-RULES-1** Projects with the same folder name are reachable · `P1` `bug` · from BL4
-  - [RulesList.swift](../Sources/SpaceVibe/Rules/RulesList.swift) matches projects by basename, so `~/work/web` and `~/personal/web` collide. → Key the Project menu by the full `dir` path.
-- [ ] **BL-RULES-2** Capabilities grid stays on an empty scope · `P2` `ui` `decision` (`RD-R13`) · from BL10
-  - `RulesList` hides `RulesCapabilityGrid` when a writable project scope has 0 rules, when a newcomer needs it most. → Keep it visible there.
+- [x] **BL-RULES-1** Projects with the same folder name are reachable · `P1` `bug` · from BL4
+  - The Project menu matched projects by basename, so `~/work/web` and `~/personal/web` collided. → Each file row of [RulesListCard.swift](../Sources/SpaceVibe/Rules/RulesListCard.swift) is keyed by its full `dir` path.
+- [x] **BL-RULES-2** Capabilities grid stays on an empty scope · `P2` `ui` `decision` (`RD-R13`) · from BL10
+  - The old list hid the grid when a writable project scope had 0 rules. → [RulesPanel.swift](../Sources/SpaceVibe/Rules/RulesPanel.swift) shows "What this file permits" for every readable file.
 - [ ] **BL-RULES-3** A capability row filters the rules behind it · `P2` `M` `feature` · from BL10
   - A `Mixed` cell explains the conflict as "any: / scoped: / own:" and cannot show the rules that cause it. → Clicking a capability row filters or highlights its rules, with the conflict in plain English.
 - [ ] **BL-RULES-4** Add sheet warns before a whole-tool `Allow` · `P2` `ui` · from BL10
-  - `RulesAddSheet` in [RulesInspector.swift](../Sources/SpaceVibe/Rules/RulesInspector.swift) does not warn before the write. → Show the `Whole tool` warning live, with clickable pattern examples.
-- [ ] **BL-RULES-5** Header CLI summary lines are links · `P2` `ui` · from BL10
-  - The `Codex` summary in the header cannot be clicked. → Make each summary line open that CLI.
-- [ ] **BL-RULES-6** Project menu flags a project with a wide allow · `P2` `ui` · from BL10
-  - "1 in a project" does not say which project. → Flag those projects in the Project dropdown.
+  - [RulesAddSheet.swift](../Sources/SpaceVibe/Rules/RulesAddSheet.swift) does not warn before the write. → Show the `Whole tool` warning live, with clickable pattern examples.
+- [x] **BL-RULES-5** Header CLI summary lines are links · `P2` `ui` · from BL10
+  - The `Codex` summary in the header could not be clicked. → Codex is a row of the file list that opens its read-only summary.
+- [x] **BL-RULES-6** Project menu flags a project with a wide allow · `P2` `ui` · from BL10
+  - "1 in a project" did not say which project. → Each file row shows its wide allows in amber.
 - [ ] **BL-RULES-7** Bulk Allow, Ask or Deny · `P2` `M` `feature` · from BL10
-  - `rules.changeVerdicts` exists in [methods.go](../core/internal/rpc/methods.go) and [RulesFrame.swift](../Sources/SpaceVibe/Rules/RulesFrame.swift) does not use it. → Wire it: one Journal entry, one Undo.
+  - `rules.changeVerdicts` drives the panel's `Change N Wide Allows to Ask` only; select mode in [RulesPanel.swift](../Sources/SpaceVibe/Rules/RulesPanel.swift) offers Remove, no bulk Allow, Ask or Deny. → Add them: one Journal entry, one Undo.
 - [ ] **BL-RULES-8** Codex page shows the full settings · `P2` `ui` · from BL10
   - [codex.go](../core/internal/rules/codex.go) returns `profiles`, `granular`, `writableRoots` and `projects`; [RulesReadOnlyPage.swift](../Sources/SpaceVibe/Rules/RulesReadOnlyPage.swift) shows none of them. → Render them.
-- [ ] **BL-RULES-9** `toggleAll` keeps ticks outside the search · `P4` `bug` · from housekeeping
-  - `toggleAll` in [RulesPageState.swift](../Sources/SpaceVibe/Rules/RulesPageState.swift) drops the ticks the search hides. → Preserve them.
+- [x] **BL-RULES-9** `toggleAll` keeps ticks outside the search · `P4` `bug` · from housekeeping
+  - `toggleAll` dropped the ticks the search hid. → It went with the old rule table; [RulesPageState.swift](../Sources/SpaceVibe/Rules/RulesPageState.swift) ticks one rule at a time.
 
 ## Clean
 

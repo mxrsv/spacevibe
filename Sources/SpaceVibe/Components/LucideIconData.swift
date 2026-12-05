@@ -104,6 +104,8 @@ enum LucideGlyph: CaseIterable, GlyphSource {
     case loaderCircle
     /// Read-only: owned by a plugin or not writable.
     case lock
+    /// A wide allow: an allow rule that opens a whole tool (Rules).
+    case lockOpen
     /// A session waiting for the user.
     case messageCircleMore
     /// A partly ticked box; nothing set.
@@ -203,6 +205,7 @@ enum LucideGlyph: CaseIterable, GlyphSource {
         case .listFilter: "list-filter"
         case .loaderCircle: "loader-circle"
         case .lock: "lock"
+        case .lockOpen: "lock-open"
         case .messageCircleMore: "message-circle-more"
         case .minus: "minus"
         case .monitor: "monitor"
@@ -296,6 +299,7 @@ enum LucideGlyph: CaseIterable, GlyphSource {
         case .listFilter: Self.listFilterLines(&p)
         case .loaderCircle: Self.loaderCircleLines(&p)
         case .lock: Self.lockLines(&p)
+        case .lockOpen: Self.lockOpenLines(&p)
         case .messageCircleMore: Self.messageCircleMoreLines(&p)
         case .minus: Self.minusLines(&p)
         case .monitor: Self.monitorLines(&p)
@@ -604,6 +608,11 @@ enum LucideGlyph: CaseIterable, GlyphSource {
     private static func lockLines(_ p: inout GlyphPen) {
         p.m(5, 11); p.l(19, 11); p.c(20.105, 11, 21, 11.895, 21, 13); p.l(21, 20); p.c(21, 21.105, 20.105, 22, 19, 22); p.l(5, 22); p.c(3.895, 22, 3, 21.105, 3, 20); p.l(3, 13); p.c(3, 11.895, 3.895, 11, 5, 11); p.z()
         p.m(7, 11); p.l(7, 7); p.c(7, 4.239, 9.239, 2, 12, 2); p.c(14.761, 2, 17, 4.239, 17, 7); p.l(17, 11)
+    }
+
+    private static func lockOpenLines(_ p: inout GlyphPen) {
+        p.m(5, 11); p.l(19, 11); p.c(20.105, 11, 21, 11.895, 21, 13); p.l(21, 20); p.c(21, 21.105, 20.105, 22, 19, 22); p.l(5, 22); p.c(3.895, 22, 3, 21.105, 3, 20); p.l(3, 13); p.c(3, 11.895, 3.895, 11, 5, 11); p.z()
+        p.m(7, 11); p.l(7, 7); p.c(6.997, 4.431, 8.942, 2.278, 11.498, 2.02); p.c(14.053, 1.762, 16.389, 3.483, 16.9, 6)
     }
 
     private static func messageCircleMoreLines(_ p: inout GlyphPen) {

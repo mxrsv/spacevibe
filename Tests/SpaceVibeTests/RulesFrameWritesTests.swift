@@ -77,6 +77,10 @@ final class RulesFakeCore: UnservedCore, @unchecked Sendable {
     }
     /// How long `rules.changeVerdict` takes before it answers: a write a test can press again while it is pending.
     var verdictDelay: Duration?
+    override func rulesChangeVerdicts(scope: CoreRuleScope, dir: String?, to: CoreVerdict, rules: [CoreRuleMove]) async throws -> CoreEntryResult {
+        record("rules.changeVerdicts \(scope.rawValue) \(dir ?? "") \(to.rawValue) \(rules.map { "\($0.rule)/\($0.from.rawValue)" })")
+        return try answer("Changed")
+    }
     override func rulesRemoveMany(scope: CoreRuleScope, dir: String?, ids: [String]) async throws -> CoreEntryResult {
         record("rules.removeMany \(scope.rawValue) \(dir ?? "") \(ids)")
         return try answer("Removed")
@@ -105,7 +109,9 @@ struct RulesFrameWritesTests {
         let model = FrameModel(core: core, toasts: toasts, route: FrameRoute(page: .rules))
         await model.store.start()
         core.reset()
-        return (core, model, RulesPageState(model: model), toasts)
+        let state = RulesPageState(model: model)
+        state.select("global")
+        return (core, model, state, toasts)
     }
 
     private func eventually(_ done: () -> Bool) async -> Bool {
@@ -144,15 +150,29 @@ struct RulesFrameWritesTests {
         model.store.stop()
     }
 
-    @Test("Change to Ask on a whole-tool allow: rules.changeVerdict from allow to ask in the file shown")
+    @Test("Change to Ask on a wide allow of the idle panel: rules.changeVerdict from allow to ask in that rule's file")
     func changeToAsk() async throws {
         let (core, model, state, toasts) = await setUp()
+        state.closePanel()
         let list = try #require(state.list())
-        let bash = try #require(list.row("global::Bash"))
-        try #require(RulesFrame.actions(for: bash, list: list, state: state).first).perform()
+        let item = try #require(list.wideAllows.first { $0.file.file == .shared(RulesFakeCore.dir) })
+        state.change(item.rule.rule, to: .ask, fileName: item.file.fileName, in: item.file.file)
         #expect(await eventually { toasts.current != nil })
-        #expect(core.sent("rules.changeVerdict") == ["rules.changeVerdict global  Bash allow ask"])
-        #expect(toasts.current?.message == "Changed Bash from Allow to Ask in ~/.claude/settings.json")
+        #expect(core.sent("rules.changeVerdict") == ["rules.changeVerdict project /p/payments-web Bash allow ask"])
+        #expect(toasts.current?.message == "Changed Bash from Allow to Ask in payments-web/.claude/settings.json")
+        model.store.stop()
+    }
+
+    @Test("Change N Wide Allows to Ask: one rules.changeVerdicts with every wide allow of the file shown and the verdict seen, one Undo")
+    func changeWideToAsk() async throws {
+        let (core, model, state, toasts) = await setUp()
+        let file = try #require(state.list()?.shown)
+        #expect(file.wideRules.map(\.rule.rule) == ["Bash"])
+        #expect(RulesWriteWording.changeWideTitle(1) == "Change 1 Wide Allow to Ask" && RulesWriteWording.changeWideTitle(2) == "Change 2 Wide Allows to Ask")
+        state.changeWideToAsk(file.wideRules.map(\.rule), fileName: file.fileName)
+        #expect(await eventually { toasts.current != nil })
+        #expect(core.sent("rules.changeVerdicts") == ["rules.changeVerdicts global  ask [\"Bash/allow\"]"])
+        #expect(toasts.current?.message == "Changed Bash from Allow to Ask in ~/.claude/settings.json" && toasts.undoStack.count == 1)
         model.store.stop()
     }
 
@@ -163,7 +183,6 @@ struct RulesFrameWritesTests {
         let list = try #require(state.list())
         // The row as the inspector drew it before the first write: it still says Allow on every press below.
         let bash = try #require(list.row("global::Bash")).rule
-        model.router.select("global::Bash")
         state.change(bash, to: .ask, fileName: list.fileName)
         // The dial shows the step being written at once, and takes no press until the write is done.
         #expect(state.pendingVerdict(bash) == .ask && !PermissionDial.takesPress(pending: state.pendingVerdict(bash)))
@@ -173,26 +192,27 @@ struct RulesFrameWritesTests {
         #expect(await eventually { toasts.current != nil && state.pendingVerdict(bash) == nil })
         #expect(core.sent("rules.changeVerdict") == ["rules.changeVerdict global  Bash allow ask"])
         #expect(PermissionDial.takesPress(pending: state.pendingVerdict(bash)))
-        // The row id carries no verdict, so the changed rule stays selected.
-        #expect(model.router.route.selection == "global::Bash")
+        // The file stays selected.
+        #expect(model.router.route.selection == "global")
         model.store.stop()
     }
 
-    @Test("a verdict change and its Undo keep the rule selected: the row id carries the file and the text, not the verdict")
+    @Test("a verdict change and its Undo keep the file selected and the rule ticked: the row id carries the file and the text, not the verdict")
     func verdictChangeKeepsSelection() async throws {
         let (_, model, state, toasts) = await setUp()
+        state.setSelecting(true)
         let list = try #require(state.list())
         let bash = try #require(list.row("global::Bash"))
-        model.router.select(bash.id)
+        state.toggle(bash.id)
         state.change(bash.rule, to: .ask, fileName: list.fileName)
         #expect(await eventually { toasts.current != nil && state.pendingVerdict(bash.rule) == nil })
         var asked = bash.rule
         asked.verdict = .ask
         asked.id = "global:ask:Bash"
         #expect(RulesRuleRow.rowIDs([asked], in: .global) == RulesRuleRow.rowIDs([bash.rule], in: .global))
-        #expect(model.router.route.selection == bash.id)
-        model.router.keepSelection(onPage: .rules, among: RulesRuleRow.rowIDs([asked], in: .global))
-        #expect(model.router.route.selection == bash.id, "the first-row rule finds it after the change and after its Undo")
+        #expect(model.router.route.selection == "global" && state.view.ticked == [bash.id])
+        model.router.keepSelection(onPage: .rules, among: try #require(state.list()).visibleIDs)
+        #expect(model.router.route.selection == "global", "the first-row rule keeps the file after the change and after its Undo")
         model.store.stop()
     }
 
@@ -205,10 +225,10 @@ struct RulesFrameWritesTests {
         await model.store.start()
         core.reset()
         let state = RulesPageState(model: model)
+        state.select("global")
         let list = try #require(state.list())
         #expect(Set(list.rows.map(\.id)).count == 2, "no two rows share an id")
         let deny = try #require(list.rows.first { $0.rule.verdict == .deny })
-        model.router.select(deny.id)
         state.change(deny.rule, to: .ask, fileName: list.fileName)
         #expect(await eventually { toasts.current != nil })
         #expect(core.sent("rules.changeVerdict") == ["rules.changeVerdict global  Bash deny ask"], "from the deny entry, not the allow one")
@@ -220,8 +240,8 @@ struct RulesFrameWritesTests {
         let (_, model, state, _) = await setUp()
         state.openAdd()
         #expect(state.shownAddDraft != nil)
-        model.router.select("global::Read(./.env)")
-        model.router.keepSelection(onPage: .rules, among: ["global::Bash"])
+        state.select("project:\(RulesFakeCore.dir)")
+        model.router.keepSelection(onPage: .rules, among: ["global"])
         #expect(state.shownAddDraft != nil, "the first-row rule never closes the sheet")
         model.router.go(to: .session("claude:s1"))
         #expect(state.shownAddDraft == nil)
@@ -229,6 +249,8 @@ struct RulesFrameWritesTests {
         #expect(state.shownAddDraft == nil, "it never comes back")
         state.pageLeft()
         #expect(state.addDraft == nil)
+        // Opening the page again clears the selection; the first-row rule selects the global file.
+        state.select("global")
         let push = try #require(state.list()?.capabilities.first)
         state.requestPreview(push, to: .deny)
         state.pageLeft()
@@ -251,10 +273,11 @@ struct RulesFrameWritesTests {
     @Test("Remove N selected: one rules.removeMany with every ticked id of the one file, one Undo, ticks cleared")
     func removeSelected() async throws {
         let (core, model, state, toasts) = await setUp()
+        state.setSelecting(true)
         state.toggle("global::Bash")
         state.toggle("global::Read(./.env)")
         let list = try #require(state.list())
-        #expect(list.primary == .removeSelected(2))
+        #expect(list.removal.count == 2 && RulesFrame.removeTitle(2) == "Remove 2 Rules")
         state.removeSelected(list.removal, fileName: list.fileName)
         #expect(await eventually { state.view.ticked.isEmpty })
         #expect(core.sent("rules.removeMany") == ["rules.removeMany global  [\"global:allow:Bash\", \"global:deny:Read(./.env)\"]"])
@@ -266,6 +289,7 @@ struct RulesFrameWritesTests {
     func refusedRemoval() async throws {
         let (core, model, state, toasts) = await setUp()
         core.refusal = "~/.claude/settings.json changed since SpaceVibe read it. Nothing changed."
+        state.setSelecting(true)
         state.toggle("global::Bash")
         let list = try #require(state.list())
         state.removeSelected(list.removal, fileName: list.fileName)
@@ -274,23 +298,23 @@ struct RulesFrameWritesTests {
         model.store.stop()
     }
 
-    @Test("Rules › Project: the route's scope moves to the project's Shared file, then Local; writes go to that file")
+    @Test("a project file picked in the list: the panel and every write go to that file; another file drops the ticks")
     func projectFile() async throws {
         let (core, model, state, toasts) = await setUp()
+        state.setSelecting(true)
         state.toggle("global::Bash")
-        let projects = try #require(state.list()).projects
-        state.pick(scopeIsProject: true, projects: projects)
-        #expect(model.router.route.scope == .shared(RulesFakeCore.dir) && state.view.ticked.isEmpty)
-        state.pick(local: true)
-        #expect(model.router.route.scope == .local(RulesFakeCore.dir))
+        state.select(RulesFileRow.id(.shared(RulesFakeCore.dir)))
+        #expect(state.file == .shared(RulesFakeCore.dir) && state.view.ticked.isEmpty)
+        state.select(RulesFileRow.id(.local(RulesFakeCore.dir)))
+        #expect(state.file == .local(RulesFakeCore.dir))
         let list = try #require(state.list())
         #expect(list.fileName == "payments-web/.claude/settings.local.json")
         let bash = try #require(list.rows.first)
         state.remove(bash.rule, fileName: list.fileName)
         #expect(await eventually { toasts.current != nil })
         #expect(core.sent("rules.removeMany") == ["rules.removeMany local /p/payments-web [\"local:allow:Bash\"]"])
-        state.pick(scopeIsProject: false, projects: projects)
-        #expect(model.router.route.scope == .global)
+        state.select("global")
+        #expect(state.file == .global)
         model.store.stop()
     }
 
@@ -327,7 +351,7 @@ struct RulesFrameWritesTests {
         state.addDraft?.text = "  Bash(git log:*) "
         state.addDraft?.verdict = .allow
         // The page moves while the sheet is open: the write still goes to the sheet's file.
-        model.router.setScope(.shared(RulesFakeCore.dir))
+        state.select(RulesFileRow.id(.shared(RulesFakeCore.dir)))
         state.submitAdd(fileName: "~/.claude/settings.json")
         #expect(await eventually { state.addDraft == nil })
         #expect(core.sent("rules.add") == ["rules.add global  allow Bash(git log:*)"])
@@ -387,7 +411,7 @@ struct RulesFrameWritesTests {
         let (_, model, state, _) = await setUp()
         let push = try #require(state.list()?.capabilities.first)
         state.requestPreview(push, to: .deny)
-        state.pick(scopeIsProject: true, projects: try #require(state.list()).projects)
+        state.select(RulesFileRow.id(.shared(RulesFakeCore.dir)))
         try await Task.sleep(for: .milliseconds(30))
         #expect(state.preview == nil)
         model.store.stop()
