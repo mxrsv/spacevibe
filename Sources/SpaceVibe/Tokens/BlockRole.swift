@@ -15,6 +15,11 @@ enum BlockRole {
     static let tileLogoDisc: CGFloat = 24
     /// The amber Never ran dot (`.nvd`) on a logo toggle and on a tile.
     static let neverRanDot: CGFloat = 5
+    /// The found dot of the Agents table (`.dot`: 7 × 7), 8 before its word (`.found{gap:8px}`).
+    static let foundDot: CGFloat = 7
+    /// The Agents table card's inner padding (`.table{padding:4px 6px 6px}`).
+    static let tableCardTop = SpaceRole.step4
+    static let tableCardSide = SpaceRole.step6
     /// The height of the Not supported dash in a logo toggle's cell (`.tgl .dash`).
     static let notSupportedDash: CGFloat = 2
     /// The `?` disc of an unreadable CLI's logo (`.tgl .qm`).

@@ -81,7 +81,8 @@ enum FrameEscape: Equatable, Sendable {
 struct FrameSidebarValue: Equatable, Sendable {
     /// The figure, as the hero shows it ("14", "780 MB", "77% left").
     var text: String?
-    /// Activity only: the word after the figure ("waiting" or "running"), so the item reads "1 waiting" as the mock words it.
+    /// Activity and Agents: the word after the figure ("waiting", "running", "tracked"), so the item reads "1 waiting" or
+    /// "2 tracked" as the mock words it.
     var unit: String?
     /// Activity only: a session waits for the owner (the amber dot).
     var isWaiting = false
@@ -109,6 +110,8 @@ struct FrameSidebarValue: Equatable, Sendable {
             // The Activity figure is the waiting count while a session waits (tone attention), else the running count.
             let waiting = tone != nil
             self.init(text: NumberWording.count(n), unit: waiting ? "waiting" : "running", isWaiting: waiting && n > 0)
+        // Agents: "6 tracked", as the mock's nav words it.
+        case .count(let n, _) where page == .agents: self.init(text: NumberWording.count(n), unit: "tracked")
         case .count(let n, _): self.init(text: NumberWording.count(n), criticalCount: criticalCount)
         case .percentLeft(_, _, isOver: true): self.init(text: Self.overLimit)
         case .percentLeft(let left, _, _): self.init(text: "\(WindowPace.percentText(left)) left")

@@ -49,7 +49,7 @@ struct FramePageSwitchTests {
         #expect(Self.settled(.skills, width: 1440, sidebarHidden: false, height: 600).bottomPadding == 16 && wide.bottomPadding == 24)
     }
 
-    @Test("the split: list 584 and the panel the rest from 1360, list 520 below, a sheet below 1100; every page has one, Clean too (PT-R4)")
+    @Test("the split: list 584 (Agents 680) and the panel the rest from 1360, list 520 (560) below, a sheet below 1100; every page has one, Clean too (PT-R4)")
     func splitPerPage() {
         for width in Self.widths {
             for page in FramePage.allCases {
@@ -61,7 +61,7 @@ struct FramePageSwitchTests {
                     #expect(layout.presentation == .hidden && layout.listWidth == layout.mainColumnWidth, "below 1100 the sheet starts closed, \(page)")
                 case (true, true):
                     #expect(layout.presentation == .docked, "\(page)")
-                    #expect(layout.listWidth == (width >= 1360 ? 584 : 520), "\(page) \(width)")
+                    #expect(layout.listWidth == (page.hasWideList ? (width >= 1360 ? 680 : 560) : (width >= 1360 ? 584 : 520)), "\(page) \(width)")
                     #expect(layout.listWidth + FrameRole.splitGap + layout.panelWidth == layout.mainColumnWidth, "\(page) \(width)")
                 }
             }

@@ -18,6 +18,12 @@ enum TableColumnWidth {
     static let failureCount: CGFloat = 64
     /// Activity › Failures: the selected row's Copy Command (`148px`).
     static let failureAction: CGFloat = 148
+    /// The Agents table (`.split-agents .table.cfg .tr`: `minmax(0,1fr) 188px 92px 48px 92px`, 12 apart): the agent's own
+    /// folder, found on this Mac, the track switch, the pin badge or button.
+    static let agentFolder: CGFloat = 188
+    static let agentFound: CGFloat = 92
+    static let agentTrack: CGFloat = 48
+    static let agentPin: CGFloat = 92
     /// Settings › CLIs: the Show and Balance switch columns, wide enough for the "Balance" head.
     static let settingsSwitch: CGFloat = 56
     /// A table's header line: the hit cell's 28 (the mock's final `.th{height:var(--h-hit)}`, which overrides its 30).

@@ -240,6 +240,8 @@ enum ColorRoleValues {
     static let trafficLightClose = ColorRoleValue(dark: 0xFF5F57, light: 0xFF5F57)
     static let trafficLightMinimize = ColorRoleValue(dark: 0xFEBC2E, light: 0xFEBC2E)
     static let trafficLightZoom = ColorRoleValue(dark: 0x28C840, light: 0x28C840)
+    /// The Not found dot of the Agents table (`.dot.n`, `#5A5759`); Found is `stateOk`.
+    static let absentDot = ColorRoleValue(dark: 0x5A5759, light: 0x5A5759)
     /// Behind a sheet from the right in a compact window (`rgba(27,25,26,.62)`, mock S96).
     static let sheetScrimFill = ColorRoleValue(dark: .init(hex: 0x1B191A, alpha: 0.62), light: .init(hex: 0x1B191A, alpha: 0.62))
 
@@ -425,7 +427,7 @@ enum ColorRoleValues {
         ("activeJobTileFill", "active job tile", activeJobTileFill), ("brandGradientStart", "brand from", brandGradientStart),
         ("brandGradientEnd", "brand to", brandGradientEnd), ("trafficLightClose", "light close", trafficLightClose),
         ("trafficLightMinimize", "light minimize", trafficLightMinimize), ("trafficLightZoom", "light zoom", trafficLightZoom),
-        ("sheetScrimFill", "sheet scrim", sheetScrimFill),
+        ("sheetScrimFill", "sheet scrim", sheetScrimFill), ("absentDot", "dot n", absentDot),
     ]
 }
 
@@ -528,6 +530,7 @@ enum ColorRole {
     static let trafficLightMinimize = ColorRoleValues.trafficLightMinimize.color
     static let trafficLightZoom = ColorRoleValues.trafficLightZoom.color
     static let sheetScrimFill = ColorRoleValues.sheetScrimFill.color
+    static let absentDot = ColorRoleValues.absentDot.color
     /// The destructive button's ground and edge: `stateCritical` at its share, over whatever surface the button sits on.
     static let sidebarGlassTint = sidebarSurface.opacity(ColorRoleValues.sidebarGlassTintShare)
     static let destructiveTint = stateCritical.opacity(ColorRoleValues.destructiveTintShare)

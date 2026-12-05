@@ -10,20 +10,20 @@ import Testing
 struct AppFrameTests {
     // MARK: Commands (RD39)
 
-    @Test("⌘1 to ⌘8 follow the sidebar order, which is FramePage's order and its groups' order")
+    @Test("⌘1 to ⌘9 follow the sidebar order, which is FramePage's order and its groups' order")
     func pageShortcuts() {
         #expect(FrameCommandMap.pageShortcuts.map(\.page) == FramePage.shortcutPages)
-        #expect(FrameCommandMap.pageShortcuts.map(\.shortcut) == (1...8).map { FrameShortcut(Character(String($0))) })
+        #expect(FrameCommandMap.pageShortcuts.map(\.shortcut) == (1...9).map { FrameShortcut(Character(String($0))) })
         #expect(FramePage.SidebarGroup.allCases.flatMap(\.pages) == FramePage.allCases)
-        // The dark mock's nav (PT-R3): Inbox alone, then Equipment, then Upkeep.
+        // The dark mock's nav (PT-R3): Inbox alone, then Equipment, then Upkeep, then Setup (D48).
         #expect(FramePage.SidebarGroup.allCases.map(\.title) == [nil, "Equipment", "Upkeep", "Setup"])
         #expect(FramePage.SidebarGroup.inbox.pages == [.inbox])
         #expect(FramePage.SidebarGroup.equipment.pages == [.skills, .subagents, .hooks, .rules])
         #expect(FramePage.SidebarGroup.upkeep.pages == [.clean, .limits, .activity])
-        #expect(FramePage.SidebarGroup.setup.pages.last == .settings, "Settings is a page in Setup (PT-R7)")
+        #expect(FramePage.SidebarGroup.setup.pages == [.agents, .settings], "Agents, then Settings (D48, PT-R7)")
     }
 
-    @Test("the frame's own shortcuts are distinct and reserved: ⌘1–⌘8, ⌘I, ⌘R, ⌘, and the Undo keys")
+    @Test("the frame's own shortcuts are distinct and reserved: ⌘1–⌘9, ⌘I, ⌘R, ⌘, and the Undo keys")
     func reservedShortcuts() {
         let reserved = FrameShortcut.reserved
         #expect(Set(reserved).count == reserved.count)
