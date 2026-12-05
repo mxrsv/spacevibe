@@ -268,11 +268,14 @@ extension FrameWrite {
         }
     }
 
-    /// Stop is not undoable: the page confirms first (RD-R16), and the subscription pushes the ended session.
-    static func stop(cli: CoreCLI, sessionID: String, label: String) -> FrameWrite {
+    /// Stop is not undoable: the page confirms first (RD-R16), and the activity re-read shows the ended session. The toast
+    /// follows the core's answer (`ActivityStopAnswer`): the label when the process exited, the attention toast when it is
+    /// still running after 3 s, was gone already (404) or could not be verified (409, the core's sentence).
+    static func stop(cli: CoreCLI, sessionID: String, label: String, title: String = "", pid: Int = 0) -> FrameWrite {
         FrameWrite(control: "stop:\(cli.rawValue):\(sessionID)", label: label, touches: [.activity]) { core in
-            _ = try await core.activityStop(cli: cli, id: sessionID)
-            return .done
+            let answer = try await ActivityStopAnswer.of { try await core.activityStop(cli: cli, id: sessionID) }
+            guard let sentence = answer.sentence(title: title, pid: pid) else { return .done }
+            return .entries([], label: sentence, isPartial: true)
         }
     }
 }

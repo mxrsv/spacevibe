@@ -34,17 +34,3 @@ enum ActivityStopWording {
         return "\u{201C}\(shown)\u{201D}"
     }
 }
-
-/// The v5 Stop confirmation: `ConfirmationPanel` with the V5-R59 words, for the session the model's `pendingStop` names.
-struct StopSessionPanel: View {
-    let session: CoreActivitySession
-    let isStopping: Bool
-    let cancel: () -> Void
-    let confirm: () -> Void
-
-    var body: some View {
-        ConfirmationPanel(
-            title: ActivityStopWording.title(session), message: ActivityStopWording.message(session), note: ActivityStopWording.note,
-            confirmTitle: ActivityStopWording.confirmTitle, confirmGlyph: .stop, isWorking: isStopping, cancel: cancel, confirm: confirm)
-    }
-}

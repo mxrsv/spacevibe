@@ -88,6 +88,8 @@ struct ListRowSurface<Content: View>: View {
     struct Tick {
         let isChecked: Bool
         var isDisabled = false
+        /// The row cannot be ticked at all (an ended session, notshown.md): no box, its column kept so the text edges line up.
+        var isHidden = false
         let toggle: () -> Void
     }
 
@@ -127,7 +129,11 @@ struct ListRowSurface<Content: View>: View {
     var body: some View {
         HStack(spacing: SpaceRole.step12) {
             if let tick {
-                RowCheckbox(label: label, isChecked: tick.isChecked, isDisabled: tick.isDisabled, toggle: tick.toggle)
+                if tick.isHidden {
+                    Color.clear.frame(width: FigureListRole.checkboxColumn, height: SizeRole.listRow).accessibilityHidden(true)
+                } else {
+                    RowCheckbox(label: label, isChecked: tick.isChecked, isDisabled: tick.isDisabled, toggle: tick.toggle)
+                }
             }
             content
         }
@@ -395,6 +401,7 @@ struct GroupHeadNote: View {
 /// - `headTrailing`: a view where the caption goes, on the title's baseline (Limits' meter key).
 /// - `headControl`: a control at the right of the head instead of the caption (Inbox's agent dropdown, S62); the head then
 ///   centres its parts on the control.
+/// - `headLeading`: a view in place of the title (Activity's Sessions and Failures pills); the head then centres its parts.
 /// - `hugsRows`: the card is as tall as its rows while they fit and scrolls inside only when they do not (mock L4, Inbox's
 ///   clear state `.ib-clear .all-card`).
 /// - A card with no title and nothing at the head's right has no head (Inbox's clear state, `.ib-quiet`).
@@ -407,6 +414,7 @@ struct ListCard<Rows: View, Banner: View, Foot: View>: View {
     let foot: Foot
     private var trailing: AnyView?
     private var trailingIsControl = false
+    private var leading: AnyView?
     private var hugs = false
 
     /// The card head's right end is `view` instead of the caption.
@@ -422,6 +430,13 @@ struct ListCard<Rows: View, Banner: View, Foot: View>: View {
         var copy = self
         copy.trailing = AnyView(view())
         copy.trailingIsControl = true
+        return copy
+    }
+
+    /// The card head's left end is `view` instead of the title, and the head centres on it.
+    func headLeading<V: View>(@ViewBuilder _ view: () -> V) -> ListCard {
+        var copy = self
+        copy.leading = AnyView(view())
         return copy
     }
 
@@ -445,7 +460,7 @@ struct ListCard<Rows: View, Banner: View, Foot: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             banner.padding(.horizontal, SpaceRole.step20)
-            if !title.isEmpty || trailing != nil { head }
+            if !title.isEmpty || trailing != nil || leading != nil { head }
             Group {
                 if hugs {
                     // The hidden copy only measures the rows at the card's width; the scroll view draws them.
@@ -474,8 +489,13 @@ struct ListCard<Rows: View, Banner: View, Foot: View>: View {
     }
 
     private var head: some View {
-        HStack(alignment: trailingIsControl ? .center : .firstTextBaseline, spacing: SpaceRole.step12) {
-            Text(title).typeRole(.bodyMedium).foregroundStyle(ColorRole.ink).lineLimit(1)
+        let centred = trailingIsControl || leading != nil
+        return HStack(alignment: centred ? .center : .firstTextBaseline, spacing: SpaceRole.step12) {
+            if let leading {
+                leading
+            } else {
+                Text(title).typeRole(.bodyMedium).foregroundStyle(ColorRole.ink).lineLimit(1)
+            }
             Spacer(minLength: 0)
             if let trailing {
                 trailing
@@ -484,7 +504,7 @@ struct ListCard<Rows: View, Banner: View, Foot: View>: View {
             }
         }
         .padding(.horizontal, SpaceRole.step20)
-        .padding(.bottom, trailingIsControl ? SpaceRole.step6 : SpaceRole.step8)
+        .padding(.bottom, centred ? SpaceRole.step6 : SpaceRole.step8)
     }
 
     private var rowStack: some View {

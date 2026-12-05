@@ -14,7 +14,7 @@ struct ToolbarLabelFitTests {
         let ticked = (0..<count).map { "claude:s\($0)" }
         let stop = try #require(stopTitle(ticked: ticked))
         let labels: [(String, FrameIcon)] = [
-            (stop, .stopCircle),
+            (stop, .square),
             (HooksFrame.removeSelectedTitle(count), .trash),
             (RulesFrame.removeSelectedTitle(count), .trash),
         ]
@@ -32,7 +32,7 @@ struct ToolbarLabelFitTests {
         #expect(RulesFrame.removeSelectedTitle(1_006) == "Remove 1,006" && HooksFrame.removeSelectedTitle(104) == "Remove 104")
     }
 
-    /// Activity's `primaryTitle` with `ticked` sessions running.
+    /// Activity's select-mode `Stop N…` with `ticked` sessions running.
     private func stopTitle(ticked: [String]) -> String? {
         let sessions = ticked.map { id in
             var session = FrameTestData.session(String(id.dropFirst("claude:".count)), cli: .claude, state: .running)
@@ -49,7 +49,7 @@ struct ToolbarLabelFitTests {
         input.ticked = Set(ticked)
         let data = ActivityPageData(input)
         #expect(data.picks.count == ticked.count, "every ticked session is stoppable")
-        return data.primaryTitle
+        return data.stopPicksTitle
     }
 
     private func idealWidth(_ title: String, icon: FrameIcon) throws -> CGFloat {

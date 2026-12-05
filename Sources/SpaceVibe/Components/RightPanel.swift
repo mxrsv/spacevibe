@@ -125,15 +125,18 @@ struct PanelTitleSection<Rank: View>: View {
     var isCode = false
     var subLine: String?
     var close: (() -> Void)?
+    /// The most lines the title wraps to before an ellipsis (a session title: 3, a command: 2); nil for no limit.
+    var titleLines: Int?
     private let rank: Rank
 
     init(icon: FrameIcon?, title: String, isCode: Bool = false, subLine: String? = nil, close: (() -> Void)? = nil,
-         @ViewBuilder rank: () -> Rank) {
+         titleLines: Int? = nil, @ViewBuilder rank: () -> Rank) {
         self.icon = icon
         self.title = title
         self.isCode = isCode
         self.subLine = subLine
         self.close = close
+        self.titleLines = titleLines
         self.rank = rank()
     }
 
@@ -149,7 +152,10 @@ struct PanelTitleSection<Rank: View>: View {
                 Text(title)
                     .typeRole(isCode ? .panelTitleMono : .panelFigure)
                     .foregroundStyle(ColorRole.ink)
+                    .lineLimit(titleLines)
+                    .truncationMode(.tail)
                     .fixedSize(horizontal: false, vertical: true)
+                    .help(titleLines == nil ? "" : title)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityAddTraits(.isHeader)
                 rank
@@ -176,8 +182,9 @@ struct PanelTitleSection<Rank: View>: View {
 }
 
 extension PanelTitleSection where Rank == EmptyView {
-    init(icon: FrameIcon?, title: String, isCode: Bool = false, subLine: String? = nil, close: (() -> Void)? = nil) {
-        self.init(icon: icon, title: title, isCode: isCode, subLine: subLine, close: close) { EmptyView() }
+    init(icon: FrameIcon?, title: String, isCode: Bool = false, subLine: String? = nil, close: (() -> Void)? = nil,
+         titleLines: Int? = nil) {
+        self.init(icon: icon, title: title, isCode: isCode, subLine: subLine, close: close, titleLines: titleLines) { EmptyView() }
     }
 }
 

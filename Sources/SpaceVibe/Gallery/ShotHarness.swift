@@ -37,6 +37,7 @@ enum ShotHarness {
                       content: AppFrame.PageContent? = nil, sidebarValues: FrameSidebarValues? = nil,
                       toasts: ToastCenter? = nil, width: CGFloat = ShotRenderer.size.width) -> some View {
         AppFrame(page: page, env: env, look: look, sidebarValues: sidebarValues,
+                 windowSize: CGSize(width: width, height: ShotRenderer.size.height),
                  content: content ?? { page, model in .region(page, model: model) })
             .spaceVibeRoot(appearance: AppearanceStore(forced: choice),
                            toasts: toasts ?? ToastCenter(announce: false), env: env)

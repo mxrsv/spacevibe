@@ -92,6 +92,12 @@ enum FigureListRole {
     static let kindTileGlyph = SizeRole.icon14
     /// The kept foot sits 6 under the rows (`.ib-foot{margin-top:6px}`), its toggle row 40 high.
     static let keptFootTop = SpaceRole.step6
+    // Activity (`src/pages/activity.mjs`): the two-line session and failure row (`.ac .all li.s`, grid `16px 1fr auto`, 12
+    // apart, 4 between the lines) and the idle state's quiet dot (4 pt, `ink3` at 70 %).
+    static let twoLineGlyphColumn = SizeRole.icon16
+    static let twoLineGap = SpaceRole.step4
+    static let idleDot: CGFloat = 4
+    static let idleDotOpacity = 0.7
 }
 
 extension OpacityRole {

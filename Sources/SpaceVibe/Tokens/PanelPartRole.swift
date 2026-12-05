@@ -122,6 +122,12 @@ enum PendingRole {
     static let skeletonFigureHeight: CGFloat = 17
     static let skeletonProseWidth: CGFloat = 300
     static let skeletonProseTop = SpaceRole.step12
+    /// The two-line rows while Activity reads (`activity.mjs` `skRow`): a 16 pt glyph block, a title block whose width cycles,
+    /// a 40 × 10 age block, a sub-line block whose width cycles, a 52 × 10 state block; the group head's 110 × 10 note.
+    static let skeletonTwoLineTitleWidths: [CGFloat] = [140, 116, 128, 120, 132]
+    static let skeletonTwoLineSubWidths: [CGFloat] = [190, 170, 150, 160, 160]
+    static let skeletonAgeWidth: CGFloat = 40
+    static let skeletonWordWidth: CGFloat = 52
 }
 
 /// The overlays (`overlay-parts.mjs`): the toast, the confirmation and the menus.

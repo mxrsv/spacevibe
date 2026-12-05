@@ -258,10 +258,12 @@ struct PaceVerdict: View {
     }
 }
 
-/// One fact of the panel's fact list: its label and value ("Window length", "7 days").
+/// One fact of the panel's fact list: its label and value ("Window length", "7 days"). `wraps`: a long value (a reason, a
+/// project list) wraps in a taller row instead of an ellipsis (`.ac-kv li.tall`).
 struct PanelFact: Hashable, Sendable {
     let label: String
     let value: String
+    var wraps = false
 }
 
 /// The panel's fact list (`.lm-kv`): 40 pt rows with a hairline between, the label at 12 `ink3` in a 112 column, the value
@@ -272,17 +274,46 @@ struct PanelFactList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(facts.enumerated()), id: \.offset) { index, fact in
-                HStack(spacing: PanelRole.factGap) {
-                    Text(fact.label).typeRole(.quiet).foregroundStyle(ColorRole.ink3).lineLimit(1)
-                        .frame(width: PanelRole.factLabelColumn, alignment: .leading)
-                    FigureText(fact.value, role: .bodyText).foregroundStyle(ColorRole.ink).lineLimit(1).truncationMode(.tail)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                PanelFactRow(fact.label, isFirst: index == 0, wraps: fact.wraps) {
+                    if fact.wraps {
+                        Text(fact.value).typeRole(.bodyText).foregroundStyle(ColorRole.ink).fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        FigureText(fact.value, role: .bodyText).foregroundStyle(ColorRole.ink).lineLimit(1).truncationMode(.tail)
+                    }
                 }
-                .frame(height: PanelRole.factRowHeight)
-                .overlay(alignment: .top) { if index > 0 { PanelHairline() } }
-                .accessibilityElement(children: .combine)
             }
         }
+    }
+}
+
+/// One row of a fact list whose value is a view (a badge, a figure with a quiet note; Activity's `.ac-kv`): the hairline
+/// above unless it is the first, the label in the 112 column, the value after it. `wraps`: at least 40 high, 8 above and
+/// below, the label on the value's first line.
+struct PanelFactRow<Value: View>: View {
+    let label: String
+    var isFirst = false
+    var wraps = false
+    private let value: Value
+
+    init(_ label: String, isFirst: Bool = false, wraps: Bool = false, @ViewBuilder value: () -> Value) {
+        self.label = label
+        self.isFirst = isFirst
+        self.wraps = wraps
+        self.value = value()
+    }
+
+    var body: some View {
+        HStack(alignment: wraps ? .firstTextBaseline : .center, spacing: PanelRole.factGap) {
+            Text(label).typeRole(.quiet).foregroundStyle(ColorRole.ink3).lineLimit(1)
+                .frame(width: PanelRole.factLabelColumn, alignment: .leading)
+            value
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.vertical, wraps ? SpaceRole.step8 : 0)
+        .frame(minHeight: PanelRole.factRowHeight)
+        .frame(height: wraps ? nil : PanelRole.factRowHeight)
+        .overlay(alignment: .top) { if !isFirst { PanelHairline() } }
+        .accessibilityElement(children: .combine)
     }
 }
 
