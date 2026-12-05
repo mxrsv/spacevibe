@@ -28,7 +28,7 @@ struct LaunchModeTests {
 
     @Test("the frame's pages follow the sidebar order, which is the ⌘1 to ⌘8 order of RD39")
     func framePageOrder() {
-        #expect(FramePage.allCases.map(\.title) == ["Inbox", "Skills", "Subagents", "Hooks", "Rules", "Clean", "Limits", "Activity"])
+        #expect(FramePage.allCases.map(\.title) == ["Inbox", "Skills", "Subagents", "Hooks", "Rules", "Clean", "Limits", "Activity", "Settings"])
     }
 
     @Test("the window's shot keys draw the frame in both looks; glance keeps its run; settings draws the Settings window")
@@ -40,8 +40,7 @@ struct LaunchModeTests {
         }
         #expect(ShotRenderer.framePages(forScreen: "glance") == nil)
         #expect(ShotRenderer.framePages(forScreen: "unknown") == nil)
-        #expect(ShotRenderer.framePages(forScreen: "settings") == nil)
-        #expect(ShotRenderer.frameSettingsScreen == "settings")
+        #expect(ShotRenderer.framePages(forScreen: "settings") == [.settings], "Settings is a page of the frame (PT7)")
         #expect(ShotRenderer.frameLooks == [.glass, .solid])
         // `gallery` draws the redesign's specimens (RB-V2 shoots them), never a page.
         #expect(ShotRenderer.framePages(forScreen: ShotRenderer.frameGalleryScreen) == nil)

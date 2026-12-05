@@ -23,10 +23,11 @@ struct FrameRoute: Equatable, Sendable {
     /// A row on the same page; the page never changes.
     func selecting(_ id: String?) -> FrameRoute { FrameRoute(page: page, selection: id) }
 
-    /// ⌘1 to ⌘8 in sidebar order (RD39): 1 is Inbox, 7 Limits, 8 Activity. Nil outside 1...8.
+    /// ⌘1 to ⌘8 in sidebar order (RD39): 1 is Inbox, 7 Limits, 8 Activity; Settings has ⌘, instead
+    /// (`FramePage.shortcutPages`). Nil outside the numbered pages, and never past 9.
     static func page(forShortcut number: Int) -> FramePage? {
-        let pages = FramePage.allCases
-        return (1...pages.count).contains(number) ? pages[number - 1] : nil
+        let pages = FramePage.shortcutPages
+        return (1...min(pages.count, 9)).contains(number) ? pages[number - 1] : nil
     }
 
     /// The glance widget's fallback (GW6): Activity with that session selected. `itemID` is `cli:sessionID`.

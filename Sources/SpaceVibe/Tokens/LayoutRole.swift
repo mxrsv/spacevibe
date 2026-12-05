@@ -6,7 +6,7 @@ import SwiftUI
 
 /// The window's look (DS-R8): Glass is the system material on macOS 26; Solid on macOS 15 and with Reduce Transparency.
 /// Decided once at the frame root and passed down (AR8); a token that differs by look takes it as an argument.
-enum MaterialLook: Hashable, Sendable {
+enum MaterialLook: String, CaseIterable, Hashable, Sendable {
     case glass, solid
 }
 

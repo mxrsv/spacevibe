@@ -134,11 +134,10 @@ struct FrameIntegrationTests {
         // The glance widget's router is the app's, set before any window exists (a click routes with the window closed).
         #expect(GlanceController.shared.frame === model.router)
         _ = AppFrame(model: model)
-        _ = SettingsWindowFrame(model: model)
         _ = JournalWindow(model: model)
         let app = try Self.source("App/SpaceVibeApp.swift")
-        #expect(app.contains("AppFrame(model: model)") && app.contains("SettingsWindowFrame(model: model)") && app.contains("JournalWindow(model: model)"))
-        for path in ["Shell/FrameStore.swift", "Shell/SettingsWindowFrame.swift", "Settings/JournalWindow.swift"] {
+        #expect(app.contains("AppFrame(model: model)") && app.contains("JournalWindow(model: model)"))
+        for path in ["Shell/FrameStore.swift", "Settings/SettingsRegion.swift", "Settings/JournalWindow.swift"] {
             let text = try Self.source(path)
             #expect(!text.contains("FrameStore.running") && !text.contains("weak var running"), "\(path) still reaches a running store")
         }

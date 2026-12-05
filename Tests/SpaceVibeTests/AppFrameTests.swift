@@ -12,14 +12,15 @@ struct AppFrameTests {
 
     @Test("⌘1 to ⌘8 follow the sidebar order, which is FramePage's order and its groups' order")
     func pageShortcuts() {
-        #expect(FrameCommandMap.pageShortcuts.map(\.page) == FramePage.allCases)
+        #expect(FrameCommandMap.pageShortcuts.map(\.page) == FramePage.shortcutPages)
         #expect(FrameCommandMap.pageShortcuts.map(\.shortcut) == (1...8).map { FrameShortcut(Character(String($0))) })
         #expect(FramePage.SidebarGroup.allCases.flatMap(\.pages) == FramePage.allCases)
         // The dark mock's nav (PT-R3): Inbox alone, then Equipment, then Upkeep.
-        #expect(FramePage.SidebarGroup.allCases.map(\.title) == [nil, "Equipment", "Upkeep"])
+        #expect(FramePage.SidebarGroup.allCases.map(\.title) == [nil, "Equipment", "Upkeep", "Setup"])
         #expect(FramePage.SidebarGroup.inbox.pages == [.inbox])
         #expect(FramePage.SidebarGroup.equipment.pages == [.skills, .subagents, .hooks, .rules])
         #expect(FramePage.SidebarGroup.upkeep.pages == [.clean, .limits, .activity])
+        #expect(FramePage.SidebarGroup.setup.pages.last == .settings, "Settings is a page in Setup (PT-R7)")
     }
 
     @Test("the frame's own shortcuts are distinct and reserved: ⌘1–⌘8, ⌘I, ⌘R, ⌘, and the Undo keys")
@@ -174,9 +175,9 @@ struct AppFrameTests {
 
     // MARK: Scenes (AR8)
 
-    @Test("the app declares the main window, the Settings window and the Journal window")
+    @Test("the app declares the main window and the Journal window; Settings is a page of the frame (PT7)")
     func sceneIDs() {
-        #expect(SpaceVibeApp.sceneIDs == [SpaceVibeApp.mainWindowID, SettingsWindowFrame.windowID, JournalWindow.windowID])
+        #expect(SpaceVibeApp.sceneIDs == [SpaceVibeApp.mainWindowID, JournalWindow.windowID])
         #expect(SettingsPane.allCases.map(\.title) == ["General", "CLIs", "Limits", "Data", "Updates"])
     }
 
@@ -309,7 +310,7 @@ struct AppFrameTests {
         #expect(FrameShortcut.reserved.contains(FrameCommandMap.sidebar), "no row action may take ⌃⌘S")
     }
 
-    @Test("a refused write's toast offers Reload with its arrow, as the mock's writefail; the Settings toast keeps 90 % of 660")
+    @Test("a refused write's toast offers Reload with its arrow, as the mock's writefail; the Journal toast keeps 90 % of 660")
     func refusedToastReload() {
         let refused = Toast(message: "Nothing changed. x", tone: .danger, action: ToastAction(title: FrameWrites.reloadTitle) {})
         #expect(FrameToastKind(refused) == .refused(action: "Reload"))

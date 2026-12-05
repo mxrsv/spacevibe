@@ -2,13 +2,22 @@ import Foundation
 import Testing
 @testable import SpaceVibe
 
-/// RB-R8, the redesign's Settings window: Show and Balance pins (and their feed into the store's facts), Open at login, the
-/// Limits pane's snapshot line, the Data pane's folders, the Journal window and the window's states.
-@Suite("Settings window")
+/// RB-R8 and PT-R7, the Settings page: Show and Balance pins (and their feed into the store's facts), Open at login, the
+/// Limits pane's snapshot line, the Data pane's folders and Journal count, the update row, the look, and the Journal window.
+@Suite("Settings page")
 @MainActor
 struct SettingsWindowTests {
     private let two = FrameTestData.registry
-    private let ten = SettingsWindowShots.registry(count: 10)
+    /// The reference mock's ten CLIs (`CLIS_BY_N`, `SUPPORT` in `src/a-core.js`), synthetic beyond the two read today.
+    private let ten: [CoreRegistryCLI] = [
+        ("claude", "Claude Code", [true, true, true, true, true, true]), ("codex", "Codex", [true, true, true, true, true, true]),
+        ("cursor", "Cursor CLI", [true, true, true, true, false, false]), ("copilot", "Copilot CLI", [true, true, true, false, true, true]),
+        ("opencode", "opencode", [true, true, false, true, false, false]), ("amp", "Amp", [true, false, false, true, false, false]),
+        ("antigravity", "Antigravity CLI", [true, true, true, false, false, false]), ("kiro", "Kiro", [true, true, true, true, false, false]),
+        ("qwen", "Qwen Code", [false, true, false, false, false, false]), ("aider", "Aider", [false, false, false, false, false, false]),
+    ].map { id, name, s in
+        CoreRegistryCLI(id: id, name: name, supports: CoreRegistrySupports(skill: s[0], agent: s[1], hook: s[2], rule: s[3], logs: s[4], limits: s[5]))
+    }
 
     private func suite() -> (UserDefaults, String) {
         let name = "dev.spacevibe.tests.settings-window.\(UUID().uuidString)"
@@ -274,20 +283,64 @@ struct SettingsWindowTests {
         #expect(FrameSwitch.trackHeight >= SizeRole.controlMini && FrameSwitch.knob < FrameSwitch.trackHeight)
     }
 
-    // MARK: States
+    // MARK: The page (PT7, PT-R7)
 
-    @Test("each state opens the pane it changes, from synthetic data at 2 and 10 CLIs")
-    func states() {
-        #expect(SettingsWindowState.empty.openingPane == .limits && SettingsWindowState.error.openingPane == .limits)
-        #expect(SettingsWindowState.worst.openingPane == .clis && SettingsWindowState.dialog.openingPane == .clis)
-        #expect(SettingsWindowState.normal.openingPane == nil && SettingsWindowState.refused.openingPane == nil)
+    @Test("the page lists the five panes in the mock's order, opens General by default and filters by name and summary")
+    func panes() {
+        #expect(SettingsPane.allCases.map(\.title) == ["General", "CLIs", "Limits", "Data", "Updates"])
+        #expect(SettingsPane.selected(nil) == .general && SettingsPane.selected("gone") == .general)
+        #expect(SettingsPane.selected("clis") == .clis)
+        #expect(SettingsPane.matching(FrameSearchQuery("")) == SettingsPane.allCases)
+        #expect(SettingsPane.matching(FrameSearchQuery("journal")) == [.data])
+        #expect(SettingsPane.matching(FrameSearchQuery("countdown")) == [.limits])
+        #expect(SettingsPane.matching(FrameSearchQuery("nothing like it")).isEmpty)
+        #expect(FramePage.settings.group == .setup && FramePage.settings.icon == .gear)
+    }
+
+    @Test("S-R5: a build that cannot update says so and offers no Check Now; a found update offers View Update")
+    func updateRow() {
+        let now = Date(timeIntervalSince1970: 1_763_900_000)
+        let off = SettingsUpdateRow.of(.unavailable("This build has no update source."), lastCheck: nil, version: "0.2.0", isRunning: false, now: now)
+        #expect(off.name == "Checking is off in this build" && off.line == "This build has no update source.")
+        #expect(off.action == .checkNow(isEnabled: false, isLoading: false))
+        let checking = SettingsUpdateRow.of(.checking, lastCheck: nil, version: "0.2.0", isRunning: true, now: now)
+        #expect(checking.action == .checkNow(isEnabled: false, isLoading: true) && checking.badge == .checking)
+        let found = SettingsUpdateRow.of(.available(version: "0.3.0"), lastCheck: now, version: "0.2.0", isRunning: true, now: now)
+        #expect(found.action == .viewUpdate && found.line.hasPrefix("You have 0.2.0 · checked today at "))
+        let failed = SettingsUpdateRow.of(.failed, lastCheck: now, version: "0.2.0", isRunning: true, now: now)
+        #expect(failed.line == SettingsUpdateRow.failedLine && failed.action == .checkNow(isEnabled: true, isLoading: false))
+    }
+
+    @Test("PT5: the Glass or Solid pick is saved and read back; Glass shows only where the system draws it")
+    func lookPersists() {
+        let (defaults, name) = suite()
+        defer { defaults.removePersistentDomain(forName: name) }
+        #expect(AppearanceStore(defaults: defaults).look == .glass, "Glass until a choice is made, as before PT5")
+        AppearanceStore(defaults: defaults).look = .solid
+        #expect(defaults.string(forKey: AppearanceStore.lookKey) == "solid")
+        #expect(AppearanceStore(defaults: defaults).look == .solid)
+        let forced = AppearanceStore(defaults: defaults, forced: .dark)
+        forced.look = .glass
+        #expect(AppearanceStore(defaults: defaults).look == .solid, "a screenshot's store saves nothing")
+        #expect(MaterialLook.decide(preferred: .solid, glassAvailable: true, reduceTransparency: false) == .solid)
+        #expect(MaterialLook.decide(preferred: .glass, glassAvailable: true, reduceTransparency: true) == .solid)
+    }
+
+    @Test("the Data pane counts the Journal's changes and never reads an unread or failed Journal as zero")
+    func journalDetail() {
+        let entries = (0..<12).map { CoreJournalEntry(id: "e\($0)", at: "2026-11-21T10:00:00Z", label: "x", undone: false, count: 1) }
+        #expect(SettingsDataWording.journalDetail(SettingsFacts(journal: CoreJournalHistory(entries: entries), journalState: .ready))
+            == "12 changes, kept for up to 200 changes or 30 days")
+        #expect(SettingsDataWording.journalDetail(SettingsFacts()) == "Changes are kept for up to 200 changes or 30 days.")
+        #expect(SettingsDataWording.journalDetail(SettingsFacts(journalState: .failed("x"))).hasPrefix("The Journal could not be read"))
+    }
+
+    @Test("the shots draw the page from two synthetic CLIs and a snapshot 12 minutes old")
+    func shotContext() {
         let glance = GlancePreferences(defaults: UserDefaults(suiteName: "dev.spacevibe.tests.glance.\(UUID().uuidString)")!)
-        let worst = SettingsWindowShots.preview(.worst, glance: glance)
-        #expect(worst.facts.registry.count == 10 && worst.cli.hidden(in: worst.facts.registry) == ["opencode", "aider"])
-        let dialog = SettingsWindowShots.preview(.dialog, glance: glance)
-        #expect(dialog.cli.pins(in: dialog.facts.registry).count == CLIPreferences.maxPins)
-        #expect(SettingsWindowShots.preview(.empty, glance: glance).facts.statuslineAt == nil)
-        #expect(SettingsWindowShots.preview(.refused, glance: glance).refusal?.hasSuffix("Nothing changed.") == true)
-        #expect(SettingsWindowShots.preview(.normal, glance: glance).refusal == nil)
+        let context = SettingsFrameShots.context(glance: glance)
+        #expect(context.facts.registry.map(\.id) == ["claude", "codex"])
+        #expect(context.facts.statuslineAt == SettingsFrameShots.now.addingTimeInterval(-720))
+        #expect(SettingsFrameShots.Scenario.allCases.compactMap(\.fileState) == ["update", "update-failed", "checking", "off", "clis", "limits", "data"])
     }
 }

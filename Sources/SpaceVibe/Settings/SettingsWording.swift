@@ -1,55 +1,8 @@
 import Foundation
 
-/// The sections on the Settings rail, in rail order.
-enum SettingsSection: String, CaseIterable, Identifiable {
-    case appearance, limits, update
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .appearance: "Appearance"
-        case .limits: "Limits"
-        case .update: "Update"
-        }
-    }
-
-    var icon: ContentGlyph {
-        switch self {
-        case .appearance: .palette
-        case .limits: .gauge
-        case .update: .refresh
-        }
-    }
-}
-
-/// Every sentence Settings shows that depends on state. Pure, so the tests pin it without a window.
+/// The update check's time and the app's name, as Settings › Updates says them (`SettingsUpdateRow`). Pure, so the tests pin
+/// it without a window.
 enum SettingsWording {
-    static let automaticChecks = "Check for updates automatically"
-    static let automaticChecksDetail = "Once a day. Installing always takes a click."
-    static let weeklyCountdown = "Weekly countdown"
-    static let weeklyCountdownDetail = "When the countdown to a weekly reset starts. The 5-hour countdown always starts 1 h before."
-    static let glanceWidget = "Session widget"
-    static let glanceWidgetDetail = "Shows live sessions in a corner of the screen over every app."
-
-    /// The status of the Update card: its glyph, or the warn mark when the check failed; nil when there is nothing to say
-    /// beyond the time.
-    struct StatusTag: Equatable {
-        let text: String
-        let glyph: ContentGlyph?
-        var warns = false
-    }
-
-    static func tag(_ status: UpdateController.Status) -> StatusTag? {
-        switch status {
-        case .notChecked, .unavailable: nil
-        case .checking: StatusTag(text: "Checking\u{2026}", glyph: .refresh)
-        case .upToDate: StatusTag(text: "Up to date", glyph: .check)
-        case .available(let version): StatusTag(text: "\(SpaceVibeMark.productName) \(version) is available", glyph: .download)
-        case .failed: StatusTag(text: "Check failed", glyph: nil, warns: true)
-        }
-    }
-
     /// "Checked today at 14:02", "Checked yesterday at 09:15", "Checked Oct 29 at 14:02"; after a failed check, what went
     /// wrong (`Check Now` beside it is the way out); nil while checking or when this launch cannot update.
     static func lastCheck(_ status: UpdateController.Status, at date: Date?, now: Date, calendar: Calendar = .current) -> String? {

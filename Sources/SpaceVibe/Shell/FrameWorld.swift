@@ -226,6 +226,9 @@ struct FrameWorld: Sendable {
             // `.clean` is loading or failed once a scan was asked for (`FrameStore.readClean`: at launch, RD45, and after).
             if let early = gate(usage.union([.activity, .clean]), usageToo: true) { return early }
             return clean.cleanableBytes.map(PageFigure.bytes) ?? .notMeasured
+        case .settings:
+            // Settings has no figure: no hero (mock D49) and no sidebar value.
+            return .notMeasured
         }
     }
 }

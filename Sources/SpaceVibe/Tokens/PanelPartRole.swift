@@ -21,6 +21,8 @@ enum PanelRole {
     static let closePull = SpaceRole.step6
     /// Prose keeps to about 62 characters of 13 pt Inter (`.prose` `max-width: 62ch`).
     static let proseMaxWidth: CGFloat = 490
+    /// A Settings row's quiet line keeps to about 44 characters of 12 pt Inter (`.se .sx span` `max-width: 44ch`).
+    static let settingDetailMaxWidth: CGFloat = 340
     /// The stats row (`.stats`): 2 above, 16 below, label to figure 4, figure to unit 6, 20 after each divider.
     static let statsTop = SpaceRole.step2
     static let statsBottom = SpaceRole.step16

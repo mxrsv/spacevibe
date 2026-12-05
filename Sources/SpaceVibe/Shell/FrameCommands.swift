@@ -4,7 +4,7 @@ import SwiftUI
 /// The frame's menu-bar shortcuts, in one place so the reserved list (`FrameShortcut.reserved`) and the menus cannot differ.
 enum FrameCommandMap {
     /// ⌘1 to ⌘8 open the pages in sidebar order (RD39), through `FrameRoute.page(forShortcut:)`.
-    static let pageShortcuts: [(page: FramePage, shortcut: FrameShortcut)] = (1...FramePage.allCases.count).compactMap { number in
+    static let pageShortcuts: [(page: FramePage, shortcut: FrameShortcut)] = (1...min(FramePage.shortcutPages.count, 9)).compactMap { number in
         guard let page = FrameRoute.page(forShortcut: number), let key = String(number).first else { return nil }
         return (page, FrameShortcut(key))
     }
@@ -45,11 +45,14 @@ extension FocusedValues {
     }
 }
 
-/// The redesign's menu-bar commands, installed by `SpaceVibeApp`: Settings (⌘,), Undo and Redo, Find (⌘F), the eight pages (⌘1 to ⌘8), the inspector (⌘I), Refresh (⌘R)
+/// The redesign's menu-bar commands, installed by `SpaceVibeApp`: Settings (⌘,, the Settings page, PT7), Undo and Redo, Find (⌘F), the eight pages (⌘1 to ⌘8), the inspector (⌘I), Refresh (⌘R)
 /// and the Item menu with the selected row's actions (`frameSelectedRowActions`). Every one is also reachable by VoiceOver
 /// and Full Keyboard Access through the menu bar.
 struct FrameCommands: Commands {
     let toasts: ToastCenter
+    /// The app's router (`FrameModel.router`): ⌘, routes to Settings also while the Journal window is key or the main
+    /// window is closed.
+    let router: FrameRouter
     @FocusedValue(\.frameCommandTarget) private var target
     @FocusedValue(\.frameRowActions) private var rowActions
     @Environment(\.openWindow) private var openWindow
@@ -57,7 +60,8 @@ struct FrameCommands: Commands {
     var body: some Commands {
         let modal = target?.isModal == true
         CommandGroup(replacing: .appSettings) {
-            Button("Settings\u{2026}") { openWindow(id: SettingsWindowFrame.windowID) }
+            // Settings is a page of the frame (PT7): ⌘, opens it in the main window, which comes forward (or opens) first.
+            Button("Settings\u{2026}") { Self.openSettings(router: router, openWindow: openWindow) }
                 .keyboardShortcut(FrameCommandMap.settings.keyboardShortcut)
         }
         CommandGroup(replacing: .undoRedo) {
@@ -119,8 +123,15 @@ struct FrameCommands: Commands {
         }
     }
 
+    /// ⌘, (PT7): the Settings page in the main window, which comes forward, or opens when it was closed.
+    @MainActor
+    static func openSettings(router: FrameRouter, openWindow: OpenWindowAction) {
+        router.open(.settings)
+        openWindow(id: SpaceVibeApp.mainWindowID)
+    }
+
     /// ⌘Z (`FrameUndoCommand`): a text field being edited keeps its own Undo; otherwise the session's newest Undo (the
-    /// toast's, RD39), only while a frame window is key and no dialog covers it. From the Settings or Journal window
+    /// toast's, RD39), only while a frame window is key and no dialog covers it. From the Journal window
     /// (`target` nil) it never reaches the main window's stack, so it cannot undo behind a dialog there.
     @MainActor
     static func undo(_ toasts: ToastCenter, target: FrameCommandTarget?) {

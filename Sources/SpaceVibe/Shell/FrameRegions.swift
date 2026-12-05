@@ -12,6 +12,7 @@ extension FramePageContent {
         case .limits: LimitsRegion.content(model)
         case .activity: ActivityPage.content(model)
         case .clean: .clean(model: model)
+        case .settings: SettingsRegion.content(model)
         default: .notBuilt(page)
         }
     }

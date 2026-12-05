@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The frame's sidebar (`system.md` section 2 "Sidebar"; the mock's `sidebar()`): the traffic-light row, the brand row with its
-/// collapse toggle, the search, the nav in its three groups, and the footer with Settings, the usage status row and the
-/// workspace card. `rail` draws the 76 pt icon rail (mock S92); `short` hides the search and the workspace card (S97). Values
+/// collapse toggle, the search, the nav in its four groups (Settings in Setup, PT-R7), and the footer with the usage status
+/// row and the workspace card. `rail` draws the 76 pt icon rail (mock S92); `short` hides the search and the workspace card (S97). Values
 /// come from the store through `FrameSidebarValues` and `FrameSidebarFooter` (AR3); a value the shell has no source for is
 /// left out, never made up (PT-R5).
 struct FrameSidebar: View {
@@ -16,7 +16,8 @@ struct FrameSidebar: View {
     let open: (FramePage) -> Void
     let search: () -> Void
     let toggle: () -> Void
-    let openSettings: () -> Void
+    /// The workspace card: Settings › CLIs, where the tracked and pinned agents are chosen.
+    let openAgentSettings: () -> Void
     @Environment(\.isShotRendering) private var isShot
 
     var body: some View {
@@ -39,13 +40,11 @@ struct FrameSidebar: View {
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Pages")
             Spacer(minLength: 0)
-            SidebarNavItem(icon: .gear, label: "Settings", rail: rail, action: openSettings)
-                .help("Settings (\(FrameCommandMap.settings))")
             if let line = footer.usageLine {
                 SidebarStatusRow(text: line.text, isLive: line.isLive, rail: rail)
             }
             if !rail && !short && footer.hasWorkspace {
-                WorkspaceCard(pinned: footer.pinned, tracked: footer.tracked.count, found: footer.found ?? 0, action: openSettings) {
+                WorkspaceCard(pinned: footer.pinned, tracked: footer.tracked.count, found: footer.found ?? 0, action: openAgentSettings) {
                     AgentLogoStrip(entries: footer.tracked.map { agent in
                         AgentLogoStrip.Entry(name: agent.name,
                                              glyph: CoreLimitsCLI(rawValue: agent.id).map(AgentTileGlyph.mark) ?? .letter(of: agent.name),
