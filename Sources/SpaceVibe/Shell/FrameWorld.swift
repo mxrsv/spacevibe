@@ -226,6 +226,11 @@ struct FrameWorld: Sendable {
             // `.clean` is loading or failed once a scan was asked for (`FrameStore.readClean`: at launch, RD45, and after).
             if let early = gate(usage.union([.activity, .clean]), usageToo: true) { return early }
             return clean.cleanableBytes.map(PageFigure.bytes) ?? .notMeasured
+        case .agents:
+            // The tracked agents (the mock's "6 tracked"): the shown CLIs, at least one (Settings › CLIs › Show). The Agents
+            // page's Tracked tile reads this same figure.
+            if let early = gate([.registry], usageToo: false) { return early }
+            return .count(clis.count, tone: nil)
         }
     }
 }

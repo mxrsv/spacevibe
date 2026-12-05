@@ -74,8 +74,9 @@ struct FrameRegionLayout: Equatable, Sendable {
     /// From the filter row to the list on a page with a hero row (12, mock D47).
     let listGap: CGFloat
 
+    /// `wideList`: the Agents page's list column (`.split-agents`, 680 or 560) instead of the split's 584 or 520.
     static func make(presentation: InspectorPresentation, windowWidth: CGFloat, windowHeight: CGFloat,
-                     isSidebarCollapsed: Bool) -> FrameRegionLayout {
+                     isSidebarCollapsed: Bool, wideList: Bool = false) -> FrameRegionLayout {
         let rail = isSidebarCollapsed || windowWidth < FrameRole.compactBelowWidth
         let sidebar = rail ? FrameRole.iconRailWidth : FrameRole.mockSidebarWidth
         let padding = FrameRole.mainSidePadding(windowWidth: windowWidth)
@@ -84,7 +85,7 @@ struct FrameRegionLayout: Equatable, Sendable {
         let list: CGFloat, panel: CGFloat
         switch presentation {
         case .docked:
-            list = min(column, FrameRole.listColumn(windowWidth: windowWidth))
+            list = min(column, wideList ? FrameRole.agentsList(windowWidth: windowWidth) : FrameRole.listColumn(windowWidth: windowWidth))
             panel = max(0, column - list - FrameRole.splitGap)
         case .sheet:
             list = column
@@ -159,7 +160,7 @@ final class FrameChrome {
     /// The frame's regions for `page` in this render, from what the page gives now (`hasInspector`).
     func layout(on page: FramePage, hasInspector: Bool) -> FrameRegionLayout {
         FrameRegionLayout.make(presentation: presentation(on: page, hasInspector: hasInspector), windowWidth: windowWidth,
-                               windowHeight: windowHeight, isSidebarCollapsed: isSidebarHidden)
+                               windowHeight: windowHeight, isSidebarCollapsed: isSidebarHidden, wideList: page.hasWideList)
     }
 
     /// The width a page's body gets: the list column beside the docked panel on a page that has one, else the main column.

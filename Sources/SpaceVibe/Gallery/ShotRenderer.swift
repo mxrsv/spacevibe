@@ -4,7 +4,7 @@ import SwiftUI
 /// Headless screenshots (`SPACEVIBE_SHOT_DIR=<dir>`). Renders views with `ImageRenderer`: no window is created, no
 /// focus is taken and no Screen Recording permission is needed. Then the process exits.
 ///
-/// `SPACEVIBE_SHOT_SCREEN` selects shell, a page key (inbox, clean, skills, subagents, hooks, rules, limits, activity),
+/// `SPACEVIBE_SHOT_SCREEN` selects shell, a page key (inbox, clean, skills, subagents, hooks, rules, limits, activity, agents),
 /// settings, gallery or glance. The keys that draw the window draw the frame (`framePages`), `shell` adds the specimens, and
 /// `gallery` draws only those (`frameGalleryParts`). `activity` draws that page's states from synthetic data (`ActivityShots`,
 /// one with `SPACEVIBE_SHOT_STATE`); `settings` with `SPACEVIBE_SHOT_STATE` the Settings
@@ -74,6 +74,12 @@ enum ShotRenderer {
             if screen == FramePage.clean.rawValue {
                 try requireSyntheticHome(environment)
                 try CleanShots.run(into: directory)
+                exit(0)
+            }
+            // Agents draws each of its page states from in-memory data (PT-R4, `AgentsShots`).
+            if screen == FramePage.agents.rawValue {
+                try requireSyntheticHome(environment)
+                try AgentsShots.run(into: directory)
                 exit(0)
             }
             // Inbox draws each of its page states from in-memory data (RB-R1, `InboxShots`).

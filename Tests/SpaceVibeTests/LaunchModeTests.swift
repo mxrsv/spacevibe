@@ -26,9 +26,9 @@ struct LaunchModeTests {
         #expect(directory.path == "/tmp/shots")
     }
 
-    @Test("the frame's pages follow the sidebar order, which is the ⌘1 to ⌘8 order of RD39")
+    @Test("the frame's pages follow the sidebar order, which is the ⌘1 to ⌘9 order of RD39")
     func framePageOrder() {
-        #expect(FramePage.allCases.map(\.title) == ["Inbox", "Skills", "Subagents", "Hooks", "Rules", "Clean", "Limits", "Activity"])
+        #expect(FramePage.allCases.map(\.title) == ["Inbox", "Skills", "Subagents", "Hooks", "Rules", "Clean", "Limits", "Activity", "Agents"])
     }
 
     @Test("the window's shot keys draw the frame in both looks; glance keeps its run; settings draws the Settings window")
