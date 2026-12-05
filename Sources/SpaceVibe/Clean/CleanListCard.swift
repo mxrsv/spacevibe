@@ -205,7 +205,7 @@ struct CleanAgePicker: View {
             .disabled(page.phase == .moving)
             .help("Choose how old a session log must be to be listed")
             .accessibilityLabel("Log age")
-            .popover(isPresented: $state.isAgeMenuOpen, arrowEdge: .bottom) {
+            .anchoredOverlay(isPresented: state.isAgeMenuOpen, id: "clean.logAge", placement: .menu(.trailing), onOutsideTap: { state.isAgeMenuOpen = false }) {
                 MenuPanel(heading: "Logs older than",
                           entries: CleanPlan.logAges.map { MenuPanelEntry(id: String($0), title: "\($0) days", isChosen: $0 == page.logAge) },
                           pick: { id in if let days = Int(id) { actions.setAge(days) } },

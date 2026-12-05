@@ -16,7 +16,9 @@ import SwiftUI
 ///   core's refusal toast), `six-illustration` and `worst-ten-illustration` (RD42: more agents than the core reads today, and
 ///   the break-ui data).
 ///
-/// The confirmation and the menus are system popovers, which `ImageRenderer` does not draw.
+/// `overlayShots` (drawn by `SPACEVIBE_SHOT_SCREEN=overlays`, `OverlayShots`): `frame-overlay-undo-1440-…` (pdf-extract removed
+/// from every agent through the per-CLI sheet, nothing selected: the toast with Undo, `out/overlay-undo.png`) and
+/// `frame-overlay-menu-1440-…` (the All agents menu open over the idle panel, `out/overlay-menu.png`).
 @MainActor
 enum EquipFrameShots {
     struct Shot {
@@ -25,6 +27,8 @@ enum EquipFrameShots {
         var width: CGFloat = ShotRenderer.size.width
         /// Hide Sidebar pressed (RD47).
         var sidebarHidden = false
+        /// The file name before the width when it is not `frame-<page>-<name>` (an overlay shot).
+        var fileStem: String?
         var prepare: @MainActor (FrameModel, EquipPageState) async -> Void = { _, _ in }
     }
 
@@ -88,6 +92,33 @@ enum EquipFrameShots {
         ]
     }
 
+    /// The overlays the mock draws over Skills (`overlay-undo`, `overlay-menu`).
+    static let overlayShots: [Shot] = [
+        Shot(name: "undo", scenario: .normal, fileStem: "frame-overlay-undo") { _, state in
+            // The mock's removal: every copy of pdf-extract, through the per-CLI sheet's Remove, then nothing selected.
+            let never = neverRan(.skill)
+            state.select(never)
+            state.openSheet(.remove, rows: [never])
+            for toggle in state.list().row(never)?.toggles ?? [] where toggle.isOn && toggle.isToggle { state.sheetToggle(toggle.cli.id) }
+            await state.confirmSheet()?.value
+            state.closePanel()
+        },
+        Shot(name: "menu", scenario: .normal, fileStem: "frame-overlay-menu") { _, state in
+            state.closePanel()
+            state.isCLIMenuOpen = true
+        },
+    ]
+
+    static func runOverlays(into directory: URL) throws {
+        for shot in overlayShots {
+            for choice in ShotRenderer.appearances {
+                for look in ShotRenderer.frameLooks {
+                    try write(shot, kind: .skills, look: look, choice: choice, into: directory)
+                }
+            }
+        }
+    }
+
     static func run(_ kind: EquipKind, into directory: URL) throws {
         for shot in shots(kind) {
             for choice in ShotRenderer.appearances {
@@ -120,7 +151,8 @@ enum EquipFrameShots {
         let view = AppFrame(model: model, look: look, sidebarValues: .from(model.store), sidebarHidden: shot.sidebarHidden)
             .spaceVibeRoot(appearance: AppearanceStore(forced: choice), toasts: toasts, env: env)
             .frame(width: shot.width, height: ShotRenderer.size.height)
-        try ShotRenderer.write(view, name: ["frame", kind.page.rawValue, shot.name, "\(Int(shot.width))", "\(look)"].filter { !$0.isEmpty }.joined(separator: "-"), choice: choice, to: directory)
+        let stem = shot.fileStem ?? ["frame", kind.page.rawValue, shot.name].filter { !$0.isEmpty }.joined(separator: "-")
+        try ShotRenderer.write(view, name: "\(stem)-\(Int(shot.width))-\(look)", choice: choice, to: directory)
     }
 
     /// Until `loadout.rows` answered or failed (a scanning core never finishes its scan, so the scan is not waited for).

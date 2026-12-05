@@ -9,6 +9,8 @@ enum OverlayPlacement: Equatable {
     case popover
     /// A menu under its button, `Metrics.Menu.gap` below it, its leading or trailing edge on the button's.
     case menu(HorizontalEdge)
+    /// A context menu: its top-left corner at `point` in the anchor's own space (where the secondary click landed).
+    case at(CGPoint)
 
     func origin(anchor: CGRect, size: CGSize, in bounds: CGSize) -> CGPoint {
         let margin = Metrics.Popover.windowMargin
@@ -24,6 +26,9 @@ enum OverlayPlacement: Equatable {
         case .menu(let edge):
             x = edge == .leading ? anchor.minX : anchor.maxX - size.width
             y = anchor.maxY + Metrics.Menu.gap
+        case .at(let point):
+            x = anchor.minX + point.x
+            y = anchor.minY + point.y
         }
         x = max(margin, min(x, bounds.width - size.width - margin))
         y = max(margin, min(y, bounds.height - size.height - margin))
@@ -69,7 +74,7 @@ extension View {
     }
 
     /// Asks the nearest `overlayHost()` to draw `content` against this view while `isPresented` is true. The caller owns
-    /// the state; the content brings its own surface (`PopoverSurface`, `MenuSurface`).
+    /// the state; the content brings its own surface (`MenuPanel`'s `MenuCard`, `PopoverPanel`).
     func anchoredOverlay<Content: View>(isPresented: Bool, id: some Hashable, placement: OverlayPlacement,
                                         onOutsideTap: (() -> Void)? = nil, @ViewBuilder content: () -> Content) -> some View {
         let view = isPresented ? AnyView(content()) : nil

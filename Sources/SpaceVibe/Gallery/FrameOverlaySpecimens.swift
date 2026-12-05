@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// The redesign's feedback and overlay blocks (RB-S4, DS-R10) open, dark beside light: the write toast and the refused-write
-/// toast, the empty, scanning and error states, the three pick menus, the legend, the shared-file confirmation, the per-CLI
-/// sheet, the remove confirmation and the Stop alert's wording. Overlays are drawn in place (open) rather than anchored, so
-/// every state shows at once; the Stop alert is the system's and only its text is drawn.
+/// The redesign's feedback and overlay blocks (RB-S4, DS-R10) open: the toast card in each tone with the messages the write
+/// path sends, the empty, scanning and error states, the agent menu, the shared-file confirmation, the per-CLI sheet, the
+/// remove confirmation and the Stop confirmation for several sessions. Overlays are drawn in place (open) rather than
+/// anchored, so every state shows at once.
 struct FrameOverlaySpecimens: View {
     var body: some View {
         FrameSpecimenColumns {
@@ -20,19 +20,30 @@ struct FrameOverlaySpecimens: View {
         + "SpaceVibe copy, and ~/.agents/skills/pdf-extract is read by Codex, Cursor CLI and Amp, so SpaceVibe left both in place "
         + "rather than guess which one you meant to keep. Rename one of them in Finder and try again. Nothing changed."
 
+    /// A message as `FrameToastHost` draws it: split into what happened and the quiet lines.
+    private func toast(_ message: String, tone: ToastCardTone = .done, action: String? = nil, expanded: Bool = false) -> some View {
+        let parts = ToastText.parts(message, refused: tone == .refused)
+        return ToastCard(tone: tone, title: parts.title, lines: parts.lines, shortcut: FrameToastKind.shortcut(for: action),
+                         lineLimit: ToastText.lineLimit(expanded: expanded), dismiss: {}) {
+            if expanded { CommandButton("Less", icon: .info) {} }
+            if let action { CommandButton(action, icon: FrameToastKind.icon(for: action)) {} }
+        }
+    }
+
     private var toasts: some View {
-        FrameSpecimenGroup(title: "Toasts: done with Undo, a long one that wraps, Stop (no Undo); refused, refused long with Details, opened, partial") {
+        FrameSpecimenGroup(title: "Toasts: done with Undo, a long one that wraps, Stop (no Undo); refused with Reload, refused long opened, partial") {
             VStack(alignment: .leading, spacing: SpaceRole.step12) {
-                WriteToast(message: "Removed lint-staged.sh from Claude Code", undo: {})
-                WriteToast(message: "Removed 3 Skills, 2 Subagents and \(FrameSpecimenData.longName) from Claude Code, Codex, Cursor CLI and Amp. settings.json was edited", undo: {})
-                WriteToast(message: "Stopped pid 48211. This can’t be undone.")
-                RefusedWriteToast(message: "Couldn’t remove lint-staged.sh: ~/.claude/settings.json changed since SpaceVibe read it. Nothing changed.",
-                                  actionTitle: "Reload", actionIcon: .arrowClockwise, action: {}) {}
-                RefusedWriteToast(message: Self.refusedLong, actionTitle: "Show in Finder", actionIcon: .folderOpen, action: {}) {}
-                RefusedWriteToast(message: Self.refusedLong, expanded: true) {}
-                RefusedWriteToast(message: "Moved 2 of 3. ~/.codex/cache is in use, so it stayed in place. Undo puts back what moved.",
-                                  isPartial: true, actionTitle: "Undo", actionIcon: .arrowCounterClockwise, action: {}) {}
+                toast("Removed lint-staged.sh from Claude Code", action: ToastText.undoTitle)
+                toast("Removed 3 Skills, 2 Subagents and \(FrameSpecimenData.longName) from Claude Code, Codex, Cursor CLI and Amp. settings.json was edited",
+                      action: ToastText.undoTitle)
+                toast("Stopped pid 48211. This can’t be undone.")
+                toast("Couldn’t remove lint-staged.sh: ~/.claude/settings.json changed since SpaceVibe read it. Nothing changed.",
+                      tone: .refused, action: FrameWrites.reloadTitle)
+                toast(Self.refusedLong, tone: .refused, expanded: true)
+                toast("Moved 2 of 3. ~/.codex/cache is in use, so it stayed in place. Undo puts back what moved.", tone: .partial,
+                      action: ToastText.undoTitle)
             }
+            .frame(width: FrameRole.listColumnWidth, alignment: .leading)
         }
     }
 
@@ -63,20 +74,19 @@ struct FrameOverlaySpecimens: View {
     }
 
     private var menus: some View {
-        FrameSpecimenGroup(title: "Menus: All CLIs at 10 CLIs (Not supported disabled)") {
-            MenuPanel(heading: CLIMenuEntries.scopeHeading, entries: CLIMenuEntries.scope(options, scope: nil),
-                      pick: { _ in }, close: {})
+        FrameSpecimenGroup(title: "Menus: All Agents at 10 agents (Not supported disabled)") {
+            MenuPanel(entries: CLIMenuEntries.scope(options, scope: nil), pick: { _ in }, close: {})
         }
     }
 
     private var popovers: some View {
-        FrameSpecimenGroup(title: "The shared-file confirmation under an agent's trash") {
-            HStack(alignment: .top, spacing: SpaceRole.step12) {
-                SharedFileConfirmation(wording: .init(cli: "Codex", files: ["~/.agents/skills/pdf-extract"],
-                                                      losers: ["Codex", "Cursor CLI", "Amp"], savable: ["Cursor CLI"],
-                                                      savableShort: ["Cursor"]),
-                                       cancel: {}, removeForAll: {}, copyThenRemove: {})
-            }
+        FrameSpecimenGroup(title: "The shared-file confirmation from an agent's trash") {
+            SharedFileConfirmation(itemName: "pdf-extract", icon: .skills,
+                                   wording: .init(cli: "Codex", files: ["~/.agents/skills/pdf-extract"],
+                                                  losers: ["Codex", "Cursor CLI", "Amp"], savable: ["Cursor CLI"],
+                                                  savableShort: ["Cursor"]),
+                                   cancel: {}, removeForAll: {}, copyThenRemove: {})
+                .frame(height: SpecimenSize.sheet)
         }
     }
 
@@ -113,13 +123,15 @@ struct FrameOverlaySpecimens: View {
         let text = StopAlertText(sessions: (0 ..< 7).map { index in
             StopAlertText.Session(title: index == 0 ? "Fix flaky checkout test" : "Session \(index)", pid: Int32(48211 + index), cli: "Claude Code")
         })
-        return FrameSpecimenGroup(title: "Stop confirmation (Cancel default, Stop red): its wording for 7 sessions") {
-            Text(text.title).typeRole(.bodyMedium).foregroundStyle(ColorRole.ink)
-            Text(text.message).typeRole(.quiet).foregroundStyle(ColorRole.ink2).fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: SpaceRole.step8) {
-                Button {} label: { Text("Cancel") }.buttonStyle(PushButtonStyle(.control))
-                Button {} label: { Text(text.confirmTitle) }.buttonStyle(PushButtonStyle(.destructive))
+        return FrameSpecimenGroup(title: "Stop confirmation for 7 sessions (Cancel default, Stop red)") {
+            ConfirmCardOverlay(cancel: {}) {
+                ConfirmCard(title: text.title, consequence: (text.lines + [StopAlertText.consequence]).joined(separator: "\n"),
+                            note: ActivityStopDialog.note) {
+                    CommandButton("Cancel") {}
+                    CommandButton(text.confirmTitle, icon: .square, tone: .stop) {}
+                }
             }
+            .frame(height: SpecimenSize.sheet)
         }
     }
 

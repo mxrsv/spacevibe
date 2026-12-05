@@ -2,9 +2,8 @@ import SwiftUI
 
 // The dark mock's overlays (`src/overlay-parts.mjs`, `pages/overlays.mjs`; out/overlay-*.png; PT-R2): the toast after a
 // write, the confirmation, and the menu card for a dropdown and a context menu. These are looks only: the write paths stay
-// in `FrameWrites` and `ToastCenter`, and `FrameToastHost` and the screens place them (layer 4 of the port). Each takes the
-// same inputs the hosts hand `WriteToast`, `RefusedWriteToast` and `ConfirmationPanel` today: the sentence, the action
-// (Undo, Details) and the tone.
+// in `FrameWrites` and `ToastCenter`; `FrameToastHost` places the toast, a page's `FrameDialog` the confirmation, and
+// `MenuPanel` (through `anchoredOverlay`) the menus.
 
 /// The overlay surface every card here shares: `raisedSurface` (the confirmation: `groupSurface`), a 1 pt `controlBorder`
 /// edge, radius 14 and the overlay shadow.
@@ -62,18 +61,24 @@ struct ToastCard<Actions: View>: View {
     let title: String
     var lines: [String] = []
     var shortcut: String?
+    /// The most lines the quiet lines take together until Details opens them (`ToastText.refusedLineLimit`); nil for all.
+    var lineLimit: Int?
     var dismiss: (() -> Void)?
+    /// The width the quiet lines are laid out at, so the host can tell whether Details is needed.
+    var onLinesWidth: ((CGFloat) -> Void)?
     private let actions: Actions
 
     @State private var dismissHovered = false
 
-    init(tone: ToastCardTone = .done, title: String, lines: [String] = [], shortcut: String? = nil,
-         dismiss: (() -> Void)? = nil, @ViewBuilder actions: () -> Actions) {
+    init(tone: ToastCardTone = .done, title: String, lines: [String] = [], shortcut: String? = nil, lineLimit: Int? = nil,
+         dismiss: (() -> Void)? = nil, onLinesWidth: ((CGFloat) -> Void)? = nil, @ViewBuilder actions: () -> Actions) {
         self.tone = tone
         self.title = title
         self.lines = lines
         self.shortcut = shortcut
+        self.lineLimit = lineLimit
         self.dismiss = dismiss
+        self.onLinesWidth = onLinesWidth
         self.actions = actions()
     }
 
@@ -86,11 +91,16 @@ struct ToastCard<Actions: View>: View {
                     .typeRole(.bodyMedium)
                     .foregroundStyle(ColorRole.ink)
                     .fixedSize(horizontal: false, vertical: true)
-                ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                    Text(line)
+                if !lines.isEmpty {
+                    // One text, so the line limit counts every quiet line together (RD-R17: 3 lines, then Details).
+                    Text(lines.joined(separator: "\n"))
                         .typeRole(.quiet)
                         .foregroundStyle(ColorRole.ink3)
+                        .lineLimit(lineLimit)
+                        .truncationMode(.tail)
                         .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { onLinesWidth?($0) }
                 }
             }
             .frame(maxWidth: OverlayRole.toastTextMaxWidth, alignment: .leading)
@@ -138,7 +148,7 @@ struct ToastCard<Actions: View>: View {
 extension ToastCard where Actions == EmptyView {
     /// A toast with no action (Stop: the one write with no Undo).
     init(tone: ToastCardTone = .done, title: String, lines: [String] = [], dismiss: (() -> Void)? = nil) {
-        self.init(tone: tone, title: title, lines: lines, shortcut: nil, dismiss: dismiss) { EmptyView() }
+        self.init(tone: tone, title: title, lines: lines, shortcut: nil, lineLimit: nil, dismiss: dismiss) { EmptyView() }
     }
 }
 
@@ -261,12 +271,15 @@ extension ConfirmCard where Logo == EmptyView {
 }
 
 /// The scrim behind a confirmation (`.ov-scrim`: the whole window dims, as the compact sheet's scrim does) and the card in
-/// its middle. Esc cancels; the scrim itself takes no click, so a stray click never confirms or cancels.
+/// its middle. Esc and a click on the scrim cancel (an overlay closes on an outside click, never confirms), except while the
+/// confirmed write runs (`isWorking`), when nothing closes it.
 struct ConfirmCardOverlay<Card: View>: View {
+    var isWorking = false
     let cancel: () -> Void
     private let card: Card
 
-    init(cancel: @escaping () -> Void, @ViewBuilder card: () -> Card) {
+    init(isWorking: Bool = false, cancel: @escaping () -> Void, @ViewBuilder card: () -> Card) {
+        self.isWorking = isWorking
         self.cancel = cancel
         self.card = card()
     }
@@ -276,10 +289,12 @@ struct ConfirmCardOverlay<Card: View>: View {
             Rectangle()
                 .fill(ColorRole.sheetScrimFill)
                 .ignoresSafeArea()
+                .contentShape(Rectangle())
+                .onTapGesture { if !isWorking { cancel() } }
                 .accessibilityHidden(true)
             card
         }
-        .onExitCommand(perform: cancel)
+        .onExitCommand { if !isWorking { cancel() } }
     }
 }
 
@@ -315,6 +330,8 @@ enum MenuCardTrailing: Hashable, Sendable {
     case check
     case count(String)
     case shortcut(String)
+    /// A quiet word that is not a figure ("Not supported").
+    case note(String)
 }
 
 /// The leading glyph of a menu row: a Lucide icon at 16 or nothing.
@@ -338,19 +355,24 @@ struct MenuCardRow<Leading: View>: View {
     var isHighlighted = false
     var isDestructive = false
     var isEnabled = true
+    /// The menu owns the one highlight (pointer and arrow keys move it together, `MenuPanel`): the row reports the pointer
+    /// and draws only `isHighlighted`. Nil: the row draws its own hover.
+    var onHover: ((Bool) -> Void)?
     let action: () -> Void
     private let leading: Leading
 
     @State private var hovered = false
 
     init(_ label: String, trailing: MenuCardTrailing = .none, isPicked: Bool = false, isHighlighted: Bool = false,
-         isDestructive: Bool = false, isEnabled: Bool = true, action: @escaping () -> Void, @ViewBuilder leading: () -> Leading) {
+         isDestructive: Bool = false, isEnabled: Bool = true, onHover: ((Bool) -> Void)? = nil, action: @escaping () -> Void,
+         @ViewBuilder leading: () -> Leading) {
         self.label = label
         self.trailing = trailing
         self.isPicked = isPicked
         self.isHighlighted = isHighlighted
         self.isDestructive = isDestructive
         self.isEnabled = isEnabled
+        self.onHover = onHover
         self.action = action
         self.leading = leading()
     }
@@ -371,13 +393,15 @@ struct MenuCardRow<Leading: View>: View {
             .frame(height: OverlayRole.menuRowHeight)
             .background(
                 RoundedRectangle(cornerRadius: RadiusRole.step8)
-                    .fill(isEnabled && (hovered || isHighlighted) ? ColorRole.controlBorder : .clear)
+                    .fill(isEnabled && ((onHover == nil && hovered) || isHighlighted) ? ColorRole.controlBorder : .clear)
             )
             .contentShape(RoundedRectangle(cornerRadius: RadiusRole.step8))
         }
         .buttonStyle(.plain)
         .pointerCursor()
-        .onHover { hovered = $0 }
+        .onHover { inside in
+            if let onHover { onHover(inside) } else { hovered = inside }
+        }
         .disabled(!isEnabled)
         .opacity(isEnabled ? 1 : OpacityRole.disabled)
         .accessibilityAddTraits(isPicked ? .isSelected : [])
@@ -391,17 +415,18 @@ struct MenuCardRow<Leading: View>: View {
             FrameGlyph(.check, side: SizeRole.icon14, ink: ColorRole.ink, label: "Picked")
         case .count(let text):
             FigureText(text, role: .quiet).foregroundStyle(ColorRole.ink3)
-        case .shortcut(let keys):
-            Text(keys).typeRole(.quiet).foregroundStyle(ColorRole.ink3)
+        case .shortcut(let keys), .note(let keys):
+            Text(keys).typeRole(.quiet).foregroundStyle(ColorRole.ink3).lineLimit(1).fixedSize()
         }
     }
 }
 
 extension MenuCardRow where Leading == MenuCardIcon {
     init(_ label: String, icon: FrameIcon? = nil, trailing: MenuCardTrailing = .none, isPicked: Bool = false,
-         isHighlighted: Bool = false, isDestructive: Bool = false, isEnabled: Bool = true, action: @escaping () -> Void) {
+         isHighlighted: Bool = false, isDestructive: Bool = false, isEnabled: Bool = true, onHover: ((Bool) -> Void)? = nil,
+         action: @escaping () -> Void) {
         self.init(label, trailing: trailing, isPicked: isPicked, isHighlighted: isHighlighted, isDestructive: isDestructive,
-                  isEnabled: isEnabled, action: action) { MenuCardIcon(icon: icon) }
+                  isEnabled: isEnabled, onHover: onHover, action: action) { MenuCardIcon(icon: icon) }
     }
 }
 

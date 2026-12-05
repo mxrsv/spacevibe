@@ -233,8 +233,8 @@ struct InboxAgentPicker: View {
         DropdownPill(CLIMenuEntries.scopeTitle(options, scope: scope)) { state.isCLIMenuOpen.toggle() }
             .help("Choose the agents the findings cover")
             .accessibilityLabel("Agents shown")
-            .popover(isPresented: $state.isCLIMenuOpen, arrowEdge: .bottom) {
-                MenuPanel(heading: CLIMenuEntries.scopeHeading, entries: CLIMenuEntries.scope(options, scope: scope),
+            .anchoredOverlay(isPresented: state.isCLIMenuOpen, id: "inbox.agents", placement: .menu(.trailing), onOutsideTap: { state.isCLIMenuOpen = false }) {
+                MenuPanel(entries: CLIMenuEntries.scope(options, scope: scope),
                           pick: { id in state.scope(id == CLIMenuEntries.allID ? nil : id) },
                           close: { state.isCLIMenuOpen = false })
             }

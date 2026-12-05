@@ -224,12 +224,12 @@ struct FrameBlockLogicTests {
         #expect(CheckboxValue.mixed.spoken == "partly checked")
     }
 
-    @Test("All CLIs lists every CLI after All, a CLI without the concept disabled as Not supported")
+    @Test("All Agents lists every CLI after All, a CLI without the concept disabled as Not supported")
     func scopeMenu() {
         let options = [CLIMenuEntries.Option(cli: .claude), .init(cli: .codex), .init(cli: id("aider", "Aider"), isSupported: false)]
         let entries = CLIMenuEntries.scope(options, scope: nil)
         #expect(entries.map(\.id) == ["all", "claude", "codex", "aider"])
-        #expect(entries[0].isChosen && entries[0].note == "3")
+        #expect(entries[0].isChosen && entries[0].title == "All Agents" && entries[0].count == nil && entries[1].separatorBefore)
         #expect(!entries[3].isEnabled && entries[3].note == "Not supported")
         #expect(CLIMenuEntries.scope(options, scope: "codex").filter(\.isChosen).map(\.id) == ["codex"])
         #expect(CLIMenuEntries.scopeTitle(options, scope: nil) == "All agents")

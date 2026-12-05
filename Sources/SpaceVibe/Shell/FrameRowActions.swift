@@ -170,9 +170,10 @@ extension FocusedValues {
 }
 
 extension View {
-    /// On a row: its actions as context-menu items and as accessibility actions (R3).
-    func frameRowActions(_ actions: [FrameRowAction]) -> some View {
-        modifier(FrameRowActionsModifier(actions: actions))
+    /// On a row: its actions as its context menu (`FrameRowContextMenu`, the mock's menu card) and as accessibility actions
+    /// (R3). `contextMenuAt` opens the menu there from the start (a shot).
+    func frameRowActions(_ actions: [FrameRowAction], contextMenuAt: CGPoint? = nil) -> some View {
+        modifier(FrameRowActionsModifier(actions: actions, openAt: contextMenuAt))
     }
 
     /// The selected row's actions go to the menu bar's Item menu with their shortcuts (RD39: every command is also in the
@@ -210,16 +211,61 @@ struct FrameRowActionButtons: View {
     }
 }
 
+/// A row's actions as its context menu (the mock's `overlay-context`): the non-destructive ones in the row's order, then a
+/// separator and the destructive ones (Remove…, Stop…) in red; each with its icon and its shortcut. Pure, so the order is
+/// tested without a window.
+enum FrameRowContextMenu {
+    static func entries(_ actions: [FrameRowAction]) -> [MenuPanelEntry] {
+        let plain = actions.filter { !$0.isDestructive }, destructive = actions.filter(\.isDestructive)
+        return plain.map { entry($0, separatorBefore: false) }
+            + destructive.enumerated().map { index, action in entry(action, separatorBefore: index == 0 && !plain.isEmpty) }
+    }
+
+    private static func entry(_ action: FrameRowAction, separatorBefore: Bool) -> MenuPanelEntry {
+        MenuPanelEntry(id: action.id, title: action.title, lead: icon(action.id).map(MenuPanelEntry.Lead.icon) ?? .none,
+                       shortcut: action.shortcut?.description, isEnabled: action.isEnabled, isDestructive: action.isDestructive,
+                       separatorBefore: separatorBefore)
+    }
+
+    /// The icon of a row action, by its id; nil for a verb with no icon of its own.
+    static func icon(_ id: String) -> FrameIcon? {
+        switch id {
+        case "showTerminal": .terminalWindow
+        case "copyID", "copyCommand": .copy
+        case "stop": .square
+        case "remove": .trash
+        case "addTo": .plus
+        case "dismiss": .x
+        default: id.hasPrefix("copy") ? .copy : nil
+        }
+    }
+}
+
 private struct FrameRowActionsModifier: ViewModifier {
     let actions: [FrameRowAction]
+    /// Where the context menu is open, in the row's own space; nil while it is closed.
+    @State private var menuAt: CGPoint?
+    @State private var menuID = UUID()
+    /// `ImageRenderer` draws no AppKit view, so a shot leaves the click catcher out.
+    @Environment(\.isShotRendering) private var isShotRendering
+
+    init(actions: [FrameRowAction], openAt: CGPoint?) {
+        self.actions = actions
+        _menuAt = State(initialValue: openAt)
+    }
 
     func body(content: Content) -> some View {
         content
-            .contextMenu {
-                ForEach(actions) { action in
-                    Button(action.title, role: action.isDestructive ? .destructive : nil) { action.perform() }
-                        .disabled(!action.isEnabled)
-                }
+            // A right click (or Control-click) opens the menu card where it was pressed; a left click still reaches the row.
+            .onSecondaryClick(isEnabled: !actions.isEmpty && !isShotRendering) { menuAt = $0 }
+            .anchoredOverlay(isPresented: menuAt != nil && !actions.isEmpty, id: menuID, placement: .at(menuAt ?? .zero),
+                             onOutsideTap: { menuAt = nil }) {
+                MenuPanel(entries: FrameRowContextMenu.entries(actions), width: OverlayRole.contextMenuMinWidth,
+                          pick: { id in
+                              menuAt = nil
+                              actions.first { $0.id == id && $0.isEnabled }?.perform()
+                          },
+                          close: { menuAt = nil })
             }
             .accessibilityActions {
                 ForEach(actions.filter(\.isEnabled)) { action in

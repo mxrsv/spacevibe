@@ -138,7 +138,7 @@ struct JournalWindow: View {
             .padding(.bottom, SpaceRole.step24)
             // A 5 % margin, not the main window's 160: this window is 660 wide, and 160 a side would
             // leave a toast 340, wrapping its sentence and crowding Undo.
-            FrameToastHost(windowMargin: BlockRole.settingsToastWindowMargin)
+            FrameToastHost(placement: .centred(margin: BlockRole.settingsToastWindowMargin))
         }
         .frame(width: FrameRole.settingsWindowWidth)
         .frame(minHeight: FrameRole.settingsBodyMinHeight)

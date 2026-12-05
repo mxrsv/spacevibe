@@ -14,16 +14,6 @@ struct ControlSpokenTests {
         #expect(CoreLimitsCLI.gemini.label == "Gemini CLI")
     }
 
-    @Test("the Stop dialog's focus starts on Cancel and Tab cycles the two buttons, never out")
-    func dialogTabCycle() {
-        var focus = ConfirmationFocus.initial
-        #expect(focus == .cancel)
-        focus = focus.next
-        #expect(focus == .confirm)
-        focus = focus.next
-        #expect(focus == .cancel)
-    }
-
     @Test("Undo in a toast carries its Z cap; other toast actions carry none unless they say so")
     func undoKeyCap() {
         #expect(ToastAction.undo {}.keyCap == "Z")

@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// One line of a new-frame menu (the mock's `.cpi`): a check when chosen, an optional lead (a CLI logo or an icon), the
-/// title cut in the middle, and a quiet trailing note ("6", "Read only", "Not supported", a path in mono). A disabled line is
-/// shown dimmed and cannot be picked.
+/// One line of a menu (the mock's `.ov-mi`): an optional lead (an agent tile or an icon), the title, and at the trailing edge
+/// the check of the chosen line, else a count ("13 skills"), a quiet note ("Not supported") or a shortcut ("⇧⌘T"). A
+/// disabled line is shown dimmed and cannot be picked; a destructive one (Remove…, Stop…) is red and sits after a separator.
 struct MenuPanelEntry: Hashable, Identifiable, Sendable {
     enum Lead: Hashable, Sendable {
         case none
@@ -13,19 +13,34 @@ struct MenuPanelEntry: Hashable, Identifiable, Sendable {
     let id: String
     let title: String
     var lead: Lead = .none
+    /// A figure ("13 skills") at the trailing edge.
+    var count: String?
+    /// A quiet word that is not a figure ("Not supported").
     var note: String?
-    var noteIsPath = false
+    var shortcut: String?
     var isChosen = false
     var isEnabled = true
+    var isDestructive = false
+    /// A separator before the line (`.ov-sep`): after "All Agents", before a destructive line.
+    var separatorBefore = false
+
+    /// What the line shows at its trailing edge: the chosen line's check wins.
+    var trailing: MenuCardTrailing {
+        if isChosen { return .check }
+        if let count { return .count(count) }
+        if let note { return .note(note) }
+        if let shortcut { return .shortcut(shortcut) }
+        return .none
+    }
 
     /// What VoiceOver reads after the title.
     var spokenValue: String {
-        [isChosen ? "selected" : nil, note].compactMap { $0 }.joined(separator: ", ")
+        [isChosen ? "selected" : nil, count, note, shortcut].compactMap { $0 }.joined(separator: ", ")
     }
 }
 
 /// The keyboard of a menu: ↑ and ↓ move over enabled lines, wrapping; nothing highlighted starts at the chosen line, else the
-/// first. Pure (`FrameBlocksTests`).
+/// first. Pure (`FrameBlockLogicTests`).
 enum MenuPanelKeys {
     static func start(_ entries: [MenuPanelEntry]) -> String? {
         (entries.first { $0.isChosen && $0.isEnabled } ?? entries.first(where: \.isEnabled))?.id
@@ -39,14 +54,16 @@ enum MenuPanelKeys {
     }
 }
 
-/// A menu's surface and lines (DS-R10 "Menu"; RD-R10; the mock's `.cpop`), beside v5's `MenuSurface`: 252 wide, an optional
-/// heading, the lines 28 high. The pointer and ↑↓ move one highlight; Return or a click picks;
-/// Esc closes (`close`), and the caller closes it on an outside click (`anchoredOverlay(… onOutsideTap:)`) and gives the
-/// focus back to its button.
+/// A dropdown or context menu drawn as the mock's menu card (`MenuCard`, out/overlay-menu.png and overlay-context.png): an
+/// optional caption, then the lines. The pointer and ↑↓ move one highlight; Return or a click picks; Esc closes (`close`).
+/// The caller anchors it with `anchoredOverlay(… placement: .menu(.trailing) or .context(at:), onOutsideTap:)`, so an outside
+/// click closes it too, and gives the focus back to its button.
 struct MenuPanel: View {
     var heading: String?
     let entries: [MenuPanelEntry]
-    var width: CGFloat = BlockRole.menuWidth
+    var width: CGFloat = OverlayRole.menuMinWidth
+    /// The line highlighted when it opens (a shot); nil starts at the chosen line, else the first.
+    var initialHighlight: String?
     let pick: (String) -> Void
     let close: () -> Void
 
@@ -54,29 +71,25 @@ struct MenuPanel: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: SpaceRole.step2) {
-            if let heading {
-                Text(heading)
-                    .typeRole(.quiet)
-                    .foregroundStyle(ColorRole.ink3)
-                    .padding(.horizontal, SpaceRole.step8)
-                    .padding(.vertical, SpaceRole.step4)
-                    .accessibilityAddTraits(.isHeader)
-            }
+        MenuCard(width: width) {
+            if let heading { MenuCardCaption(heading) }
             ForEach(entries) { entry in
-                MenuPanelLine(entry: entry, isHighlighted: highlighted == entry.id, hover: { if $0, entry.isEnabled { highlighted = entry.id } }) {
-                    if entry.isEnabled { pick(entry.id) }
+                if entry.separatorBefore { MenuCardSeparator() }
+                MenuCardRow(entry.title, trailing: entry.trailing, isPicked: entry.isChosen, isHighlighted: highlighted == entry.id,
+                            isDestructive: entry.isDestructive, isEnabled: entry.isEnabled,
+                            onHover: { inside in if inside, entry.isEnabled { highlighted = entry.id } },
+                            action: { if entry.isEnabled { pick(entry.id) } }) {
+                    MenuPanelLead(lead: entry.lead)
                 }
+                .accessibilityLabel(entry.title)
+                .accessibilityValue(entry.spokenValue)
             }
         }
-        .padding(SpaceRole.step6)
-        .frame(width: width, alignment: .leading)
-        .overlayPanelSurface()
         .focusable()
         .focused($focused)
         .focusEffectDisabled()
         .onAppear {
-            highlighted = MenuPanelKeys.start(entries)
+            highlighted = initialHighlight ?? MenuPanelKeys.start(entries)
             focused = true
         }
         .onKeyPress(.downArrow) { highlighted = MenuPanelKeys.step(from: highlighted, by: 1, in: entries); return .handled }
@@ -87,58 +100,18 @@ struct MenuPanel: View {
             return .handled
         }
         .onExitCommand(perform: close)
-        .accessibilityElement(children: .contain)
-        .accessibilityAddTraits(.isModal)
     }
 }
 
-private struct MenuPanelLine: View {
-    let entry: MenuPanelEntry
-    let isHighlighted: Bool
-    let hover: (Bool) -> Void
-    let pick: () -> Void
-
-    @Environment(\.specimenInteraction) private var specimen
+/// A menu line's lead: an agent's 20 pt tile, an icon at 16, or nothing.
+private struct MenuPanelLead: View {
+    let lead: MenuPanelEntry.Lead
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: RadiusRole.step8, style: .continuous)
-        let lit = entry.isEnabled && (isHighlighted || specimen.contains(.hover))
-        Button(action: pick) {
-            HStack(spacing: SpaceRole.step8) {
-                Group {
-                    if entry.isChosen { FrameGlyph(.check, side: SizeRole.icon12, ink: ColorRole.ink) } else { Color.clear }
-                }
-                .frame(width: SizeRole.icon16)
-                switch entry.lead {
-                case .none: EmptyView()
-                case .cli(let cli): CLILogo(cli, size: SizeRole.logo16)
-                case .icon(let icon): FrameGlyph(icon, side: SizeRole.icon16, ink: ColorRole.ink2)
-                }
-                MiddleTruncatedText(entry.title)
-                    .typeRole(.bodyText)
-                    .foregroundStyle(ColorRole.ink)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if let note = entry.note {
-                    Group {
-                        if entry.noteIsPath { MiddleTruncatedText(note).typeRole(.mono) } else { Text(note).typeRole(.quiet).lineLimit(1) }
-                    }
-                    .foregroundStyle(ColorRole.ink3)
-                    .frame(maxWidth: BlockRole.menuDetailMaxWidth, alignment: .trailing)
-                    .fixedSize(horizontal: !entry.noteIsPath, vertical: false)
-                }
-            }
-            .padding(.horizontal, SpaceRole.step8)
-            .frame(height: SizeRole.hitCell)
-            .background(shape.fill(lit ? ColorRole.hoverFill : .clear))
-            .contentShape(shape)
+        switch lead {
+        case .none: EmptyView()
+        case .cli(let cli): AgentLogoTile(cli.name, glyph: CoreLimitsCLI(rawValue: cli.id).map(AgentTileGlyph.mark) ?? .letter(of: cli.name))
+        case .icon(let icon): MenuCardIcon(icon: icon)
         }
-        .buttonStyle(.plain)
-        .pointerCursor()
-        .disabled(!entry.isEnabled)
-        .opacity(entry.isEnabled ? 1 : OpacityRole.disabled)
-        .onHover(perform: hover)
-        .accessibilityLabel(entry.title)
-        .accessibilityValue(entry.spokenValue)
-        .accessibilityAddTraits(entry.isChosen ? [.isSelected] : [])
     }
 }

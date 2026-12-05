@@ -23,6 +23,8 @@ enum EquipFrame {
             overlayActions: nil,
             dialog: state.sheet.map { _ in
                 FrameDialog(id: "\(kind.page.rawValue).sheet", cancel: { state.cancelSheet() }) { EquipSheetDialog(state: state) }
+            } ?? state.shared.map { _ in
+                FrameDialog(id: "\(kind.page.rawValue).shared", cancel: { state.shared = nil }) { EquipSharedDialog(state: state) }
             })
     }
 
@@ -119,7 +121,12 @@ struct EquipFilterRow: View {
     var body: some View {
         @Bindable var state = state
         let list = state.list()
-        let options = list.clis.map { CLIMenuEntries.Option(cli: CLIIdentity(id: $0.id, name: $0.name), isSupported: $0.supports.supports(list.kind.kind)) }
+        // Each agent's line counts what it carries ("13 skills", the mock's `overlay-menu`).
+        let options = list.clis.map { cli in
+            let held = list.all.filter { row in row.toggles.contains { $0.cli.id == cli.id && $0.isOn } }.count
+            return CLIMenuEntries.Option(cli: CLIIdentity(id: cli.id, name: cli.name), isSupported: cli.supports.supports(list.kind.kind),
+                                         count: list.phase == .normal ? NumberWording.plural(held, list.kind.noun.lowercased()) : nil)
+        }
         ForEach(list.kind.filters, id: \.self) { filter in
             FilterPill(filter.title(list.kind), count: list.filterCount(filter), isOn: state.view.filter == filter) { state.filter(filter) }
         }
@@ -127,8 +134,8 @@ struct EquipFilterRow: View {
         DropdownPill(CLIMenuEntries.scopeTitle(options, scope: state.view.cli)) { state.isCLIMenuOpen.toggle() }
             .help("Choose the agents these lists cover")
             .accessibilityLabel("Agents shown")
-            .popover(isPresented: $state.isCLIMenuOpen, arrowEdge: .bottom) {
-                MenuPanel(heading: CLIMenuEntries.scopeHeading, entries: CLIMenuEntries.scope(options, scope: state.view.cli),
+            .anchoredOverlay(isPresented: state.isCLIMenuOpen, id: "equip.agents", placement: .menu(.trailing), onOutsideTap: { state.isCLIMenuOpen = false }) {
+                MenuPanel(entries: CLIMenuEntries.scope(options, scope: state.view.cli),
                           pick: { id in state.scope(id == CLIMenuEntries.allID ? nil : id) },
                           close: { state.isCLIMenuOpen = false })
             }
@@ -147,6 +154,22 @@ struct EquipSheetDialog: View {
                         isWorking: state.isPending(EquipControl.sheet(list.kind.page)),
                         toggle: { state.sheetToggle($0) }, switchMode: { state.sheetSwitch($0) },
                         cancel: { state.cancelSheet() }, confirm: { state.confirmSheet() })
+        }
+    }
+}
+
+/// The shared-file confirmation (RD-R11 "Shared files") as the page's dialog over the whole window (`overlay-stop`'s card):
+/// a row's logo, tile or an agent's trash in the panel turned off a copy whose file other agents read too.
+struct EquipSharedDialog: View {
+    let state: EquipPageState
+
+    var body: some View {
+        if let prompt = state.shared {
+            let list = state.list()
+            SharedFileConfirmation(itemName: list.row(prompt.removal.rowID)?.name ?? "this item", icon: list.kind.page.icon,
+                                   wording: prompt.removal.wording,
+                                   cancel: { state.shared = nil }, removeForAll: { state.confirmShared(copyFirst: false) },
+                                   copyThenRemove: prompt.removal.savable.isEmpty ? nil : { state.confirmShared(copyFirst: true) })
         }
     }
 }

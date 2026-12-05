@@ -73,8 +73,8 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Spac
   - Superseded by the dark mock port (PT-R4): every page's hero row is `HeroTileRow`, aligned to the top, and `PageHeader` is deleted.
 - [ ] **BL-COMP-2** Hero line height and gap · `P1` `ui` · from BL1
   - The audit recorded the fix only. → Raise `TypeRole.hero` line height from `44` to `48` in [TypeRole.swift](../Sources/SpaceVibe/Tokens/TypeRole.swift) and the `PageHero` gap from `step2` to `step4`.
-- [ ] **BL-COMP-3** One surface per popover · `P1` `ui` · from BL2
-  - [MenuPanel.swift](../Sources/SpaceVibe/Components/MenuPanel.swift) and [PopoverPanel.swift](../Sources/SpaceVibe/Components/PopoverPanel.swift) apply `.overlayPanelSurface()` (border plus a 17 pt shadow, or glass) while 9 of 10 call sites wrap them in SwiftUI `.popover(...)`, which gives double chrome; only the capability preview in [RulesPanel.swift](../Sources/SpaceVibe/Rules/RulesPanel.swift) uses `.anchoredOverlay(...)`. → Move every call site to `.anchoredOverlay(...)`, or strip `.overlayPanelSurface()` inside system popovers.
+- [x] **BL-COMP-3** One surface per popover · `P1` `ui` · from BL2
+  - Shipped with the overlays of the dark mock port (layer 4a): every menu is a `MenuCard` placed by `.anchoredOverlay(...)`, so no system popover adds its own chrome.
 - [ ] **BL-COMP-4** Solid inspector stands on `groupSurface` (`DS-R1`) · `P1` `ui` · from BL2
   - [FrameSurfaces.swift](../Sources/SpaceVibe/Components/FrameSurfaces.swift) paints the Solid-look inspector with `canvasSurface`, so `tileLogoDisc` and `tileCheckDisc` read as mismatched stickers. → Use `ColorRole.groupSurface`.
 - [ ] **BL-COMP-5** Glass stays on the sidebar, toolbar and overlays (`DS-R8`) · `P1` `ui` · from BL2
@@ -278,8 +278,8 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Spac
   - [JournalWindow.swift](../Sources/SpaceVibe/Settings/JournalWindow.swift) uses the default `windowMargin: 160` inside a `660 pt` window, which crushes toasts to `340 pt`. → Pass `BlockRole.settingsToastWindowMargin` to `FrameToastHost`.
 - [ ] **BL-UNDO-2** `Edit › Undo` names the write · `P2` `ui` · from BL7
   - The menu item in [FrameCommands.swift](../Sources/SpaceVibe/Shell/FrameCommands.swift) is a static "Undo" and is never disabled. → Show "Undo: <label>", disabled when there is nothing to undo.
-- [ ] **BL-UNDO-3** Write toast shows the shortcut (`RD39`) · `P2` `ui` · from BL7
-  - [WriteToast.swift](../Sources/SpaceVibe/Components/WriteToast.swift) has no `Z / ⌘Z` hint. → Add it.
+- [x] **BL-UNDO-3** Write toast shows the shortcut (`RD39`) · `P2` `ui` · from BL7
+  - Shipped with the toast card of the dark mock port (layer 4a): Undo carries its `⌘Z` hint ([FrameToastHost.swift](../Sources/SpaceVibe/Shell/FrameToastHost.swift)).
 - [ ] **BL-UNDO-4** Journal has a menu item · `P2` `ui` · from BL7
   - Journal is three clicks deep in Settings › Data. → Add `Window/Edit › Journal…` (`⇧⌘J`).
 - [ ] **BL-UNDO-5** Journal times stay current · `P2` `bug` · from BL7

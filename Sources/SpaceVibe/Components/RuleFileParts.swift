@@ -194,7 +194,7 @@ struct VerdictMenuPill: View {
         .help("Change verdict")
         .accessibilityLabel(label)
         .accessibilityValue(pending ?? title)
-        .popover(isPresented: $isOpen, arrowEdge: .bottom) {
+        .anchoredOverlay(isPresented: isOpen, id: "verdict.menu", placement: .menu(.trailing), onOutsideTap: { isOpen = false }) {
             MenuPanel(entries: options.map { MenuPanelEntry(id: $0.id, title: $0.title, isChosen: $0.id == chosen) },
                       pick: { id in
                           isOpen = false

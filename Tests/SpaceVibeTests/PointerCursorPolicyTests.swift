@@ -26,7 +26,7 @@ struct PointerCursorPolicyTests {
     /// takes the arrow, and a tap on a `MenuLine` rides the cursor `MenuLine` sets. Counted per file; a count that differs in
     /// either direction fails.
     static let notControls: [String: Int] = [
-        "Components/ConfirmationDialog.swift": 1, // the scrim around `ConfirmationPanel`
+        "Components/OverlayCards.swift": 1,       // the scrim around `ConfirmCard`, which cancels
         "Components/OverlayHost.swift": 1,        // a click outside an open overlay
     ]
 

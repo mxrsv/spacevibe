@@ -18,8 +18,16 @@ struct ActivityPreview: Sendable {
     var stopping: Set<String> = []
     /// The rows the Stop confirmation names.
     var stopAlertIDs: [String] = []
+    /// The row whose context menu is open (`overlay-context`), at `contextMenuPoint` in the row.
+    var contextMenuID: String?
     /// The app that hosts a session, pinned for a shot (the real resolver finds none for a synthetic pid).
     var hostApp: (@Sendable (Int) -> HostApp?)?
+}
+
+extension ActivityPreview {
+    /// Where the mock's `overlay-context` opens the menu in the row: 167 from its leading edge, 45 down (`left:452px;top:392px`
+    /// over the row at 285, 347).
+    static let contextMenuPoint = CGPoint(x: 167, y: 45)
 }
 
 /// The Activity page of the dark mock (PT-R4; `src/pages/activity.mjs`): the hero row (Waiting for you or Running, then the

@@ -23,7 +23,7 @@ enum DialogCap {
     static let rows = 5
 }
 
-/// The shell of the per-CLI sheet and the remove confirmation (DS-R10 "sheet"; the mock's `.scrim` and `.alert.sheet`): the
+/// The shell of the per-CLI sheet and Rules' Add Rule (DS-R10 "sheet"; the mock's `.scrim` and `.alert.sheet`): the
 /// scrim over the window, a 392 wide card with its title centred, the content, a note, and the buttons stacked full width
 /// with Cancel first. Cancel is the default (Return) and Esc or a click on the scrim cancels; the focus moves into the
 /// sheet when it opens and the caller gives it back to the control that opened it (RD-R16). While `isWorking`, nothing

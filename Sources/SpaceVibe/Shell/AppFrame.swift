@@ -119,8 +119,9 @@ private struct FrameWindow: View {
             }
             .animation(reduceMotion ? nil : .easeOut(duration: MotionRole.sidebarDuration), value: layout.isRail)
             .accessibilityHidden(modal)
-            // The write path's toasts (AR4): above the list and the panel sheet, bottom centre of the window.
-            FrameToastHost()
+            // The write path's toasts (AR4): above the list and the panel sheet, bottom centre of the list column, so the
+            // panel's action bar stays clear (the mock's `.ov-toast`).
+            FrameToastHost(placement: .column(leading: layout.sidebarWidth + layout.mainPadding, width: layout.listWidth))
             // The page's dialog over everything, its scrim on the whole window (RD-R16, the mock's `.scrim`).
             if let dialog = parts.dialog {
                 dialog.content
