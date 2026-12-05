@@ -40,6 +40,12 @@ enum ShotRenderer {
                           name: "parts-a", choice: .dark, to: directory, fullHeight: true)
                 exit(0)
             }
+            // Layer 2 part B of the dark-mock port (PT-R2): `parts-b-dark.png`.
+            if screen == "parts-b" {
+                try write(MockPartsBSpecimen().spaceVibeRoot(appearance: AppearanceStore(forced: .dark), toasts: ToastCenter(announce: false)),
+                          name: "parts-b", choice: .dark, to: directory, fullHeight: true)
+                exit(0)
+            }
             // Hooks draws each of its page states from in-memory data (RB-R3, `HooksFrameShots`).
             if screen == FramePage.hooks.rawValue {
                 try requireSyntheticHome(environment)
