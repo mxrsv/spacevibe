@@ -161,7 +161,7 @@ struct EquipListModelTests {
         let list = Self.model(view: EquipViewState(filter: .neverRan), scanning: true)
         #expect(list.isScanning && list.phase == .normal)
         #expect(list.visible.count == D.skills.count, "the filter waits for the counts")
-        #expect(list.figure == .pending && list.figures == EquipFigures(agents: 2))
+        #expect(list.figure == .pending && list.figures == EquipFigures(agentNames: ["Claude Code", "Codex"]))
         #expect(!list.canSelect && list.tickable.isEmpty && list.worth.isEmpty)
         #expect(list.all.allSatisfy { $0.isPending && $0.rank == nil && $0.usage.figure == "–" })
         let commit = list.row("skill::commit-helper")
@@ -389,5 +389,43 @@ struct EquipListModelTests {
         let changelog = try #require(list.row("skill::changelog-writer"))
         #expect(EquipPanelFacts.reviewLine(changelog) == "1 folder · 1 agent read it")
         #expect(EquipPanelFacts.removeTitle([pdf, changelog]) == "Remove 3 Folders")
+    }
+
+    // MARK: Subagents (sibling-page rules, mock S36 to S49)
+
+    @Test("Subagents: Never ran and In one agent only replace Never used and Worth adding; no Balance gap is marked")
+    func subagentPills() throws {
+        let list = Self.model(.subagents)
+        #expect(EquipKind.subagents.filters == [.all, .inUse, .neverRan, .oneAgentOnly])
+        #expect(EquipFilter.neverRan.title(.subagents) == "Never ran" && EquipFilter.neverRan.title(.skills) == "Never used")
+        #expect(list.all.allSatisfy { !$0.isWorthAdding } && list.worth.isEmpty)
+        let figures = list.figures
+        #expect(figures.agentNames == ["Claude Code", "Codex"] && figures.neverUsed == 2 && figures.neverRanReadOnly == 1)
+        // code-reviewer is the one in both agents; api-reviewer, a project row, has no copy.
+        #expect(figures.oneAgentOnly == 6 && figures.oneAgentCopyable == 5)
+        let both = try #require(list.row("agent::code-reviewer"))
+        #expect(list.filterCount(.oneAgentOnly) == 6 && !both.isOneAgentOnly)
+        #expect(EquipListCard.unsupportedNote(list) == nil)
+        #expect(EquipListCard.unsupportedNote(Self.model(.subagents, clis: 6)) == "Amp: subagents not supported yet")
+        #expect(EquipListCard.unsupportedNote(Self.model(clis: 10)) == nil, "Skills draws no foot")
+    }
+
+    @Test("Subagents panel: in use for every used row, Installed in, no source, a lock on a read-only agent, Copy to the other")
+    func subagentPanel() throws {
+        let list = Self.model(.subagents)
+        let top = try #require(list.row("agent::test-runner"))
+        #expect(EquipPanelFacts.subLine(top, kind: .subagents) == "Subagent · in use · editable")
+        #expect(EquipPanelFacts.stats(top, kind: .subagents, clis: list.clis, now: Self.now)[1].label == "Installed in")
+        #expect(!EquipPanelFacts.hasSplit(top, kind: .subagents) && EquipPanelFacts.hasSplit(top))
+        let agents = EquipPanelFacts.agents(top, kind: .subagents)
+        #expect(agents.allSatisfy { $0.source == .none } && agents.map(\.action) == [.removeLast, .add(worth: false)])
+        #expect(EquipPanelFacts.copyTargets(top, kind: .subagents).map(\.name) == ["Codex"])
+        #expect(EquipPanelFacts.removeHelp(top) == "Remove from Claude Code")
+        let both = try #require(list.row("agent::code-reviewer"))
+        #expect(EquipPanelFacts.hasSplit(both, kind: .subagents) && EquipPanelFacts.removeHelp(both) == "Remove from both")
+        let project = try #require(list.all.first { $0.name == "api-reviewer" })
+        #expect(EquipPanelFacts.subLine(project, kind: .subagents) == "Subagent · never ran · project ledger-api · read-only")
+        #expect(EquipPanelFacts.agents(project, kind: .subagents).first?.action == .locked)
+        #expect(EquipPanelFacts.neverRanLine(project, now: Self.now) == "project ledger-api")
     }
 }

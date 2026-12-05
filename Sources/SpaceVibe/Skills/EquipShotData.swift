@@ -98,10 +98,10 @@ enum EquipShotData {
         Spec(name: "code-reviewer", description: "Reads a diff and ranks findings by severity", claude: 18, codex: 7, extra: ["antigravity", "qwen"],
              use: ["cursor": 6, "antigravity": 2, "qwen": 4]),
         Spec(name: "test-runner", description: "Runs the suite and returns only failures", claude: 26, extra: ["copilot"], use: ["cursor": 3, "copilot": 4]),
-        Spec(name: "db-migrator", description: "Plans and checks a schema migration", claude: 0, codex: 0, addedDays: 55),
+        Spec(name: "db-migrator", description: "Plans and checks a schema migration", claude: 0, addedDays: 55),
         Spec(name: "docs-writer", description: "Writes a short page from a code path", claude: 5, extra: ["opencode"], use: ["opencode": 2], lastDays: 8),
         Spec(name: "security-scan", description: "Looks for secrets and unsafe calls", claude: 4, lastDays: 9),
-        Spec(name: "api-reviewer", description: "Checks a route change against the API guide", claude: 3, lastDays: 4, project: "~/work/ledger-api"),
+        Spec(name: "api-reviewer", description: "Checks a route change against the API guide", claude: 0, addedDays: 20, project: "~/work/ledger-api"),
         Spec(name: "release-captain", description: "Walks a release checklist step by step", codex: 3, lastDays: 11),
     ]
 

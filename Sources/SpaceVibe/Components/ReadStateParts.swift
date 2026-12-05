@@ -32,6 +32,25 @@ enum ReadingFootText {
     }
 }
 
+/// The muted line at the foot of a list card (`.card-foot`, mock S41): a hairline, then 12 below it one line at 12 `ink3`,
+/// e.g. "Amp: subagents not supported yet".
+struct ListFootNote: View {
+    let text: String
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text)
+            .typeRole(.quiet)
+            .foregroundStyle(ColorRole.ink3)
+            .lineLimit(1)
+            .truncationMode(.tail)
+            .padding(.top, PendingRole.footTop)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: .top) { PanelHairline() }
+    }
+}
+
 /// The reading foot of a list card while a read runs (`p.card-foot.rd`, mock S73): a hairline, then 12 below it a 120 × 3
 /// track with a still fill and "Reading `~/.codex/skills` · agent 2 of 5" at 12 `ink3` (the path in monospace `ink2`).
 struct ReadingFoot: View {

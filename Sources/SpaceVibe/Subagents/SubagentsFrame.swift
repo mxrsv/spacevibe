@@ -6,5 +6,5 @@ enum SubagentsFrame {
 }
 
 extension EquipKind {
-    static let subagents = EquipKind(page: .subagents, kind: .agent, noun: "Subagent", folderWord: "agents")
+    static let subagents = EquipKind(page: .subagents, kind: .agent, noun: "Subagent", folderWord: "agents", variant: .subagents)
 }

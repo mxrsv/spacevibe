@@ -3,8 +3,9 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// The right panel of Skills and Subagents (`panel()`, mock S27 to S35): in select mode the removal review (`railSelect`,
-/// S32, S105); with a row selected its detail (`railLint`, `railUnused`; S24, S35); with nothing selected the two task
-/// lists (`railIdle`, S28). While the first scan counts the task lists are skeletons (S73).
+/// S32, S105); with a row selected its detail (`railLint`, `railUnused`; S24, S35; Subagents `railFor`); with nothing
+/// selected the two task lists (`railIdle`, S28: Never used and Worth adding; Subagents: Never ran and In one agent only).
+/// While the first scan counts the task lists are skeletons (S73).
 struct EquipPanel: View {
     let state: EquipPageState
     @Environment(\.isPanelSheet) private var isSheet
@@ -33,11 +34,11 @@ struct EquipPanel: View {
     private var pendingLists: some View {
         RightPanel(scrolls: true, isSheet: isSheet) {
             VStack(alignment: .leading, spacing: 0) {
-                PanelListHead(title: "Never used")
+                PanelListHead(title: state.kind.neverTitle)
                 PanelTaskList { ForEach(0..<3, id: \.self) { PanelSkeletonTaskRow(index: $0) } }
             }
             VStack(alignment: .leading, spacing: 0) {
-                PanelListHead(title: "Worth adding")
+                PanelListHead(title: state.kind.filters[3].title(state.kind))
                 PanelTaskList { ForEach(3..<6, id: \.self) { PanelSkeletonTaskRow(index: $0) } }
             }
         }
@@ -55,7 +56,7 @@ private struct EquipDetailPanel: View {
 
     var body: some View {
         let now = Date()
-        let agents = EquipPanelFacts.agents(row)
+        let agents = EquipPanelFacts.agents(row, kind: list.kind)
         RightPanel(scrolls: true, isSheet: isSheet) {
             PanelTitleSection(icon: list.kind.page.icon, title: row.name, subLine: EquipPanelFacts.subLine(row, kind: list.kind),
                               close: { close() }) {
@@ -65,13 +66,13 @@ private struct EquipDetailPanel: View {
                 PanelProse(description)
             }
             VStack(alignment: .leading, spacing: 0) {
-                PanelStatsRow(stats: EquipPanelFacts.stats(row, clis: list.clis, now: now))
-                PanelAgentHead(trailing: EquipPanelFacts.hasSplit(row) ? "Sessions" : nil)
+                PanelStatsRow(stats: EquipPanelFacts.stats(row, kind: list.kind, clis: list.clis, now: now))
+                PanelAgentHead(trailing: EquipPanelFacts.hasSplit(row, kind: list.kind) ? "Sessions" : nil)
                 ForEach(agents, id: \.id) { agent in
                     PanelAgentRow(name: agent.name, isMissing: !agent.isInstalled, source: agent.source, usage: agent.usage) {
                         AgentLogoTile(agent.name, glyph: EquipFrame.glyph(agent.toggle.cli), presence: agent.isInstalled ? .installed : .missing)
                     } action: {
-                        EquipAgentAction(state: state, row: row, agent: agent)
+                        EquipAgentAction(state: state, row: row, agent: agent, addTitle: list.kind.variant == .skills ? "Add" : "Copy")
                     }
                 }
             }
@@ -86,9 +87,43 @@ private struct EquipDetailPanel: View {
     }
 
     /// A Never used row open to a suggestion (mock `railUnused`): Remove N Folders filled and Keep, then Open and Reveal.
-    /// Any other row (`railLint`): Open SKILL.md filled, then Reveal and Remove.
+    /// Any other row (`railLint`): Open SKILL.md filled, then Reveal and Remove. Subagents: `subagentActions`.
     @ViewBuilder
     private var actions: some View {
+        if list.kind.variant == .subagents {
+            subagentActions
+        } else {
+            skillActions
+        }
+    }
+
+    /// Subagents' action group (`actions` in `subagents.mjs`, S44): `Copy to <agent>` filled when an agent lacks it; a Never
+    /// ran row SpaceVibe may write has `Remove` filled first (the removal review) and the copy second; otherwise the trash at the
+    /// right removes it (the per-agent sheet), absent on a read-only row. No Open or Reveal: the mock draws none.
+    @ViewBuilder
+    private var subagentActions: some View {
+        let targets = EquipPanelFacts.copyTargets(row, kind: list.kind)
+        let removable = list.canRemove(row)
+        let neverRan = row.isNeverRan && removable && !row.isPending
+        PanelActionGroup {
+            if neverRan {
+                CommandButton("Remove", icon: .trash, tone: .primary) { state.review(row.id) }
+            }
+            if !targets.isEmpty {
+                EquipCopyButton(state: state, row: row, targets: targets, isPrimary: !neverRan)
+            }
+        } trailing: {
+            if removable, !neverRan {
+                CommandButton(EquipPanelFacts.removeHelp(row), icon: .trash, size: .icon,
+                              isLoading: state.isPending(EquipControl.sheet(list.kind.page))) {
+                    state.openSheet(.remove, rows: [row.id])
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var skillActions: some View {
         let file = EquipPanelFacts.openFile(row)
         let fileName = file.map { ($0 as NSString).lastPathComponent } ?? "File"
         if row.isNeverRan, EquipPanelFacts.offer(row, list: list) == .keepOrRemove {
@@ -136,6 +171,8 @@ private struct EquipAgentAction: View {
     let state: EquipPageState
     let row: EquipListRow
     let agent: EquipPanelFacts.Agent
+    /// The mini button's word: "Add" (Skills) or "Copy" (Subagents).
+    var addTitle = "Add"
 
     var body: some View {
         let pending = state.pendingToggles(row).contains(agent.id)
@@ -143,6 +180,11 @@ private struct EquipAgentAction: View {
             switch agent.action {
             case .none:
                 Color.clear.frame(width: SizeRole.badgeHeight, height: SizeRole.badgeHeight)
+            case .locked:
+                FrameGlyph(.lockSimple, side: SizeRole.icon16, ink: ColorRole.ink3)
+                    .frame(width: SizeRole.badgeHeight, height: SizeRole.badgeHeight)
+                    .help(EquipPanelFacts.lockHelp(row))
+                    .accessibilityLabel(EquipPanelFacts.lockHelp(row))
             case .remove:
                 PanelRowIconButton(icon: .trash, title: "Remove the copy \(agent.name) reads", isPending: pending) {
                     state.press(agent.toggle, on: row, from: .tile)
@@ -151,7 +193,7 @@ private struct EquipAgentAction: View {
                 PanelRowIconButton(icon: .trash, title: "Remove the last copy…") { state.openSheet(.remove, rows: [row.id]) }
                     .disabled(!state.list().canRemove(row))
             case .add(let worth):
-                MiniAddButton(plain: !worth) { state.press(agent.toggle, on: row, from: .tile) }
+                MiniAddButton(title: addTitle, plain: !worth) { state.press(agent.toggle, on: row, from: .tile) }
                     .disabled(pending)
                     .help("Copy into \(agent.name)’s own folder")
             }
@@ -186,12 +228,89 @@ private struct EquipTaskListsPanel: View {
     @Environment(\.isPanelSheet) private var isSheet
 
     var body: some View {
+        if list.kind.variant == .subagents {
+            subagentLists
+        } else {
+            skillLists
+        }
+    }
+
+    /// Subagents' idle lists (`railIdle` of `subagents.mjs`): Never ran with Remove, or a lock on a read-only row; then In one
+    /// agent only, the used ones, most sessions first, each with its copy.
+    private var subagentLists: some View {
+        let now = Date()
+        let never = list.neverRan
+        let only = list.oneAgentOnly
+        let used = only.filter(\.isInUse)
+        let cap = EquipPanelFacts.taskListCap
+        let noun = list.kind.noun.lowercased()
+        return RightPanel(scrolls: true, isSheet: isSheet) {
+            VStack(alignment: .leading, spacing: 0) {
+                PanelListHead(title: list.kind.neverTitle, count: NumberWording.plural(never.count, noun))
+                if never.isEmpty {
+                    emptyLine("Every \(noun) ran in the logs read.")
+                } else {
+                    PanelTaskList {
+                        ForEach(never.prefix(cap), id: \.id) { row in neverRanRow(row, now: now) }
+                    }
+                    if never.count > cap {
+                        PanelSeeAllRow(text: "See all \(NumberWording.plural(never.count, noun)) that never ran") { state.filter(.neverRan) }
+                    }
+                }
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                PanelListHead(title: EquipFilter.oneAgentOnly.title(list.kind),
+                              count: "\(NumberWording.count(used.count)) of \(NumberWording.count(only.count)) · in use first")
+                if used.isEmpty {
+                    emptyLine(only.isEmpty ? "Every \(noun) is in every agent." : "None of them ran in the logs read.")
+                } else {
+                    PanelTaskList {
+                        ForEach(used.prefix(cap - 1), id: \.id) { row in copyRow(row) }
+                    }
+                    if only.count > cap - 1 {
+                        PanelSeeAllRow(text: "See all \(NumberWording.plural(only.count, noun)) in one agent only") { state.filter(.oneAgentOnly) }
+                    }
+                }
+            }
+        }
+    }
+
+    private func neverRanRow(_ row: EquipListRow, now: Date) -> some View {
+        PanelTaskRow(name: row.name) {
+            HStack(spacing: SpaceRole.step8) {
+                AgentLogoStrip(entries: EquipFrame.strip(row))
+                if let line = EquipPanelFacts.neverRanLine(row, now: now) { Text(line) }
+            }
+        } trailing: {
+            if list.canRemove(row) {
+                CommandButton("Remove") { state.review(row.id) }
+            } else {
+                FrameGlyph(.lockSimple, side: SizeRole.icon16, ink: ColorRole.ink3)
+                    .help(EquipPanelFacts.lockHelp(row))
+                    .accessibilityLabel(EquipPanelFacts.lockHelp(row))
+            }
+        }
+    }
+
+    private func copyRow(_ row: EquipListRow) -> some View {
+        PanelTaskRow(name: row.name) {
+            HStack(spacing: SpaceRole.step8) {
+                AgentLogoStrip(entries: EquipFrame.strip(row))
+                Text(NumberWording.plural(row.total, "session"))
+            }
+        } trailing: {
+            let targets = EquipPanelFacts.copyTargets(row, kind: list.kind)
+            if !targets.isEmpty { EquipCopyButton(state: state, row: row, targets: targets, isPrimary: false) }
+        }
+    }
+
+    private var skillLists: some View {
         let now = Date()
         let never = list.neverRan
         let worth = list.worth
         let cap = EquipPanelFacts.taskListCap
         let word = list.kind.plural.lowercased()
-        RightPanel(scrolls: true, isSheet: isSheet) {
+        return RightPanel(scrolls: true, isSheet: isSheet) {
             VStack(alignment: .leading, spacing: 0) {
                 PanelListHead(title: "Never used", count: NumberWording.plural(never.count, list.kind.noun.lowercased()))
                 if never.isEmpty {
@@ -266,6 +385,34 @@ private struct EquipTaskListsPanel: View {
                      arrowEdge: .bottom) {
                 MenuPanel(heading: "Add to", entries: row.gapCLIs.map { cli in
                     MenuPanelEntry(id: cli, title: row.readers.name(cli), lead: .cli(CLIIdentity(id: cli, name: row.readers.name(cli))))
+                }, pick: { cli in state.addTo(row.id, cli: cli) }, close: { state.addMenuRow = nil })
+            }
+        }
+    }
+}
+
+/// Subagents' `Copy to <agent>` (`sbtn('Copy to Codex', 'copyPlus')`): one agent lacks the row, so the copy goes straight
+/// there (`loadout.copyTo`, journaled, Undo on its toast); with several, the button opens the agent menu first.
+private struct EquipCopyButton: View {
+    let state: EquipPageState
+    let row: EquipListRow
+    let targets: [EquipPanelFacts.Agent]
+    let isPrimary: Bool
+
+    var body: some View {
+        let pending = targets.contains { state.isPending(EquipControl.toggle(row.id, $0.id)) }
+        let tone: CommandButtonTone = isPrimary ? .primary : .secondary
+        if targets.count == 1, let target = targets.first {
+            CommandButton("Copy to \(target.name)", icon: .copyPlus, tone: tone, isLoading: pending) { state.addTo(row.id, cli: target.id) }
+                .help("Copy into \(target.name)’s own folder")
+        } else {
+            CommandButton("Copy To", icon: .copyPlus, showsCaret: true, tone: tone, isLoading: pending) {
+                state.addMenuRow = state.addMenuRow == row.id ? nil : row.id
+            }
+            .popover(isPresented: Binding(get: { state.addMenuRow == row.id }, set: { if !$0 { state.addMenuRow = nil } }),
+                     arrowEdge: .bottom) {
+                MenuPanel(heading: "Copy to", entries: targets.map { target in
+                    MenuPanelEntry(id: target.id, title: target.name, lead: .cli(CLIIdentity(id: target.id, name: target.name)))
                 }, pick: { cli in state.addTo(row.id, cli: cli) }, close: { state.addMenuRow = nil })
             }
         }

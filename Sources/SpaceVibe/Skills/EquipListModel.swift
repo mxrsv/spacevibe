@@ -1,15 +1,17 @@
 import Foundation
 
-/// The filter pills of Skills and Subagents (mock D2, S11: `All · N`, `In use · N`, `Never used · N`, `Worth adding · N`).
+/// The filter pills of Skills and Subagents (mock D2, S11: `All · N`, `In use · N`, `Never used · N`, `Worth adding · N`;
+/// Subagents: `Never ran · N`, `In one agent only · N`). `EquipKind.filters` names the four a page shows.
 enum EquipFilter: String, CaseIterable, Sendable {
-    case all, inUse, neverRan, worthAdding
+    case all, inUse, neverRan, worthAdding, oneAgentOnly
 
-    var title: String {
+    func title(_ kind: EquipKind) -> String {
         switch self {
         case .all: "All"
         case .inUse: "In use"
-        case .neverRan: "Never used"
+        case .neverRan: kind.neverTitle
         case .worthAdding: "Worth adding"
+        case .oneAgentOnly: "In one agent only"
         }
     }
 
@@ -20,6 +22,7 @@ enum EquipFilter: String, CaseIterable, Sendable {
         case .inUse: row.isInUse
         case .neverRan: row.isNeverRan
         case .worthAdding: row.isWorthAdding
+        case .oneAgentOnly: row.isOneAgentOnly
         }
     }
 }
@@ -75,6 +78,11 @@ struct EquipListRow: Identifiable, Sendable {
     var isNeverRan: Bool { row.status == .neverRan }
     var isInUse: Bool { !isPending && total > 0 }
     var isWorthAdding: Bool { !gapCLIs.isEmpty }
+    /// Installed in exactly one of two or more agents that have the kind: it can be copied (Subagents' "In one agent only").
+    var isOneAgentOnly: Bool {
+        let supporting = toggles.filter { if case .notSupported = $0.presence { false } else { true } }
+        return supporting.count > 1 && supporting.filter(\.isOn).count == 1
+    }
     /// Plugin and project rows are listed, read-only, never ticked (the "Inferred" Project items line, RD26).
     var isReadOnly: Bool { row.isPlugin || row.isProject }
     var isTickable: Bool { !isReadOnly && !isPending && !row.writableMembers.isEmpty }
@@ -95,8 +103,14 @@ struct EquipFigures: Equatable, Sendable {
     /// Never used rows open to a removal suggestion (not kept, not too new, not plugin or project): "2 ready to decide".
     var readyToDecide: Int?
     var worthAdding: Int?
-    /// The agents the world reports that have the kind: "Across 2 agents".
-    var agents: Int
+    /// The rows in one agent only (Subagents' third tile) and the Never ran ones that are read-only (its second tile's sub).
+    var oneAgentOnly: Int?
+    /// Of those, the ones SpaceVibe can copy to another agent (a read-only row has no copy).
+    var oneAgentCopyable: Int?
+    var neverRanReadOnly: Int?
+    /// The agents the world reports that have the kind, by name: "Across 2 agents", "Across Claude Code and Codex".
+    var agentNames: [String] = []
+    var agents: Int { agentNames.count }
 }
 
 /// Everything the Skills or Subagents page shows, from the store and the page's view state. Pure, so the hero, the pills, the
@@ -162,14 +176,24 @@ struct EquipListModel: Sendable {
     var maxTotal: Int { max(1, all.map(\.total).max() ?? 0) }
 
     var figures: EquipFigures {
-        let agents = clis.filter { $0.supports.supports(kind.kind) }.count
+        let agents = supporting.map(\.name)
         var installed: Int?
         if case .count(let n, _) = figure { installed = n }
-        guard installed != nil, !isScanning, phase == .normal else { return EquipFigures(installed: installed, agents: agents) }
+        guard installed != nil, !isScanning, phase == .normal else { return EquipFigures(installed: installed, agentNames: agents) }
         return EquipFigures(installed: installed, inUse: all.filter(\.isInUse).count, neverUsed: neverRan.count,
                             readyToDecide: neverRan.filter { suggestedAll.contains($0.id) }.count, worthAdding: worthOrder.count,
-                            agents: agents)
+                            oneAgentOnly: oneAgentOnly.count,
+                            oneAgentCopyable: oneAgentOnly.filter { !EquipPanelFacts.copyTargets($0, kind: kind).isEmpty }.count,
+                            neverRanReadOnly: neverRan.filter(\.isReadOnly).count,
+                            agentNames: agents)
     }
+
+    /// The shown agents that have the kind, and those the registry reports without it (the list foot of mock S41).
+    var supporting: [CoreRegistryCLI] { clis.filter { $0.supports.supports(kind.kind) } }
+    var unsupported: [CoreRegistryCLI] { clis.filter { !$0.supports.supports(kind.kind) } }
+
+    /// The rows in one agent only, most sessions first (Subagents' idle list, `railIdle`, lists the used ones).
+    var oneAgentOnly: [EquipListRow] { all.filter(\.isOneAgentOnly) }
 
     /// The ticked rows shown that SpaceVibe may write: what the removal review lists and `Remove N Folders` takes.
     var picked: [EquipListRow] { visible.filter { view.ticked.contains($0.id) && $0.isTickable } }
@@ -201,6 +225,7 @@ struct EquipListModel: Sendable {
             let allRan = inScope.allSatisfy { $0.row.status == .ran }
             return "Every \(kind.noun) loaded by \(who) ran\(allRan ? "" : " or is Unmeasurable")."
         case .worthAdding: return "No \(kind.noun) used in one pinned agent is missing in another."
+        case .oneAgentOnly: return "No \(kind.noun) loaded by \(who) is in one agent only."
         }
     }
 
@@ -237,7 +262,8 @@ struct EquipListModel: Sendable {
         let clis = world.clis
         let supporting = clis.filter { $0.supports.supports(kind.kind) }.map(\.id)
         let folders = snapshot.loadout?.folders ?? []
-        let gaps = world.balanceGaps.filter { $0.row.kind == kind.kind }
+        // Subagents marks no Balance gap (its mock has no "Worth adding"): no violet ring, pill or tile.
+        let gaps = kind.marksGaps ? world.balanceGaps.filter { $0.row.kind == kind.kind } : []
         let gapCLIs = Dictionary(gaps.map { ($0.row.id, $0.missingIn) }, uniquingKeysWith: { first, _ in first })
         let built = world.rows(kind.kind).map { row -> EquipListRow in
             let readers = RowReaders(readers: world.readers(of: row), registry: snapshot.registry, kind: kind.kind, folders: folders)

@@ -4,10 +4,13 @@ import SwiftUI
 /// in both looks, dark only (PT4), each named after the mock shot it pairs with (`out/<name>.png` of the dark mock set). Files
 /// are `frame-<page>-<state>-1440-<look>-dark.png`:
 ///
-/// - `c` (the top row, lint-fixer, selected: the mock's `skills-c`), `c-idle` (the panel closed: the two task lists,
+/// - Skills: `c` (the top row, lint-fixer, selected: the mock's `skills-c`), `c-idle` (the panel closed: the two task lists,
 ///   `skills-c-idle`), `c-select` (select mode, two Never used rows ticked: the removal review, `skills-c-select`),
 ///   `c-unused` (the Never used pill on, pdf-extract selected: `skills-c-unused`), `c-add` (a Worth adding row selected:
 ///   `skills-c-add`);
+/// - Subagents (`frame-subagents[-<state>]-1440-…`, beside `subagents[-<state>].png`): no state (rank 1, test-runner, in one
+///   agent), `idle`, `copy` (rank 3, docs-writer), `both` (code-reviewer, in both agents: the Sessions split), `never`
+///   (db-migrator, never ran, editable), `readonly` (api-reviewer, a project subagent), and `select` (two rows ticked);
 /// - `scanning`, `failed`, `stale` (the shared states sheet: `states-scanning`, `states-failed`, `states-stale`);
 /// - `sheet` (the panel's Remove: the per-CLI sheet), `write` (an agent's Add pressed: the toast with Undo), `refused` (the
 ///   core's refusal toast), `six-illustration` and `worst-ten-illustration` (RD42: more agents than the core reads today, and
@@ -33,18 +36,20 @@ enum EquipFrameShots {
 
     static func shots(_ kind: EquipKind) -> [Shot] {
         let top = top(kind.kind), never = neverRan(kind.kind), long = neverRanLong(kind.kind), worth = worth(kind.kind)
-        return [
-            Shot(name: "c", scenario: .normal) { _, state in state.select(top) },
-            Shot(name: "c-idle", scenario: .normal) { _, state in state.closePanel() },
-            Shot(name: "c-select", scenario: .normal) { _, state in
+        let pageStates: [Shot] = kind.variant == .skills ? skillStates(top: top, never: never, long: long, worth: worth) : [
+            Shot(name: "", scenario: .normal) { _, state in state.select(top) },
+            Shot(name: "idle", scenario: .normal) { _, state in state.closePanel() },
+            Shot(name: "copy", scenario: .normal) { _, state in state.select("agent::docs-writer") },
+            Shot(name: "both", scenario: .normal) { _, state in state.select("agent::code-reviewer") },
+            Shot(name: "never", scenario: .normal) { _, state in state.select(never) },
+            // A project row's id carries its project, so it is found by name.
+            Shot(name: "readonly", scenario: .normal) { _, state in state.select(state.list().all.first { $0.name == "api-reviewer" }?.id) },
+            Shot(name: "select", scenario: .normal) { _, state in
                 state.setSelecting(true)
-                for id in Set([never, long]) { state.toggle(id) }
+                for id in [never, "agent::security-scan"] { state.toggle(id) }
             },
-            Shot(name: "c-unused", scenario: .normal) { _, state in
-                state.filter(.neverRan)
-                state.select(never)
-            },
-            Shot(name: "c-add", scenario: .normal) { _, state in state.select(worth) },
+        ]
+        return pageStates + [
             Shot(name: "scanning", scenario: .scanning),
             Shot(name: "failed", scenario: .failed),
             Shot(name: "stale", scenario: .stale) { model, state in
@@ -63,6 +68,23 @@ enum EquipFrameShots {
                 let all = state.list().all
                 state.select((all.first { $0.name.count > 40 } ?? all.first)?.id)
             },
+        ]
+    }
+
+    /// The Skills page's own states (mock option C).
+    private static func skillStates(top: String, never: String, long: String, worth: String) -> [Shot] {
+        [
+            Shot(name: "c", scenario: .normal) { _, state in state.select(top) },
+            Shot(name: "c-idle", scenario: .normal) { _, state in state.closePanel() },
+            Shot(name: "c-select", scenario: .normal) { _, state in
+                state.setSelecting(true)
+                for id in Set([never, long]) { state.toggle(id) }
+            },
+            Shot(name: "c-unused", scenario: .normal) { _, state in
+                state.filter(.neverRan)
+                state.select(never)
+            },
+            Shot(name: "c-add", scenario: .normal) { _, state in state.select(worth) },
         ]
     }
 
@@ -98,7 +120,7 @@ enum EquipFrameShots {
         let view = AppFrame(model: model, look: look, sidebarValues: .from(model.store), sidebarHidden: shot.sidebarHidden)
             .spaceVibeRoot(appearance: AppearanceStore(forced: choice), toasts: toasts, env: env)
             .frame(width: shot.width, height: ShotRenderer.size.height)
-        try ShotRenderer.write(view, name: "frame-\(kind.page.rawValue)-\(shot.name)-\(Int(shot.width))-\(look)", choice: choice, to: directory)
+        try ShotRenderer.write(view, name: ["frame", kind.page.rawValue, shot.name, "\(Int(shot.width))", "\(look)"].filter { !$0.isEmpty }.joined(separator: "-"), choice: choice, to: directory)
     }
 
     /// Until `loadout.rows` answered or failed (a scanning core never finishes its scan, so the scan is not waited for).
