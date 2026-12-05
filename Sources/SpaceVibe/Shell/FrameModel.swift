@@ -30,7 +30,7 @@ final class FrameModel {
         let search = FrameSearch()
         self.search = search
         router = FrameRouter(route, search: search)
-        // The glance widget's session (GW6): the Sessions tab, and a CLI menu that hides it cleared, before Activity's
+        // The glance widget's session (GW6): the Sessions tab and its panel open, before Activity's
         // first-row rule judges (`FrameRouter.go(to:)`).
         router.setRevealer(for: .activity) { [weak self] id in
             guard let self else { return }

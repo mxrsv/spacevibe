@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// What the Stop alert says (RD-R16; the mock's `stopAlert`; GLOSSARY "Stop": the one write with no Undo names the pid and
-/// the consequence first). Pure, so the wording and the cap are tested.
+/// What the Stop confirmation says for several sessions, and its title for one (RD-R16; `ActivityStopDialog`; GLOSSARY
+/// "Stop": the one write with no Undo names the pid and the consequence first). Pure, so the wording and the cap are tested.
 struct StopAlertText: Hashable, Sendable {
     struct Session: Hashable, Sendable {
         let title: String
@@ -36,18 +36,3 @@ struct StopAlertText: Hashable, Sendable {
     }
 }
 
-extension View {
-    /// The Stop alert (DS-R10: a system alert with a destructive role, RD-R9): the system draws and places it, Esc closes it,
-    /// and the focus returns to what opened it. Cancel is the default (Return) and Stop is destructive and never the default
-    /// (RD-R16). Whether the system alert keeps Return on Cancel with a destructive button beside it is checked live in RB-V2.
-    func stopAlert(isPresented: Binding<Bool>, text: StopAlertText, stop: @escaping () -> Void) -> some View {
-        alert(text.title, isPresented: isPresented) {
-            Button("Cancel", role: .cancel) {}
-                .keyboardShortcut(.defaultAction)
-            Button(text.confirmTitle, role: .destructive, action: stop)
-        } message: {
-            Text(text.message)
-        }
-        .dialogSeverity(.critical)
-    }
-}

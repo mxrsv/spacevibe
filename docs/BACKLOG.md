@@ -240,24 +240,24 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Spac
 
 ## Activity
 
-- [ ] **BL-ACT-1** `Show Terminal` on a session row · `P1` `bug` · from BL4
+- [x] **BL-ACT-1** `Show Terminal` on a session row · `P1` `bug` · from BL4
   - [ActivityPage.swift](../Sources/SpaceVibe/Activity/ActivityPage.swift) omits `Show Terminal` (`⇧⌘T`) from `actions(for: ActivitySessionRow)`, so the destructive `Stop…` is the only row, context, Item and overlay action on a `Waiting` session. → Add it, first on `Waiting`.
-- [ ] **BL-ACT-2** No blank line under a tool with no target · `P1` `bug` · from BL4
+- [x] **BL-ACT-2** No blank line under a tool with no target · `P1` `bug` · from BL4
   - `toolBlock` in [ActivityPageData.swift](../Sources/SpaceVibe/Activity/ActivityPageData.swift) appends an empty line when `target` is empty. → Drop it.
-- [ ] **BL-ACT-3** Failure rows have a tooltip and `Dismiss` in their menus · `P1` `ui` · from BL4
-  - [ActivityFailuresList.swift](../Sources/SpaceVibe/Activity/ActivityFailuresList.swift) has no hover tooltip and no `Dismiss` in the context and Item menus. → Add `.help` and the action.
+- [x] **BL-ACT-3** Failure rows have a tooltip and `Dismiss` in their menus · `P1` `ui` · from BL4
+  - The old `ActivityFailuresList.swift` had no hover tooltip and no `Dismiss` in the context and Item menus. → Add `.help` and the action.
 - [ ] **BL-ACT-4** A hook failure links to Hooks · `P2` `ui` · from BL9
   - A failed hook in Activity is dead text. → Add `Show in Hooks`. `RD46` stands: no `Show in Limits` on Window findings.
 - [ ] **BL-ACT-5** Failures has a table head and tab counts · `P2` `ui` `decision` (`RD46`) · from BL11
-  - Failures has no `RowTableHead`, oversized `.pageTitle` counts and no count on its tabs. → Add the head and the tab counts.
+  - The tab pills now carry their counts (dark mock port, PT-R4); Failures still has no `RowTableHead`, which the dark mock does not draw either. → Decide whether a head is still wanted, or close the item.
 - [ ] **BL-ACT-6** Dismissed failures can be restored · `P2` `feature` · from BL11
   - Once the toast expires a dismissed failure is gone. → Add an "N dismissed · Restore" footer.
 - [ ] **BL-ACT-7** `Copy Command` is honest about a cut command · `P2` `bug` · from BL11
   - On a command truncated at 120 characters the button stays enabled and fails on click. → Disable it and say the command was cut.
 - [ ] **BL-ACT-8** Narrow Activity keeps `Current tool` · `P2` `ui` · from BL11
   - The column disappears at narrow widths. → Fold it under the row instead.
-- [ ] **BL-ACT-9** Stop alert uses the singular for one session · `P2` `copy` · from BL11
-  - [StopAlert.swift](../Sources/SpaceVibe/Components/StopAlert.swift) uses plural copy for 1 session. → Add the singular.
+- [x] **BL-ACT-9** Stop alert uses the singular for one session · `P2` `copy` · from BL11
+  - [StopAlert.swift](../Sources/SpaceVibe/Components/StopAlert.swift) used plural copy for 1 session. → Add the singular.
 
 ## Settings
 
@@ -316,8 +316,8 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Spac
   - [ItemReaders.swift](../Sources/SpaceVibe/Shell/ItemReaders.swift) scans `loadout.items + extraItems` per row on the main thread: about 540k iterations per search keystroke with 152 skills. → Build `foldersByPath` and `itemsByRealPath` once and pass derived list models from the page containers.
 - [ ] **BL-PERF-3** Formatters and calendars are cached · `P1` `perf` · from BL5
   - [ActivityFormat.swift](../Sources/SpaceVibe/Activity/ActivityFormat.swift), [LimitsClockWording.swift](../Sources/SpaceVibe/Limits/LimitsClockWording.swift) and `EquipListModel.utc` allocate them inside hot loops. → Keep `DateFormatter`, `ISO8601DateFormatter` and `Calendar` as statics.
-- [ ] **BL-PERF-4** Host app lookup leaves `body` · `P1` `perf` · from BL5
-  - [ActivityInspector.swift](../Sources/SpaceVibe/Activity/ActivityInspector.swift) calls `HostAppResolver.hostApp(of:)` synchronously in `body`. → Cache the lookup by `pid`.
+- [x] **BL-PERF-4** Host app lookup leaves `body` · `P1` `perf` · from BL5
+  - The old `ActivityInspector.swift` called `HostAppResolver.hostApp(of:)` synchronously in `body`. → Cache the lookup by `pid`.
 - [ ] **BL-PERF-5** Drop the unused `inventory.read` · `P1` `perf` · from BL5
   - `FrameStore` and `FrameWrites` fetch it on every launch and 10 s activation refresh and use nothing from it. → Remove the calls.
 - [ ] **BL-PERF-6** Fewer `rules.snapshot` calls · `P1` `perf` · from BL5

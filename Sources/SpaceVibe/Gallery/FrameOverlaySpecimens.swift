@@ -128,7 +128,7 @@ struct FrameOverlaySpecimens: View {
         let text = StopAlertText(sessions: (0 ..< 7).map { index in
             StopAlertText.Session(title: index == 0 ? "Fix flaky checkout test" : "Session \(index)", pid: Int32(48211 + index), cli: "Claude Code")
         })
-        return FrameSpecimenGroup(title: "Stop alert (system alert, destructive role, Cancel default): its wording for 7 sessions") {
+        return FrameSpecimenGroup(title: "Stop confirmation (Cancel default, Stop red): its wording for 7 sessions") {
             Text(text.title).typeRole(.bodyMedium).foregroundStyle(ColorRole.ink)
             Text(text.message).typeRole(.quiet).foregroundStyle(ColorRole.ink2).fixedSize(horizontal: false, vertical: true)
             HStack(spacing: SpaceRole.step8) {

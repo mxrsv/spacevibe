@@ -2,24 +2,29 @@ import AppKit
 import Foundation
 import Observation
 
-/// The redesign Activity page's own view state and its actions (plan AR3: page state never lives in the store). The tab,
-/// the `All CLIs` pick, the ticks, the dismissed failures, the open Stop alert, and when the latest report arrived. Writes
+/// The Activity page's own view state and its actions (plan AR3: page state never lives in the store). The tab, select
+/// mode and its ticks, the dismissed failures, the open Stop confirmation, the sessions whose Stop runs, whether the panel
+/// was closed, and when the latest report arrived. Writes
 /// go through `FrameWrites` only (AR4); the one write here is Stop, through `FrameWrite.stop`, which calls `activity.stop`
 /// (S-R6: only `activity.Stop` signals a process). Stop has no Undo; the page confirms first (RD-R16).
 ///
 /// One instance lives as long as the frame's `FrameModel` (`ActivityPageState.of(_:)`), so the tab and the dismissals survive
-/// a visit to another page, as v5's dismissals last the session (G13); ticks and the alert do not.
+/// a visit to another page, as v5's dismissals last the session (G13); ticks, select mode and the confirmation do not.
 @MainActor
 @Observable
 final class ActivityPageState {
     var tab: ActivityTable = .sessions
-    /// The `All CLIs` menu: nil for all.
-    var scope: String?
-    var isScopeMenuOpen = false
+    /// Select mode on Sessions (notshown.md): checkboxes on the stoppable rows, the panel reviews the ticked ones.
+    private(set) var isSelecting = false
     private(set) var ticked: Set<String> = []
+    /// The panel's × was pressed: nothing is selected and no panel shows until a row is picked; the first-row rule (RD44)
+    /// waits meanwhile, as on Inbox.
+    var isPanelClosed = false
+    /// The rows whose confirmed Stop the core is answering: they read Stopping until it answered.
+    private(set) var stopping: Set<String> = []
     /// Failures the user dismissed, by `ActivityFailureItem.dismissKey`: a dismissal holds until the same failure fails again.
     private(set) var dismissed: Set<String> = []
-    /// The sessions the open Stop alert names; empty when it is closed.
+    /// The sessions the open Stop confirmation names; empty when it is closed.
     private(set) var stopTargets: [ActivitySessionRow] = []
     /// The other tab's selection, put back when the user returns to it.
     @ObservationIgnored private var parkedSelection: [ActivityTable: String] = [:]
@@ -44,6 +49,9 @@ final class ActivityPageState {
 
     var isStopAlertOpen: Bool { !stopTargets.isEmpty }
 
+    /// The route revision the confirmation opened at: an outside route or a page change closes it (`FrameRouter.revision`).
+    @ObservationIgnored private(set) var stopRevision = 0
+
     // MARK: Inputs
 
     /// The page's input from the frame's store and route.
@@ -55,8 +63,8 @@ final class ActivityPageState {
             clis: world.clis, sessions: world.sessions, failures: report?.failures ?? [], hasReport: report != nil,
             source: store.states[.activity],
             figure: world.figure(for: .activity, loading: store.loading, failed: store.failedEmpty),
-            tab: tab, scope: scope, dismissed: dismissed, ticked: ticked, selection: model.router.route.selection,
-            elapsedMs: elapsedMs(for: report, now: now), now: now, query: model.search.query)
+            tab: tab, dismissed: dismissed, ticked: ticked, isSelecting: isSelecting, stopping: stopping,
+            selection: model.router.route.selection, elapsedMs: elapsedMs(for: report, now: now), now: now, query: model.search.query)
     }
 
     /// Milliseconds since `report` was first seen; a new report starts the count again.
@@ -69,91 +77,93 @@ final class ActivityPageState {
         return max(0, now.timeIntervalSince(seenAt) * 1000)
     }
 
-    // MARK: Tabs, scope, ticks
+    // MARK: Tabs, select mode, ticks
 
-    /// Another tab: its own selection comes back, ticks clear (a tick never outlives the list it was made in).
+    /// Another tab: its own selection comes back, select mode and ticks end (a tick never outlives the list it was made in).
     func show(_ next: ActivityTable, router: FrameRouter) {
         guard next != tab else { return }
         parkedSelection[tab] = router.route.selection
         tab = next
-        ticked = []
+        endSelecting()
         router.select(parkedSelection[next])
     }
 
-    /// An outside route to a session (the glance widget, GW6; `FrameRouter.go(to:)` runs it first): the Sessions tab, and
-    /// the CLI menu cleared unless it shows that session's CLI, so the first-row rule finds the session shown and keeps it.
-    /// `itemID` is `cli:sessionID`.
+    /// An outside route to a session (the glance widget, GW6; `FrameRouter.go(to:)` runs it first): the Sessions tab, so the
+    /// first-row rule finds the session shown and keeps it. `itemID` is `cli:sessionID`.
     func reveal(sessionItemID itemID: String, router: FrameRouter) {
-        if tab != .sessions {
-            if router.route.page == .activity { parkedSelection[tab] = router.route.selection }
-            tab = .sessions
-            ticked = []
-        }
-        let cli = itemID.split(separator: ":", maxSplits: 1).first.map(String.init)
-        if let scope, scope != cli { setScope(nil) }
+        isPanelClosed = false
+        guard tab != .sessions else { return }
+        if router.route.page == .activity { parkedSelection[tab] = router.route.selection }
+        tab = .sessions
+        endSelecting()
     }
 
-    func setScope(_ next: String?) {
-        scope = next
+    /// The header's Select / Done.
+    func toggleSelecting() {
+        if isSelecting { endSelecting() } else { isSelecting = true }
+    }
+
+    func endSelecting() {
+        isSelecting = false
         ticked = []
-        isScopeMenuOpen = false
     }
 
+    /// A tick enters select mode (Space on the selected row does the same as its checkbox).
     func toggleTick(_ id: String) {
+        isSelecting = true
         if ticked.contains(id) { ticked.remove(id) } else { ticked.insert(id) }
     }
 
-    /// The head checkbox: ticks every stoppable row shown, or clears them when all are ticked.
-    func toggleAll(_ data: ActivityPageData) {
-        let ids = Set(data.stoppableIDs)
-        ticked = data.headerCheck == .on ? ticked.subtracting(ids) : ticked.union(ids)
-    }
-
-    /// Leaving the page: ticks, the menu and the alert close.
+    /// Leaving the page: select mode and the confirmation close.
     func pageLeft() {
-        ticked = []
-        isScopeMenuOpen = false
+        endSelecting()
         stopTargets = []
     }
 
     // MARK: Stop
 
-    /// Opens the alert for exactly `rows` (a row's `Stop…`, or the toolbar's ticked ones). Rows that cannot be stopped are
-    /// left out; with none, nothing opens.
-    func requestStop(_ rows: [ActivitySessionRow]) {
+    /// Opens the confirmation for exactly `rows` (the panel's or a row's `Stop…`, or select mode's `Stop N…`). Rows that
+    /// cannot be stopped are left out; with none, nothing opens. `revision` is the router's, so a page change closes it.
+    func requestStop(_ rows: [ActivitySessionRow], revision: Int = 0) {
         stopTargets = rows.filter(\.canStop)
+        stopRevision = revision
     }
 
     func cancelStop() { stopTargets = [] }
 
-    /// The confirmed Stop. One session is one `FrameWrite.stop`; several are one write that stops each in turn through the
-    /// same `FrameWrite.stop`, so the toast is one sentence (the mock: "Stopped 1 of 2 sessions. …"). Ticks of the stopped
-    /// rows clear. The subscription then pushes the ended rows; nothing is shown as ended before the core says so (AR4).
-    ///
-    /// The targets are taken at once: the alert's binding clears them as it closes, after this runs.
+    /// The confirmed Stop. One session is one `FrameWrite.stop`; several are one write that calls `activity.stop` for each in
+    /// turn, so the toast is one sentence (the mock: "Stopped 1 of 2 sessions. …"). The targets read Stopping until the core
+    /// answered; select mode ends. The re-read then shows the ended rows; nothing is shown as ended before the core says so
+    /// (AR4).
     @discardableResult
     func confirmStop(writes: FrameWrites) -> Task<Void, Never>? {
         let targets = stopTargets
         stopTargets = []
         guard !targets.isEmpty else { return nil }
-        ticked.subtract(targets.map(\.id))
-        return Task { await writes.perform(Self.stopWrite(targets)) }
+        let ids = Set(targets.map(\.id))
+        endSelecting()
+        stopping.formUnion(ids)
+        return Task {
+            await writes.perform(Self.stopWrite(targets))
+            stopping.subtract(ids)
+        }
     }
 
     /// The write for `targets`. Pure apart from the core it is given, so a test runs it against a fake core.
     nonisolated static func stopWrite(_ targets: [ActivitySessionRow]) -> FrameWrite {
         let label = ActivityPageData.stoppedLabel(targets)
         if targets.count == 1 {
-            return FrameWrite.stop(cli: targets[0].session.cli, sessionID: targets[0].session.id, label: label)
+            let session = targets[0].session
+            return FrameWrite.stop(cli: session.cli, sessionID: session.id, label: label, title: session.title, pid: session.pid)
         }
-        let steps = targets.map { (pid: $0.session.pid, write: FrameWrite.stop(cli: $0.session.cli, sessionID: $0.session.id, label: label)) }
+        let steps = targets.map { (pid: $0.session.pid, cli: $0.session.cli, id: $0.session.id) }
         return FrameWrite(control: Self.stopManyControl, label: label, touches: [.activity]) { core in
             var stopped: [Int] = []
             var refused: [(pid: Int, reason: String)] = []
             for step in steps {
                 do {
-                    _ = try await step.write.run(core)
-                    stopped.append(step.pid)
+                    let answer = try await ActivityStopAnswer.of { try await core.activityStop(cli: step.cli, id: step.id) }
+                    if let reason = answer.reason { refused.append((step.pid, reason)) } else { stopped.append(step.pid) }
                 } catch {
                     refused.append((step.pid, (error as? CoreError)?.message ?? CoreError.unexpectedMessage))
                 }
@@ -165,7 +175,7 @@ final class ActivityPageState {
         }
     }
 
-    /// The pending key of the toolbar's Stop (one row's Stop is pending under `FrameWrite.stop`'s own key).
+    /// The pending key of select mode's Stop (one row's Stop is pending under `FrameWrite.stop`'s own key).
     nonisolated static let stopManyControl = "stop:many"
 
     nonisolated static func stopControl(_ row: ActivitySessionRow) -> String {

@@ -1,134 +1,178 @@
 import Foundation
+import SwiftUI
 
-/// The Activity page's states for the headless shots (`SPACEVIBE_SHOT_SCREEN=activity
-/// SPACEVIBE_SHOT_STATE=<state>`), beside the reference mock's same state: synthetic sessions and failures with the mock's
-/// names (S-R2), never a real config. Each state is a fixed `ActivityPreview` and, where the mock draws one, the toast.
+/// `SPACEVIBE_SHOT_SCREEN=activity`: the Activity page of the dark mock from synthetic sessions and failures (S-R2: the mock's
+/// names, never a real config), in the frame, in both looks, dark only (PT4), at 1440 x 900, each named after the mock shot it
+/// pairs with: `frame-activity-1440-<look>-dark.png` beside `out/activity.png`, `frame-activity-<state>-1440-…` beside
+/// `out/activity-<state>.png`, `frame-overlay-stop-1440-…` beside `out/overlay-stop.png`. The states the mock does not draw
+/// (stale, failed, select, worst) are drawn too. `SPACEVIBE_SHOT_STATE=<state>` draws one.
+@MainActor
+enum ActivityShots {
+    static func run(into directory: URL, state key: String?) throws {
+        let states: [ActivityShotState]
+        if let key, key != "all" {
+            guard let state = ActivityShotState(rawValue: key) else {
+                throw ShotHarness.Failure("unknown SPACEVIBE_SHOT_STATE \(key) (all, \(ActivityShotState.allCases.map(\.rawValue).joined(separator: ", ")))")
+            }
+            states = [state]
+        } else {
+            states = ActivityShotState.allCases
+        }
+        for choice in ShotRenderer.appearances {
+            for look in ShotRenderer.frameLooks {
+                for state in states {
+                    let toasts = ToastCenter(announce: false)
+                    if let toast = state.toast { toasts.show(toast.message, tone: toast.tone) }
+                    let preview = state.preview()
+                    let view = ShotHarness.frame(
+                        on: .activity, look: look, choice: choice, env: AppEnvironment.shared,
+                        content: { page, model in page == .activity ? ActivityPage.content(model, preview: preview) : .region(page, model: model) },
+                        sidebarValues: FrameSidebarValues(values: [.activity: FrameSidebarValue(figure: preview.figure, page: .activity)]),
+                        toasts: toasts)
+                    try ShotRenderer.write(view, name: "\(state.fileStem)-\(Int(ShotRenderer.size.width))-\(look)", choice: choice, to: directory)
+                }
+            }
+        }
+    }
+}
+
+/// The page's states, each a fixed `ActivityPreview` and, where the mock draws one, the toast.
 enum ActivityShotState: String, CaseIterable, Sendable {
-    case normal, empty, scanning, error, worst, write, writefail, dialog, failures, many
-    /// The Failures tab with the break-ui failures, the one without a reason selected (RB-F3: no stray separator, no
-    /// empty Reason).
-    case failuresWorst = "failures-worst"
+    case normal, running, unmeasurable, stopping, stopped
+    case stopAlive = "stop-alive"
+    case stopGone = "stop-gone"
+    case stopRefused = "stop-refused"
+    case failures
+    case failuresEmpty = "failures-empty"
+    case empty, reading
+    case stopDialog = "stop-dialog"
+    // Not in the mock: the stale reading, the failed read, select mode, and the break-ui extremes.
+    case stale, failed, select, worst
 
-    /// The toast the state shows, in the words and tone the real Stop gives (`ActivityPageState.stopWrite` through
-    /// `FrameWrites`): one stopped session's toast (no Undo), or the partial toast when one of two was refused.
-    var toast: (message: String, tone: ToastTone)? {
+    /// The shot's name before the width: the mock's file name with `frame-` in front.
+    var fileStem: String {
         switch self {
-        case .write: (ActivityPageData.stoppedLabel(ActivityShotData.stopped), .info)
-        case .writefail:
-            (ActivityPageData.partialStop(stopped: [48211], refused: [(pid: 47990, reason: ActivityShotData.refusal)]) ?? "", .partial)
-        default: nil
+        case .normal: "frame-activity"
+        case .stopDialog: "frame-overlay-stop"
+        default: "frame-activity-\(rawValue)"
         }
     }
 
-    func preview(now: Date = Date()) -> ActivityPreview {
+    /// The toast the state shows, in the words and tone the real Stop gives (`ActivityStopAnswer` through `FrameWrites`).
+    var toast: (message: String, tone: ToastTone)? {
+        let run = ActivityShotData.run
+        switch self {
+        case .stopped: return (ActivityPageData.stoppedLabel([ActivitySessionRow(run, cliName: "Claude Code", elapsedMs: 0)]), .info)
+        case .stopAlive: return (ActivityStopAnswer.stillRunning.sentence(title: run.title, pid: run.pid) ?? "", .partial)
+        case .stopGone: return (ActivityStopAnswer.gone(ActivityShotData.goneSentence).sentence(title: run.title, pid: run.pid) ?? "", .partial)
+        case .stopRefused:
+            return (ActivityStopAnswer.unverified(ActivityShotData.unverifiedSentence).sentence(title: run.title, pid: run.pid) ?? "", .partial)
+        default: return nil
+        }
+    }
+
+    func preview(now: Date = ActivityShotData.now) -> ActivityPreview {
         let data = ActivityShotData(now: now)
-        let registry = self == .many ? ActivityShotData.tenCLIs : Array(ActivityShotData.tenCLIs.prefix(2))
         var sessions = data.sessions, failures = data.failures
-        var sessionCLIs: [String: String] = [:]
         var source: FrameSourceState? = .ready
         var hasReport = true
+        var selection: String? = ActivityShotData.waitID
+        var tab: ActivityTable = .sessions
+        var stopping: Set<String> = []
+        var stopAlert: [String] = []
+        var ticked: Set<String>?
         switch self {
-        case .normal, .dialog, .failures, .writefail: break
-        case .many:
-            // The mock's `SESS_X`: Cursor CLI and Copilot CLI sessions, so the other CLIs' groups show (RD-R10).
-            sessions += data.otherCLISessions.map(\.session)
-            sessionCLIs = Dictionary(uniqueKeysWithValues: data.otherCLISessions.map { ($0.session.id, $0.cli) })
-        case .empty: sessions = []; failures = []
-        case .scanning: sessions = []; failures = []; hasReport = false; source = .loading
-        case .error: sessions = []; failures = []; hasReport = false; source = .failed("The session logs could not be read.")
-        case .worst, .failuresWorst: sessions += data.worstSessions; failures += data.worstFailures
-        case .write:
+        case .normal: break
+        case .running, .stopAlive, .stopRefused: selection = ActivityShotData.runID
+        case .unmeasurable: selection = ActivityShotData.codexID
+        case .stopping: selection = ActivityShotData.runID; stopping = [ActivityShotData.runID]
+        case .stopped, .stopGone:
+            selection = ActivityShotData.runID
             sessions = sessions.map { session in
-                guard session.id == "a1" else { return session }
+                guard session.id == ActivityShotData.run.id else { return session }
                 var ended = session
                 ended.state = .ended
                 ended.currentTool = nil
                 ended.lastWriteAgoMs = 0
                 return ended
             }
+        case .failures: tab = .failures; selection = "claude:command:f1"
+        case .failuresEmpty: tab = .failures; failures = []; selection = nil
+        case .empty: sessions = []; selection = nil
+        case .reading: sessions = []; failures = []; hasReport = false; source = .loading; selection = nil
+        case .stopDialog: selection = ActivityShotData.runID; stopAlert = [ActivityShotData.runID]
+        case .stale: source = .failed("The core stopped answering.")
+        case .failed: sessions = []; failures = []; hasReport = false; source = .failed("The session logs could not be read."); selection = nil
+        case .select: ticked = [ActivityShotData.waitID, ActivityShotData.runID]
+        case .worst: sessions += data.worstSessions; failures += data.worstFailures; selection = "claude:w1"
         }
         let waiting = sessions.filter { $0.state == .waiting }.count, running = sessions.filter { $0.state == .running }.count
         let figure: PageFigure = switch source {
         case .loading: .pending
-        case .failed: .failed
+        case .failed where !hasReport: .failed
         default: .count(waiting > 0 ? waiting : running, tone: waiting > 0 ? .attention : nil)
         }
         return ActivityPreview(
-            clis: registry, sessions: sessions, sessionCLIs: sessionCLIs, failures: failures, hasReport: hasReport, source: source, figure: figure, now: now,
-            tab: self == .failures || self == .failuresWorst ? .failures : .sessions,
-            selection: self == .failures ? "claude:hook:f1" : self == .failuresWorst ? "claude:command:f5"
-                : hasReport && !sessions.isEmpty ? "claude:a2" : nil,
-            ticked: self == .dialog || self == .worst ? ["claude:a1", "claude:a2"] : [],
-            stopAlertIDs: self == .dialog ? ["claude:a1"] : [],
-            hostApp: ActivityShotData.hostApp)
-    }
-
-    /// The sidebar's Activity value for the state, the same figure the hero shows.
-    func sidebarValues(now: Date = Date()) -> FrameSidebarValues {
-        FrameSidebarValues(values: [.activity: FrameSidebarValue(figure: preview(now: now).figure, page: .activity)])
+            clis: ActivityShotData.registry, sessions: sessions, failures: failures, hasReport: hasReport, source: source, figure: figure,
+            now: now, tab: tab, selection: selection, isSelecting: self == .select, ticked: ticked, stopping: stopping,
+            stopAlertIDs: stopAlert, hostApp: ActivityShotData.hostApp)
     }
 }
 
-/// The mock's sessions and failures (`src/a-core.js` `SESS`, `FAILS`) as engine values.
+/// The mock's sessions and failures (`src/pages/activity.mjs` `SESSIONS`, `FAILS`) as engine values, at the mock's clock.
 struct ActivityShotData {
     let now: Date
 
-    /// The registry as the mock draws 10 CLIs (`CLI_10`): only Claude Code and Codex keep logs SpaceVibe reads.
-    static let tenCLIs: [CoreRegistryCLI] = [
-        ("claude", "Claude Code"), ("codex", "Codex"), ("cursor", "Cursor CLI"), ("copilot", "Copilot CLI"), ("opencode", "opencode"),
-        ("amp", "Amp"), ("antigravity", "Antigravity CLI"), ("kiro", "Kiro"), ("qwen", "Qwen Code"), ("aider", "Aider"),
-    ].map { id, name in
-        let logs = id == "claude" || id == "codex"
-        return CoreRegistryCLI(id: id, name: name, supports: CoreRegistrySupports(skill: true, agent: true, hook: logs, rule: id == "claude", logs: logs, limits: logs))
-    }
+    /// Saturday 2026-11-28 14:30 local time, the mock's "now" (as the Limits shots).
+    static let now = LimitsFrameShotData.now
+
+    static let registry = LimitsFrameShotData.registry
 
     private static let minute = 60_000.0
 
-    /// The session the write shot stopped (the mock's `a1`), as the row the toast names.
-    static var stopped: [ActivitySessionRow] {
-        ActivityShotData(now: Date()).sessions.prefix(1).map { ActivitySessionRow($0, cliName: "Claude Code", elapsedMs: 0) }
-    }
+    static let waitID = "claude:wait"
+    static let runID = "claude:run"
+    /// A Codex process with no thread lock yet: the engine binds it to its start (`pid:<n>:<start-ms>`, activity.md).
+    static let codexSessionID = "pid:49102:1764337000000"
+    static var codexID: String { "codex:\(codexSessionID)" }
 
-    /// The mock's hosts: every session runs in Terminal but the Cursor CLI one (`host: false`, Terminal app not found).
+    /// The core's sentences (`core/internal/activity/stop.go`).
+    static let goneSentence = "That session is no longer running."
+    static let unverifiedSentence = "That session could not be verified, so nothing was stopped."
+    /// `core/internal/activity/report.go`: a Codex process before its first prompt.
+    static let noRollout = "Codex writes no log until the first prompt is sent, so this session cannot be read yet."
+
+    /// Every session runs in Terminal but the idle one (Terminal app not found).
     static let hostApp: @Sendable (Int) -> HostApp? = { pid in
         pid == 50211 ? nil : HostApp(pid: 1, bundleIdentifier: "com.apple.Terminal", name: "Terminal")
     }
 
-    /// The core's sentence when a pid could not be checked again (`activity.Stop`, S-R6).
-    static let refusal = "The process could not be checked again, so nothing was sent to it."
-
-    private func session(_ id: String, cli: CoreCLI, title: String, project: String?, pid: Int, state: CoreSessionState,
-                         reason: String = "", tool: (String, String)? = nil, ageMinutes: Double, lastWriteMinutes: Double? = 0.1,
-                         cost: Double?, costNote: String? = nil) -> CoreActivitySession {
+    private static func session(_ id: String, cli: CoreCLI = .claude, title: String, project: String?, pid: Int, state: CoreSessionState,
+                                reason: String = "", code: String? = nil, tool: (String, String)? = nil, ageMinutes: Double,
+                                lastWriteMs: Double?, cost: Double?, costNote: String? = nil) -> CoreActivitySession {
         CoreActivitySession(
-            cli: cli, id: id, title: title, project: project, pid: pid, state: state, stateReason: reason, reasonCode: nil,
-            currentTool: tool.map { CoreActivityTool(name: $0.0, target: $0.1) }, ageMs: ageMinutes * Self.minute,
-            lastWriteAgoMs: lastWriteMinutes.map { $0 * Self.minute }, cost: cost.map { CoreActivityCost(usd: $0, estimated: true) },
-            costNote: costNote)
+            cli: cli, id: id, title: title, project: project, pid: pid, state: state, stateReason: reason, reasonCode: code,
+            currentTool: tool.map { CoreActivityTool(name: $0.0, target: $0.1) }, ageMs: ageMinutes * minute,
+            lastWriteAgoMs: lastWriteMs, cost: cost.map { CoreActivityCost(usd: $0, estimated: true) }, costNote: costNote)
     }
+
+    static let run = session("run", title: "Fix flaky checkout test", project: "payments-web", pid: 48211, state: .running,
+                             reason: "Running a shell command.", tool: ("Bash", "pnpm test --filter checkout"), ageMinutes: 14,
+                             lastWriteMs: 3_000, cost: 1.82)
 
     var sessions: [CoreActivitySession] {
         [
-            session("a1", cli: .claude, title: "Fix flaky checkout test", project: "payments-web", pid: 48211, state: .running,
-                    reason: "Running a shell command.", tool: ("Bash", "pnpm test --filter checkout"), ageMinutes: 14, cost: 1.82),
-            session("a2", cli: .claude, title: "Draft onboarding emails", project: "lifecycle-mail", pid: 47990, state: .waiting,
-                    reason: "Waiting for approval", tool: ("Write", "emails/welcome.md"), ageMinutes: 52, cost: 0.64),
-            session("a4", cli: .claude, title: "Update README badges", project: "ui-kit", pid: 49340, state: .ended, ageMinutes: 31,
-                    lastWriteMinutes: 8, cost: 0.31),
-            session("a3", cli: .codex, title: "Refactor billing module", project: "ledger-api", pid: 49102, state: .unmeasurable,
-                    reason: "No rollout file yet", ageMinutes: 38, lastWriteMinutes: nil, cost: 4.80),
-        ]
-    }
-
-    /// Sessions of CLIs the engine does not read yet, for the ten-CLI shot (the mock's `SESS_X`, synthetic): a Cursor CLI
-    /// session done 2 minutes ago and an ended Copilot CLI one. The core's `CoreCLI` names only Claude Code and Codex, so the
-    /// registry id rides beside each (`ActivityPageInput.sessionCLIs`).
-    var otherCLISessions: [(cli: String, session: CoreActivitySession)] {
-        [
-            ("cursor", session("a5", cli: .claude, title: "Add pagination to search", project: "catalog-ui", pid: 50211, state: .idle,
-                               ageMinutes: 7, lastWriteMinutes: 2, cost: nil, costNote: "No token usage logged yet")),
-            ("copilot", session("a6", cli: .claude, title: "Triage open issues", project: "ops-tools", pid: 50377, state: .ended,
-                                ageMinutes: 40, lastWriteMinutes: 6, cost: nil, costNote: "No price for this model")),
+            Self.session("wait", title: "Session in spacevibe-api", project: "spacevibe-api", pid: 47990, state: .waiting,
+                         reason: "Waiting for your answer to a question.", tool: ("AskUserQuestion", ""), ageMinutes: 52,
+                         lastWriteMs: 2_000, cost: 0.64),
+            Self.run,
+            Self.session("idle", title: "Add pagination to search", project: "catalog-ui", pid: 50211, state: .idle, ageMinutes: 7,
+                         lastWriteMs: 2 * Self.minute, cost: nil, costNote: "No token usage logged yet"),
+            Self.session("end", title: "Update README badges", project: "ui-kit", pid: 49340, state: .ended, ageMinutes: 31,
+                         lastWriteMs: 6 * Self.minute, cost: 0.41),
+            Self.session(Self.codexSessionID, cli: .codex, title: "pid 49102", project: nil, pid: 49102, state: .unmeasurable,
+                         reason: Self.noRollout, code: "codex-no-rollout", ageMinutes: 38, lastWriteMs: nil, cost: nil,
+                         costNote: "No log to read yet"),
         ]
     }
 
@@ -136,13 +180,12 @@ struct ActivityShotData {
     var worstSessions: [CoreActivitySession] {
         let long = "Investigate the intermittent failure in the nightly integration suite that only reproduces on the second retry"
         return [
-            session("w1", cli: .claude, title: long, project: nil, pid: 48311, state: .waiting, reason: "Waiting for your answer to a question.",
-                    tool: ("AskUserQuestion", ""), ageMinutes: 2_880, cost: 748.52),
-            session("w2", cli: .codex, title: "Sửa lỗi đồng bộ hoá dữ liệu giữa các phân vùng khách hàng khi chạy lại tác vụ", project: "ledger-api-with-a-very-long-folder-name",
-                    pid: 49202, state: .running, tool: ("shell", "cargo test --workspace --all-features -- --nocapture --test-threads=1"),
-                    ageMinutes: 9, cost: 1_974.24),
-            session("w3", cli: .claude, title: "2026-11-02 · 00000000", project: nil, pid: 4048, state: .idle, ageMinutes: 600,
-                    lastWriteMinutes: 3, cost: nil, costNote: "No price for this model"),
+            Self.session("w1", title: long, project: nil, pid: 48311, state: .waiting, reason: "Waiting for your answer to a question.",
+                         tool: ("AskUserQuestion", ""), ageMinutes: 2_880, lastWriteMs: 4_000, cost: 748.52),
+            Self.session("w2", cli: .codex, title: "Sửa lỗi đồng bộ hoá dữ liệu giữa các phân vùng khách hàng khi chạy lại tác vụ",
+                         project: "ledger-api-with-a-very-long-folder-name", pid: 49202, state: .running,
+                         tool: ("shell", "cargo test --workspace --all-features -- --nocapture --test-threads=1"), ageMinutes: 9,
+                         lastWriteMs: 1_000, cost: 1_974.24),
         ]
     }
 
@@ -152,34 +195,33 @@ struct ActivityShotData {
         return formatter.string(from: now.addingTimeInterval(-minutesAgo * 60))
     }
 
-    private func failure(_ key: String, kind: CoreFailureKind, cli: CoreCLI, title: String, count: Int, exit: Int?, reason: String,
-                         sessions: Int, lastMinutes: Double, laterPassMinutes: Double? = nil, event: String? = nil) -> CoreActivityFailure {
-        CoreActivityFailure(kind: kind, cli: cli, key: key, title: title, count: count, exit: exit, reason: reason, projects: ["payments-web"],
-                            sessions: sessions, first: nil, last: iso(lastMinutes), laterPass: laterPassMinutes.map(iso),
-                            hook: event.map { CoreActivityHookRef(hash: key, event: $0) })
+    private func failure(_ key: String, cli: CoreCLI = .claude, title: String, count: Int, exit: Int?, reason: String,
+                         projects: [String], sessions: Int, lastMinutes: Double, passMinutes: Double? = nil) -> CoreActivityFailure {
+        CoreActivityFailure(kind: .command, cli: cli, key: key, title: title, count: count, exit: exit, reason: reason, projects: projects,
+                            sessions: sessions, first: nil, last: iso(lastMinutes), laterPass: passMinutes.map(iso), hook: nil)
     }
 
     var failures: [CoreActivityFailure] {
-        [
-            failure("f1", kind: .hook, cli: .claude, title: "sh '$HOME/.claude/scripts/post-edit-format.sh'", count: 14, exit: 127,
-                    reason: "command not found: prettier", sessions: 5, lastMinutes: 20, event: "PostToolUse"),
-            failure("f2", kind: .command, cli: .claude, title: "pnpm lint", count: 6, exit: 1, reason: "Lint errors in 3 files", sessions: 2,
-                    lastMinutes: 40, laterPassMinutes: 10),
-            failure("f3", kind: .command, cli: .codex, title: "cargo test --workspace", count: 3, exit: 101, reason: "test failed", sessions: 1,
-                    lastMinutes: 26 * 60),
+        let long = "pnpm --filter checkout test --reporter=verbose --testTimeout=30000 --runInBand --coverage --bail -- --grep "
+            + "\"refund and partial capture flows\" --update-snapshots=false"
+        return [
+            failure("f1", title: long, count: 9, exit: 1, reason: "AssertionError: expected 200 to equal 502",
+                    projects: ["payments-web", "ledger-api", "ui-kit"], sessions: 3, lastMinutes: 14, passMinutes: 8),
+            failure("f2", title: "npx tsc --noEmit", count: 6, exit: 2,
+                    reason: "error TS2345: Argument of type 'string' is not assignable to type 'number'.",
+                    projects: ["catalog-ui", "ui-kit"], sessions: 2, lastMinutes: 120),
+            failure("f3", cli: .codex, title: "curl -sf https://staging.example.dev/health", count: 4, exit: 22,
+                    reason: "curl: (22) The requested URL returned error: 503", projects: ["payments-web"], sessions: 1, lastMinutes: 180,
+                    passMinutes: 145),
+            failure("f4", title: "docker compose up -d", count: 3, exit: 1, reason: "Bind for 0.0.0.0:5432 failed: port is already allocated",
+                    projects: ["ledger-api"], sessions: 1, lastMinutes: 26 * 60),
+            failure("f5", title: "git push origin main", count: 2, exit: 128, reason: "remote: Permission to ui-kit.git denied",
+                    projects: ["ui-kit"], sessions: 1, lastMinutes: 50 * 60),
         ]
     }
 
     var worstFailures: [CoreActivityFailure] {
-        [
-            failure("f4", kind: .command, cli: .codex,
-                    title: "cargo test --workspace --all-features -- --nocapture --test-threads=1 integration::payments::reconciliation",
-                    count: 12_480, exit: nil,
-                    reason: "command not found: prettier (run `npm i -g prettier` or add it to devDependencies in package.json)",
-                    sessions: 1_204, lastMinutes: 3),
-            // The core gave no reason: the quiet line and the inspector leave it out (RB-F3).
-            failure("f5", kind: .command, cli: .claude, title: "make deploy-preview", count: 2, exit: 2, reason: "", sessions: 1,
-                    lastMinutes: 90),
-        ]
+        [failure("f9", cli: .codex, title: "make deploy-preview", count: 12_480, exit: nil, reason: "", projects: [], sessions: 1_204,
+                 lastMinutes: 3)]
     }
 }

@@ -79,7 +79,7 @@ struct FrameRouteTests {
         #expect(search.text.isEmpty, "an outside route clears a search that could hide its row")
     }
 
-    @Test("the widget's session is revealed: Sessions tab, a CLI menu that hides it and the search cleared, then it stays selected")
+    @Test("the widget's session is revealed: Sessions tab, the search cleared and the panel open, then it stays selected")
     func widgetRevealsSession() async {
         let core = FrameFakeCore()
         let model = FrameModel(core: core, toasts: ToastCenter(announce: false), route: FrameRoute(page: .activity),
@@ -90,18 +90,14 @@ struct FrameRouteTests {
         for _ in 0..<200 where model.store.snapshot.activity?.sessions.count != 2 { try? await Task.sleep(for: .milliseconds(5)) }
         let state = ActivityPageState.of(model)
         state.show(.failures, router: model.router)
-        state.setScope("codex")
+        state.isPanelClosed = true
         model.search.text = "nothing matches this"
         model.router.go(to: .session("claude:s1"))
-        #expect(state.tab == .sessions && state.scope == nil && model.search.text.isEmpty)
+        #expect(state.tab == .sessions && !state.isPanelClosed && model.search.text.isEmpty)
         let shown = ActivityPageData(state.input(model: model)).visibleIDs
         #expect(shown.contains("claude:s1"))
         model.router.keepSelection(onPage: .activity, among: shown)
         #expect(model.router.route.selection == "claude:s1", "the first-row rule keeps the revealed session")
-        // A CLI menu on the session's own CLI stays.
-        state.setScope("codex")
-        model.router.go(to: .session("codex:s2"))
-        #expect(state.scope == "codex")
         model.store.stop()
     }
 

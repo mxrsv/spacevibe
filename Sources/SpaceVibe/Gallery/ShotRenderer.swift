@@ -6,8 +6,8 @@ import SwiftUI
 ///
 /// `SPACEVIBE_SHOT_SCREEN` selects shell, a page key (inbox, clean, skills, subagents, hooks, rules, limits, activity),
 /// settings, gallery or glance. The keys that draw the window draw the frame (`framePages`), `shell` adds the specimens, and
-/// `gallery` draws only those (`frameGalleryParts`). `activity` with `SPACEVIBE_SHOT_STATE`
-/// draws that page's states from synthetic data (`ActivityShotState`); `settings` with `SPACEVIBE_SHOT_STATE` the Settings
+/// `gallery` draws only those (`frameGalleryParts`). `activity` draws that page's states from synthetic data (`ActivityShots`,
+/// one with `SPACEVIBE_SHOT_STATE`); `settings` with `SPACEVIBE_SHOT_STATE` the Settings
 /// window's (`SettingsWindowShots`).
 /// Real-screen runs require SPACEVIBE_TEST=1 and a synthetic home. Settings uses demo data. Glance draws in-memory reports
 /// only, and still runs under the test guard: in the app the widget is fed by the core.
@@ -64,9 +64,10 @@ enum ShotRenderer {
                 try EquipFrameShots.run(kind, into: directory)
                 exit(0)
             }
-            if let state = environment[CoreEnvironment.variable("SHOT_STATE")], screen == FramePage.activity.rawValue {
+            // Activity draws each of its page states from in-memory data (PT-R4, `ActivityShots`).
+            if screen == FramePage.activity.rawValue {
                 try requireSyntheticHome(environment)
-                try writeActivityStates(state, into: directory)
+                try ActivityShots.run(into: directory, state: environment[CoreEnvironment.variable("SHOT_STATE")])
                 exit(0)
             }
             // Clean draws each of its page states from in-memory data (RB-R5, `CleanShots`).
@@ -128,29 +129,6 @@ enum ShotRenderer {
                 for page in pages {
                     let view = ShotHarness.frame(on: page, look: look, choice: choice, env: AppEnvironment.shared)
                     try write(view, name: "frame-\(page.rawValue)-\(Int(size.width))-\(look)", choice: choice, to: directory)
-                }
-            }
-        }
-    }
-
-    /// Activity's states (RD-R13) from synthetic data (`ActivityShotState`): `SPACEVIBE_SHOT_STATE=<state>` or `all`, drawn as
-    /// `frame-activity-<state>-1440-<look>-dark.png`.
-    private static func writeActivityStates(_ key: String, into directory: URL) throws {
-        guard key == "all" || ActivityShotState(rawValue: key) != nil else {
-            throw ShotHarness.Failure("unknown SPACEVIBE_SHOT_STATE \(key) (all, \(ActivityShotState.allCases.map(\.rawValue).joined(separator: ", ")))")
-        }
-        let states = ActivityShotState(rawValue: key).map { [$0] } ?? ActivityShotState.allCases
-        for choice in ShotRenderer.appearances {
-            for look in frameLooks {
-                for state in states {
-                    let toasts = ToastCenter(announce: false)
-                    if let toast = state.toast { toasts.show(toast.message, tone: toast.tone) }
-                    let preview = state.preview()
-                    let view = ShotHarness.frame(
-                        on: .activity, look: look, choice: choice, env: AppEnvironment.shared,
-                        content: { page, model in page == .activity ? ActivityPage.content(model, preview: preview) : .region(page, model: model) },
-                        sidebarValues: state.sidebarValues(), toasts: toasts)
-                    try write(view, name: "frame-activity-\(state.rawValue)-\(Int(size.width))-\(look)", choice: choice, to: directory)
                 }
             }
         }

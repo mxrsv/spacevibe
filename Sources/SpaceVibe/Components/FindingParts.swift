@@ -171,8 +171,7 @@ struct KeptFoot<Rows: View>: View {
 }
 
 /// A labelled code block in the panel (`.ib-lab` and `.code.ib-code`): the 12 pt `ink3` label ("Command", "Rule"), 6 under
-/// it the text in monospace 12 on the window ground (`canvasSurface`), a 1 pt `hairline`, radius 10, padding 12 16. The text
-/// wraps anywhere and can be selected.
+/// it the `PanelCodeBlock`.
 struct PanelCode: View {
     let label: String
     let text: String
@@ -180,16 +179,26 @@ struct PanelCode: View {
     var body: some View {
         VStack(alignment: .leading, spacing: SpaceRole.step6) {
             Text(label).typeRole(.quiet).foregroundStyle(ColorRole.ink3)
-            Text(verbatim: text)
-                .typeRole(.mono)
-                .foregroundStyle(ColorRole.ink)
-                .fixedSize(horizontal: false, vertical: true)
-                .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, SpaceRole.step12)
-                .padding(.horizontal, SpaceRole.step16)
-                .background(ColorRole.canvasSurface, in: CornerRoleShape(.radius(RadiusRole.step10)))
-                .overlay(CornerRoleShape(.radius(RadiusRole.step10)).strokeBorder(ColorRole.hairline, lineWidth: StrokeRole.hairline))
+            PanelCodeBlock(text: text)
         }
+    }
+}
+
+/// The code block alone (`.code`, Activity's `.ac-tool code`): the text in monospace 12 on the window ground
+/// (`canvasSurface`), a 1 pt `hairline`, radius 10, padding 12 16. The text wraps anywhere and can be selected.
+struct PanelCodeBlock: View {
+    let text: String
+
+    var body: some View {
+        Text(verbatim: text)
+            .typeRole(.mono)
+            .foregroundStyle(ColorRole.ink)
+            .fixedSize(horizontal: false, vertical: true)
+            .textSelection(.enabled)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, SpaceRole.step12)
+            .padding(.horizontal, SpaceRole.step16)
+            .background(ColorRole.canvasSurface, in: CornerRoleShape(.radius(RadiusRole.step10)))
+            .overlay(CornerRoleShape(.radius(RadiusRole.step10)).strokeBorder(ColorRole.hairline, lineWidth: StrokeRole.hairline))
     }
 }

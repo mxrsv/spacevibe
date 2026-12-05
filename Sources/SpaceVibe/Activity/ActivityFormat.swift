@@ -20,6 +20,21 @@ enum ActivityFormat {
         return "\(Int(ms / day)) d"
     }
 
+    static let justNow = "just now"
+
+    /// Time since a recent event, seconds included: "just now" under a second, "12 s" under a minute, then `span`.
+    static func recent(_ ms: Double) -> String {
+        if ms < 1000 { return justNow }
+        if ms < minute { return "\(Int(ms / 1000)) s" }
+        return span(ms)
+    }
+
+    /// A span split at its last word, as a stats row shows it: "52 min" is "52" and "min"; a single word has no unit.
+    static func figureAndUnit(_ text: String) -> (figure: String, unit: String) {
+        guard let space = text.lastIndex(of: " ") else { return (text, "") }
+        return (String(text[..<space]), String(text[text.index(after: space)...]))
+    }
+
     /// The engine writes ISO 8601 with milliseconds (`2026-11-02T11:58:00.000Z`).
     static func date(_ iso: String?) -> Date? {
         guard let iso else { return nil }

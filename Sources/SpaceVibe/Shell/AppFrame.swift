@@ -40,13 +40,20 @@ struct AppFrame: View {
         self.content = content
     }
 
-    /// A frame with a model of its own on `page`, over `env`'s core and toasts (a screenshot).
+    /// A frame with a model of its own on `page`, over `env`'s core and toasts (a screenshot). `windowSize` seeds the window's
+    /// size before the first layout: a headless render lays out once at the measured size, and a text cut at the width of a
+    /// first pass made before the size was known keeps that cut (a single line ran past its column).
     @MainActor
     init(page: FramePage = .inbox, env: AppEnvironment? = nil, look: MaterialLook? = nil,
-         sidebarValues: FrameSidebarValues? = nil, content: @escaping PageContent = { page, model in .region(page, model: model) }) {
+         sidebarValues: FrameSidebarValues? = nil, windowSize: CGSize? = nil,
+         content: @escaping PageContent = { page, model in .region(page, model: model) }) {
         let env = env ?? .shared
         self.init(model: FrameModel(core: env.goCore, toasts: env.toasts, route: FrameRoute(page: page)), look: look,
                   sidebarValues: sidebarValues, content: content)
+        if let windowSize {
+            chrome.setWindowWidth(windowSize.width)
+            chrome.setWindowHeight(windowSize.height)
+        }
     }
 
     var body: some View {
