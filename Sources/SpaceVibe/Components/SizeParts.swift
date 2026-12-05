@@ -46,19 +46,18 @@ struct SizedRowColumns: View {
                     .foregroundStyle(isDimmed ? ColorRole.ink2 : ColorRole.ink)
                     .lineLimit(1)
                     .truncationMode(.tail)
-                    .frame(maxWidth: marker == nil ? .infinity : nil, alignment: .leading)
                 if let marker {
                     FrameGlyph(marker, side: FigureListRole.markerIcon, ink: ColorRole.ink3, label: markerHelp.isEmpty ? nil : markerHelp)
                         .help(markerHelp)
                         .fixedSize()
-                    Spacer(minLength: 0)
                 }
             }
-            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-            // The name gives way first: the strip and the two columns keep their widths, a long name ends in an ellipsis.
-            AgentLogoStrip(entries: strip).layoutPriority(1)
-            middleColumn.frame(width: FigureListRole.sizeMeterColumn, alignment: .trailing).layoutPriority(1)
-            sizeColumn.frame(width: FigureListRole.sizeColumn, alignment: .trailing).layoutPriority(1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            // The name gives way first: the strip (fixed size) and the two fixed columns keep their widths, so a long name
+            // ends in an ellipsis, as `RankedRowColumns` lays it out.
+            AgentLogoStrip(entries: strip)
+            middleColumn.frame(width: FigureListRole.sizeMeterColumn, alignment: .trailing)
+            sizeColumn.frame(width: FigureListRole.sizeColumn, alignment: .trailing)
         }
     }
 
