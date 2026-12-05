@@ -48,10 +48,13 @@ enum CoreTestData {
     }
 
     /// A transcript masks the members that follow the clock as `"$CLOCK"` (core/cmd/spacevibe/contract-normalize_test.go), which
-    /// is not the type the wire has. This puts a value of the right type back: `true` for `current`, 0 for an age.
+    /// is not the type the wire has. This puts a value of the right type back: `true` for `current`, 0 for an age. A folder's
+    /// disk size differs between file systems, so `clean.scan` transcripts mask it as `"$D"` (`diskMask`, same file); it comes
+    /// back as one 4096-byte block.
     static func unmaskingClock(_ value: Any, key: String = "") -> Any {
         switch value {
         case let text as String where text == "$CLOCK": return key == "current" ? true : 0
+        case let text as String where text == "$D": return 4096
         case let object as [String: Any]: return object.reduce(into: [String: Any]()) { $0[$1.key] = unmaskingClock($1.value, key: $1.key) }
         case let array as [Any]: return array.map { unmaskingClock($0, key: key) }
         default: return value
