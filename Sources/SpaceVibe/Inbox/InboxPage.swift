@@ -65,26 +65,66 @@ enum InboxAction: Equatable, Sendable {
     }
 }
 
-/// The glyph that says what kind of finding a row is (design notes §10.1): grey inside rows, because severity is shown once at
-/// the group head (RD10); the waiting session keeps its session ink ("Inferred, not decided": Row state icons).
-struct InboxRowGlyph: Equatable, Sendable {
-    enum Ink: Equatable, Sendable { case neutral, sessionWaiting }
+/// What a finding is about, as its row's kind tile and the panel's title tile draw it: the sidebar icon of the page the
+/// finding comes from (mock D13, the `KIND` table of `src/pages/inbox.mjs`).
+enum InboxKind: Equatable, Sendable {
+    case hook, skill, subagent, rule, window, session
 
-    let icon: FrameIcon
-    var ink: Ink = .neutral
+    init(_ kind: CoreKind) {
+        switch kind {
+        case .skill: self = .skill
+        case .agent: self = .subagent
+        case .hook: self = .hook
+        }
+    }
+
+    var icon: FrameIcon {
+        switch self {
+        case .hook: .hooks
+        case .skill: .skills
+        case .subagent: .subagents
+        case .rule: .rules
+        case .window: .limits
+        case .session: .activity
+        }
+    }
+
+    var word: String {
+        switch self {
+        case .hook: "Hook"
+        case .skill: "Skill"
+        case .subagent: "Subagent"
+        case .rule: "Rule"
+        case .window: "Limit"
+        case .session: "Session"
+        }
+    }
+}
+
+/// One agent tile of a finding row's strip (mock S53, S60): an agent that has the item, or, on a Balance row, the agent that
+/// cannot read it (dimmed).
+struct InboxAgent: Equatable, Sendable {
+    let id: String
+    let name: String
+    var isMissing = false
 }
 
 /// One Inbox row as the page draws it. Pure: every string is decided here, so the tests read what the user reads.
 struct InboxRowModel: Identifiable, Equatable, Sendable {
     let finding: InboxFinding
-    let glyph: InboxRowGlyph
+    let kind: InboxKind
     /// The name; a Hook's script or a Rule's text is drawn in mono.
     let title: String
     let isMono: Bool
-    /// The quiet line under the name: kind, where, when.
+    /// Kind, where, when: the row's spoken line, and what the search reads.
     let sub: String
-    /// The short evidence column ("Never ran", "2 failures in 7 days").
+    /// The evidence in a few words ("Never ran", "2 failures in 7 days"): spoken and searched.
     let evidence: String
+    /// The one grey fact at the row's right (mock S53: "Dead", "Never ran", "36 sessions", "17 errors", "Wide allow",
+    /// "77% left", "Waiting").
+    let fact: String
+    /// The row's agent strip: who has the item, or who a Balance finding says cannot read it.
+    let agents: [InboxAgent]
     /// A Clean up row: it has a checkbox and counts in `Remove N` (RD40). Never on a kept row.
     let isRemovable: Bool
     let isKept: Bool
@@ -116,6 +156,46 @@ struct InboxGroupModel: Identifiable, Equatable, Sendable {
 
     var id: InboxJob { job }
     var title: String { job.title }
+
+    /// The glyph that leads the head (mock S52): Balance is information, never a warning.
+    var mark: FindingSeverityMark {
+        switch severity {
+        case .critical: .critical
+        case .attention: .attention
+        case .none: .info
+        }
+    }
+}
+
+/// The hero tile (mock S64, D45): the count of open findings ("Need you"), nil while it is counted; the sub-line says how
+/// many of them are only information (S51), or "Clear".
+struct InboxHero: Equatable, Sendable {
+    let value: String?
+    let label: String
+    let unit: String
+    let sub: String
+}
+
+/// One job tile, which is also the list's filter (mock S62, D47): Clean up, Control, Watch. Balance has none (S51).
+struct InboxJobTile: Equatable, Sendable, Identifiable {
+    let job: InboxJob
+    /// Nil while the hero is counted.
+    let value: String?
+    let unit: String
+    let sub: String
+
+    var id: InboxJob { job }
+
+    /// The jobs that have a tile, in order.
+    static let jobs: [InboxJob] = [.cleanUp, .control, .watch]
+
+    var icon: FrameIcon {
+        switch job {
+        case .cleanUp: .trash
+        case .control: .rules
+        case .watch, .balance: .limits
+        }
+    }
 }
 
 /// The band at the top of the list (RD-R13 scanning and error).
@@ -158,12 +238,18 @@ enum InboxPrimary: Equatable, Sendable {
     }
 }
 
-/// Everything the Inbox shows for one world and one page state (RD-R4, RD-R13), the reference mock's `pageInbox`. Pure: the
-/// view draws it, the tests read it. The hero counts exactly the open rows shown, and the sidebar reads the same
-/// `FrameWorld.figure(for: .inbox)` (AR3), so the two cannot disagree.
+/// Everything the Inbox shows for one world and one page state (RD-R4, RD-R13; mock `src/pages/inbox.mjs`). Pure: the views
+/// draw it, the tests read it. The hero and the job tiles count every open finding, and the sidebar reads the same
+/// `FrameWorld.figure(for: .inbox)` (AR3), so the two cannot disagree; the job filter, the agent pick and the search narrow
+/// only the list.
 struct InboxPage: Equatable, Sendable {
-    let hero: PageHero.Figure
-    let heroLabel: String
+    let hero: InboxHero
+    /// Clean up, Control, Watch (mock S62); none while the read failed.
+    let tiles: [InboxJobTile]
+    /// The job tile that filters the list, nil for every job (mock `inbox-filter`).
+    let only: InboxJob?
+    /// The `All agents` pick, a shown CLI id; nil for every agent.
+    let cli: String?
     /// The band above the list; an unreadable folder's band leaves the groups showing.
     let banner: InboxBanner?
     let groups: [InboxGroupModel]
@@ -176,6 +262,8 @@ struct InboxPage: Equatable, Sendable {
     let showsList: Bool
     /// The toolbar's search hides every open and kept row while there are some: "No findings match" with Clear Search.
     let isSearchMiss: Bool
+    /// Every open finding, before the filters: the hero's count and the "of N" of a filtered head.
+    let openCount: Int
 
     /// What the toolbar's search finds.
     static let searchItems = "findings"
@@ -185,8 +273,15 @@ struct InboxPage: Equatable, Sendable {
     /// The rows the arrow keys walk and RD44 selects the first of: the open rows, then the kept ones while shown; none while
     /// scanning or failed, when no list is drawn.
     var order: [String] { showsList ? rows.map(\.id) + (showsKept ? kept.map(\.id) : []) : [] }
-    /// "New findings land here." under the hero: nothing open, and the page is not scanning or failed.
-    var isClear: Bool { showsList && groups.isEmpty && !isSearchMiss }
+    /// Nothing open, and the page is not scanning or failed (mock `inbox-clear`).
+    var isClear: Bool { showsList && openCount == 0 }
+
+    /// The list card's head: "Needs you · by job", or "Control only · 4 of 12" while a job tile filters it.
+    var listTitle: String {
+        guard let only else { return "Needs you · by job" }
+        let shown = groups.first { $0.job == only }?.rows.count ?? 0
+        return "\(only.title) only · \(NumberWording.count(shown)) of \(NumberWording.count(openCount))"
+    }
 
     func row(_ id: String?) -> InboxRowModel? {
         guard let id else { return nil }
@@ -197,15 +292,21 @@ struct InboxPage: Equatable, Sendable {
     /// - `failure`: the store's sentence for a failed source, shown when `figure` is `.failed`.
     /// - `hasHost`: whether a session pid has a host app to bring forward (`HostAppResolver`), so a missing one is drawn
     ///   disabled before it is pressed.
-    /// - `query`: the toolbar's search; the groups, the kept rows and what `Remove N` takes keep only the rows it
-    ///   matches, while the hero counts every open finding (AR3).
+    /// - `only`, `cli`, `query`: the job tile, the agent pick and the toolbar's search; the groups, the kept rows and what
+    ///   `Remove N` takes keep only the rows they let through, while the hero and the tiles count every open finding (AR3).
     init(world: FrameWorld, figure: PageFigure, failure: String? = nil, ticked: Set<String> = [], showsKept: Bool = false,
-         hasHost: (Int) -> Bool = { _ in true }, query: FrameSearchQuery = FrameSearchQuery(""), now: Date) {
+         only: InboxJob? = nil, cli: String? = nil, hasHost: (Int) -> Bool = { _ in true },
+         query: FrameSearchQuery = FrameSearchQuery(""), now: Date) {
         let wording = InboxWording(world: world, now: now)
         let everyOpen = world.findings.map { wording.row($0, kept: false, hasHost: hasHost) }
         let everyKept = world.keptFindings.map { wording.row($0, kept: true, hasHost: hasHost) }
-        let open = query.filter(everyOpen, fields: \.searchFields)
-        let keptRows = query.filter(everyKept, fields: \.searchFields)
+        let scope = world.shownScope(cli)
+        let keeps = { (row: InboxRowModel) in scope.map { id in row.agents.contains { $0.id == id } } ?? true }
+        let open = query.filter(everyOpen.filter { keeps($0) && (only == nil || $0.finding.job == only) }, fields: \.searchFields)
+        let keptRows = query.filter(everyKept.filter(keeps), fields: \.searchFields)
+        self.only = only
+        self.cli = scope
+        openCount = everyOpen.count
         groups = Findings.groups(world.findings).compactMap { group in
             let rows = open.filter { $0.finding.job == group.job }
             guard !rows.isEmpty else { return nil }
@@ -217,21 +318,25 @@ struct InboxPage: Equatable, Sendable {
         let removable = open.filter(\.isRemovable).map(\.id)
         self.ticked = removable.filter(ticked.contains)
 
+        let count = everyOpen.count
         switch figure {
         case .pending:
-            hero = .scanning
-            heroLabel = "need you"
+            hero = InboxHero(value: nil, label: "Need you", unit: "", sub: "Reading your agent folders")
+            tiles = InboxJobTile.jobs.map { InboxJobTile(job: $0, value: nil, unit: "", sub: "Waiting") }
             banner = .scanning
             showsList = false
         case .failed:
-            hero = .unmeasurable
-            heroLabel = "Unmeasurable"
-            banner = .failed(failure ?? "SpaceVibe could not read your CLI folders.")
+            hero = InboxHero(value: nil, label: "Need you", unit: "", sub: "Unmeasurable")
+            tiles = []
+            banner = .failed(failure ?? "SpaceVibe could not read your agent folders.")
             showsList = false
         default:
-            let count = everyOpen.count
-            hero = count == 0 ? .clear("Clear") : .value(NumberWording.count(count), unit: nil)
-            heroLabel = count == 0 ? "Nothing needs you" : count == 1 ? "needs you" : "need you"
+            let information = everyOpen.filter { $0.finding.job == .balance }.count
+            let sub = count == 0 ? "Clear"
+                : information > 0 ? "\(NumberWording.count(information)) \(information == 1 ? "is" : "are") information, not a warning"
+                : "Each one needs a decision"
+            hero = InboxHero(value: NumberWording.count(count), label: "Need you", unit: count == 1 ? "finding" : "findings", sub: sub)
+            tiles = InboxJobTile.jobs.map { job in Self.tile(job, rows: everyOpen.filter { $0.finding.job == job }) }
             banner = wording.unreadable
             showsList = true
         }
@@ -239,6 +344,30 @@ struct InboxPage: Equatable, Sendable {
         // Rows were listed before the search (open ones, or kept ones while shown) and it hides them all.
         let listedBefore = !everyOpen.isEmpty || (showsKept && !everyKept.isEmpty)
         isSearchMiss = showsList && !query.isEmpty && listedBefore && open.isEmpty && (self.showsKept ? keptRows.isEmpty : true)
+    }
+
+    /// A job tile's figure and sub-line from the open findings of that job (mock: "5 items, 2 dead · 3 never ran",
+    /// "4 findings, 2 hooks · 2 rules", "2 findings, 1 window · 1 waiting").
+    static func tile(_ job: InboxJob, rows: [InboxRowModel]) -> InboxJobTile {
+        let n = rows.count
+        func part(_ count: Int, _ one: String, _ many: String) -> String? {
+            count > 0 ? "\(NumberWording.count(count)) \(count == 1 ? one : many)" : nil
+        }
+        let parts: [String?]
+        switch job {
+        case .cleanUp:
+            let dead = rows.filter { if case .row(let row) = $0.finding.subject { row.status == .dead } else { false } }.count
+            parts = [part(dead, "dead", "dead"), part(n - dead, "never ran", "never ran")]
+        case .control:
+            let hooks = rows.filter { $0.kind == .hook }.count
+            parts = [part(hooks, "hook", "hooks"), part(n - hooks, "rule", "rules")]
+        case .watch, .balance:
+            let windows = rows.filter { $0.kind == .window }.count
+            parts = [part(windows, "window", "windows"), part(n - windows, "waiting", "waiting")]
+        }
+        let sub = parts.compactMap { $0 }.joined(separator: " · ")
+        let unit = job == .cleanUp ? (n == 1 ? "item" : "items") : (n == 1 ? "finding" : "findings")
+        return InboxJobTile(job: job, value: NumberWording.count(n), unit: unit, sub: sub.isEmpty ? "Nothing here" : sub)
     }
 }
 

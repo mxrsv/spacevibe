@@ -192,8 +192,8 @@ extension FrameRowAction {
     var tooltip: String { shortcut.map { "\(title) (\($0))" } ?? title }
 }
 
-/// A row's actions as buttons, in the list's order: in the selected row's fixed action column (Inbox's
-/// `FindingRowContent`, or `ItemRow(actions:)`) and at the overlay inspector's top. A page hands the same
+/// A row's actions as buttons, in the list's order: in the selected row's fixed action column (`ItemRow(actions:)`) and at
+/// the overlay inspector's top. A page hands the same
 /// `[FrameRowAction]` to `frameRowActions` and `frameSelectedRowActions`, so buttons, context menu, accessibility actions
 /// and the Item menu cannot drift.
 struct FrameRowActionButtons: View {

@@ -63,12 +63,17 @@ struct AgentLogoTile: View {
     let name: String
     let glyph: AgentTileGlyph
     var presence: Presence = .neutral
+    /// Said after the name instead of the presence's words: an Inbox Balance row's ", cannot read it" (mock S60).
+    var note: String?
 
-    init(_ name: String, glyph: AgentTileGlyph, presence: Presence = .neutral) {
+    init(_ name: String, glyph: AgentTileGlyph, presence: Presence = .neutral, note: String? = nil) {
         self.name = name
         self.glyph = glyph
         self.presence = presence
+        self.note = note
     }
+
+    private var spoken: String { name + (note.map { ", \($0)" } ?? presence.spoken) }
 
     var body: some View {
         content
@@ -82,9 +87,9 @@ struct AgentLogoTile: View {
                                       style: StrokeStyle(lineWidth: StrokeRole.hairline, dash: FigureListRole.worthDash))
                 }
             }
-            .help(name + presence.spoken)
+            .help(spoken)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(name + presence.spoken)
+            .accessibilityLabel(spoken)
     }
 
     @ViewBuilder private var content: some View {
@@ -122,6 +127,7 @@ struct AgentLogoStrip: View {
         let name: String
         let glyph: AgentTileGlyph
         let presence: AgentLogoTile.Presence
+        var note: String?
         var id: String { name }
     }
 
@@ -129,7 +135,7 @@ struct AgentLogoStrip: View {
 
     var body: some View {
         HStack(spacing: SpaceRole.step4) {
-            ForEach(entries) { AgentLogoTile($0.name, glyph: $0.glyph, presence: $0.presence) }
+            ForEach(entries) { AgentLogoTile($0.name, glyph: $0.glyph, presence: $0.presence, note: $0.note) }
         }
         .fixedSize()
     }

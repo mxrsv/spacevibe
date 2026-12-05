@@ -19,15 +19,28 @@ enum FigureTone: Hashable, Sendable {
 private struct TileCard: ViewModifier {
     var vertical = SpaceRole.step12
     var horizontal = SpaceRole.step20
+    var fill = ColorRole.groupSurface
+    var edge = ColorRole.hairline
+    var edgeWidth = StrokeRole.hairline
 
     func body(content: Content) -> some View {
         content
             .padding(.vertical, vertical)
             .padding(.horizontal, horizontal)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(ColorRole.groupSurface, in: CornerRoleShape(.radius(RadiusRole.step14)))
-            .overlay(CornerRoleShape(.radius(RadiusRole.step14)).strokeBorder(ColorRole.hairline, lineWidth: StrokeRole.hairline))
+            .background(fill, in: CornerRoleShape(.radius(RadiusRole.step14)))
+            .overlay(CornerRoleShape(.radius(RadiusRole.step14)).strokeBorder(edge, lineWidth: edgeWidth))
     }
+}
+
+/// A stat tile that is also a list filter (Inbox's job tiles, mock S62, D47 "click"): the `list-filter` glyph at the right of
+/// the label line; on, `activeJobTileFill` with a 2 pt `primaryAction` edge (`.ib-f.on`: border plus a 1 pt inset ring);
+/// off and hovered, the pill hover (`hoverFill`, `hoverBorder`).
+struct TileFilter {
+    let isOn: Bool
+    /// The tooltip and accessible hint: "Show Control only", "Showing Control only. Select again to show all".
+    let help: String
+    let action: () -> Void
 }
 
 /// The page's one hero figure (`heroTile`, mock D42, D45, S80 to S84): the 68 pt figure at the left (44 below 700 high), then
@@ -96,12 +109,49 @@ struct StatFigureTile: View {
     var tone: FigureTone = .plain
     var compactSides = false
     var hidesSub = false
+    /// The tile filters the list (Inbox): the whole tile is the button.
+    var filter: TileFilter?
+
+    @Environment(\.specimenInteraction) private var specimen
+    @State private var isHovered = false
 
     var body: some View {
+        if let filter {
+            Button(action: filter.action) { tile(filter) }
+                .buttonStyle(.plain)
+                .pointerCursor()
+                .focusEffectDisabled()
+                .onHover { isHovered = $0 }
+                .help(filter.help)
+                .accessibilityAddTraits(filter.isOn ? [.isButton, .isSelected] : .isButton)
+                .accessibilityHint(filter.help)
+        } else {
+            tile(nil)
+        }
+    }
+
+    private func card(_ filter: TileFilter?) -> TileCard {
+        let horizontal = compactSides ? SpaceRole.step12 : SpaceRole.step20
+        guard let filter else { return TileCard(horizontal: horizontal) }
+        if filter.isOn {
+            return TileCard(horizontal: horizontal, fill: ColorRole.activeJobTileFill, edge: ColorRole.primaryAction,
+                            edgeWidth: FigureListRole.activeTileEdge)
+        }
+        let lit = isHovered || specimen.contains(.hover)
+        return TileCard(horizontal: horizontal, fill: lit ? ColorRole.hoverFill : ColorRole.groupSurface,
+                        edge: lit ? ColorRole.hoverBorder : ColorRole.hairline)
+    }
+
+    private func tile(_ filter: TileFilter?) -> some View {
         VStack(alignment: .leading, spacing: SpaceRole.step4) {
             HStack(spacing: SpaceRole.step8) {
                 FrameGlyph(icon, side: SizeRole.icon16, ink: ColorRole.ink3)
                 Text(label).typeRole(.quiet).foregroundStyle(ColorRole.ink2).lineLimit(1).truncationMode(.tail)
+                if let filter {
+                    Spacer(minLength: 0)
+                    FrameGlyph(.listFilter, side: FigureListRole.tileFilterGlyph, ink: filter.isOn ? ColorRole.ink : ColorRole.ink3)
+                        .accessibilityHidden(true)
+                }
             }
             .frame(height: FigureListRole.tileLabelLine)
             HStack(alignment: .firstTextBaseline, spacing: SpaceRole.step8) {
@@ -123,7 +173,7 @@ struct StatFigureTile: View {
                     .frame(height: FigureListRole.tileSubLine)
             }
         }
-        .modifier(TileCard(horizontal: compactSides ? SpaceRole.step12 : SpaceRole.step20))
+        .modifier(card(filter))
         .accessibilityElement(children: .combine)
     }
 }

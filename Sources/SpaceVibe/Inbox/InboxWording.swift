@@ -72,45 +72,55 @@ struct InboxWording {
                 ? "Hook · \(hook?.event ?? "") · \(hook.map { name($0.cli.rawValue) } ?? "")"
                 : [Self.kindWord(row.kind), added(row)].compactMap { $0 }.joined(separator: " · ")
             return InboxRowModel(
-                finding: finding, glyph: InboxRowGlyph(icon: dead ? .prohibit : .circleDashed), title: row.name, isMono: isHook,
-                sub: sub, evidence: dead ? "Script file is missing" : "Never ran", isRemovable: !kept, isKept: kept,
-                actions: [keep, .remove(title: removeTitle(row), asks: asksBeforeRemoving(row))])
+                finding: finding, kind: InboxKind(row.kind), title: row.name, isMono: isHook, sub: sub,
+                evidence: dead ? "Script file is missing" : "Never ran", fact: dead ? "Dead" : "Never ran", agents: agents(row),
+                isRemovable: !kept, isKept: kept, actions: [keep, .remove(title: removeTitle(row), asks: asksBeforeRemoving(row))])
         case .balance(let row, let missing, let sessions):
             return InboxRowModel(
-                finding: finding, glyph: InboxRowGlyph(icon: .copy), title: row.name, isMono: false,
+                finding: finding, kind: InboxKind(row.kind), title: row.name, isMono: false,
                 sub: "\(Self.kindWord(row.kind)) · ran in \(NumberWording.plural(sessions, "session"))",
-                evidence: "Missing in \(name(missing))", isRemovable: false, isKept: kept,
+                evidence: "Missing in \(name(missing))", fact: NumberWording.plural(sessions, "session"),
+                agents: [InboxAgent(id: missing, name: name(missing), isMissing: true)], isRemovable: false, isKept: kept,
                 actions: [keep, .addTo(cli: missing, title: "Add to \(name(missing))")])
         case .failingHook(let row, let errors):
             let hook = row.hooks.first
             return InboxRowModel(
-                finding: finding, glyph: InboxRowGlyph(icon: .warning), title: row.name, isMono: true,
+                finding: finding, kind: .hook, title: row.name, isMono: true,
                 sub: "Hook · \(hook?.event ?? "") · \(hook.map { name($0.cli.rawValue) } ?? "")",
-                evidence: "\(NumberWording.plural(errors, "failure")) in 7 days", isRemovable: false, isKept: kept,
-                actions: [keep, .copyCommand(hook?.command ?? row.name)])
+                evidence: "\(NumberWording.plural(errors, "failure")) in 7 days", fact: NumberWording.plural(errors, "error"),
+                agents: agents(row), isRemovable: false, isKept: kept, actions: [keep, .copyCommand(hook?.command ?? row.name)])
         case .rule(let rule, let file):
             return InboxRowModel(
-                finding: finding, glyph: InboxRowGlyph(icon: .shieldWarning), title: rule.rule, isMono: true,
-                sub: "Rule · Claude Code · \(Self.place(file))", evidence: "Allows every \(rule.tool ?? rule.rule) call",
-                isRemovable: false, isKept: kept, actions: [keep, .changeToAsk])
+                finding: finding, kind: .rule, title: rule.rule, isMono: true,
+                sub: "Rule · Claude Code · \(Self.place(file))", evidence: "Allows every \(rule.tool ?? rule.rule) call", fact: "Wide allow",
+                agents: [agent("claude")], isRemovable: false, isKept: kept, actions: [keep, .changeToAsk])
         case .window(let pace):
             return InboxRowModel(
-                finding: finding, glyph: InboxRowGlyph(icon: .limits), title: windowTitle(pace), isMono: false,
+                finding: finding, kind: .window, title: windowTitle(pace), isMono: false,
                 sub: pace.over > 0 ? "Over the limit" : pace.isLow ? "Almost used up" : "Faster than time passes",
                 evidence: "\(Self.percent(pace.left ?? 0)) left · resets \(LimitsClockWording.resetsAt(pace.window, now: now))",
-                isRemovable: false, isKept: kept, actions: [keep])
+                fact: pace.over > 0 ? FrameSidebarValue.overLimit : "\(Self.percent(pace.left ?? 0)) left",
+                agents: [agent(pace.cli)], isRemovable: false, isKept: kept, actions: [keep])
         case .session(let session):
             let waited = session.lastWriteAgoMs.map { "Waiting \(ActivityFormat.span($0))" } ?? "Waiting"
             return InboxRowModel(
-                finding: finding, glyph: InboxRowGlyph(icon: .chatCircleDots, ink: .sessionWaiting), title: session.title, isMono: false,
-                sub: "\(name(session.cli.rawValue)) session · \(session.project ?? "No project")", evidence: waited,
-                isRemovable: false, isKept: kept,
+                finding: finding, kind: .session, title: session.title, isMono: false,
+                sub: "\(name(session.cli.rawValue)) session · \(session.project ?? "No project")", evidence: waited, fact: "Waiting",
+                agents: [agent(session.cli.rawValue)], isRemovable: false, isKept: kept,
                 actions: [keep, hasHost(session.pid) ? .showTerminal(pid: session.pid) : .terminalNotFound])
         }
     }
 
-    /// "Codex · 5-hour Window".
-    func windowTitle(_ pace: WindowPace) -> String { "\(name(pace.cli)) · \(LimitsWording.name(pace.window)) Window" }
+    func agent(_ cli: String) -> InboxAgent { InboxAgent(id: cli, name: name(cli)) }
+
+    /// The agents that have the item, in registry order, among the shown ones: a Hook its own CLI.
+    func agents(_ row: FrameRow) -> [InboxAgent] {
+        let shown = Set(world.clis.map(\.id))
+        return loadedBy(row).filter { shown.contains($0) || row.kind == .hook }.map(agent)
+    }
+
+    /// "5-hour window", "Weekly window": the agent is the row's tile (mock S53).
+    func windowTitle(_ pace: WindowPace) -> String { "\(LimitsWording.name(pace.window)) window" }
 
     /// "Global", "payments-web · Shared", "payments-web · Local".
     static func place(_ file: FrameScope) -> String {

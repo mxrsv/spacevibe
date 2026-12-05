@@ -29,7 +29,8 @@ struct InboxPageTests {
                 continue
             }
             #expect(page.rows.count == n, "\(state) at \(clis) CLIs")
-            if n == 0 { #expect(page.hero == .clear("Clear")) } else { #expect(page.hero == .value(NumberWording.count(n), unit: nil)) }
+            #expect(page.hero.value == NumberWording.count(n) && page.hero.label == "Need you")
+            if n == 0 { #expect(page.hero.sub == "Clear") }
         }
     }
 
@@ -42,7 +43,7 @@ struct InboxPageTests {
         #expect(clean.suggested == clean.rows.map(\.id) && !clean.suggested.isEmpty)
         let rest = page.groups.dropFirst().allSatisfy { $0.suggested.isEmpty }
         #expect(rest)
-        #expect(page.heroLabel == "need you")
+        #expect(page.hero.unit == "findings" && page.hero.sub == "1 is information, not a warning", "S51: Balance is information")
         let balance = page.groups[1].rows.first
         #expect(balance?.title == "test-runner" && balance?.evidence == "Missing in Codex")
         #expect(balance?.actions == [.keep, .addTo(cli: "codex", title: "Add to Codex")])
@@ -69,10 +70,11 @@ struct InboxPageTests {
     func cleanUpRows() {
         let (page, _) = page(.normal)
         let dead = row(page, "hook::h1@claude")
-        #expect(dead?.glyph.icon == .prohibit && dead?.evidence == "Script file is missing" && dead?.isMono == true)
+        #expect(dead?.kind == .hook && dead?.fact == "Dead" && dead?.evidence == "Script file is missing" && dead?.isMono == true)
         #expect(dead?.actions == [.keep, .remove(title: "Remove from Claude Code", asks: false)])
         let never = row(page, "skill::pdf-extract")
-        #expect(never?.glyph.icon == .circleDashed && never?.evidence == "Never ran" && never?.isRemovable == true)
+        #expect(never?.kind == .skill && never?.fact == "Never ran" && never?.isRemovable == true)
+        #expect(never?.agents.map(\.id) == ["claude", "codex"], "the strip: who has it")
         #expect(never?.sub == "Skill · added 41 days ago")
         #expect(never?.actions == [.keep, .remove(title: "Remove from Claude Code and Codex", asks: false)])
         #expect(row(page, "skill::code-review") == nil, "an item that ran is no finding")
@@ -92,7 +94,7 @@ struct InboxPageTests {
     func otherRows() {
         let (page, _) = page(.normal, hasHost: { _ in false })
         let failing = row(page, "hook::h4@claude:fail")
-        #expect(failing?.evidence == "2 failures in 7 days" && failing?.isRemovable == false)
+        #expect(failing?.evidence == "2 failures in 7 days" && failing?.fact == "2 errors" && failing?.isRemovable == false)
         #expect(failing?.actions == [.keep, .copyCommand("pnpm prettier --write \"$CLAUDE_FILE\"")])
         let global = row(page, "R::global:allow:Bash")
         #expect(global?.sub == "Rule · Claude Code · Global" && global?.evidence == "Allows every Bash call")
@@ -100,11 +102,12 @@ struct InboxPageTests {
         let local = page.rows.first { $0.id.hasPrefix("R:\(S.project):") }
         #expect(local?.sub == "Rule · Claude Code · payments-web · Local")
         let window = page.rows.first { $0.id.hasPrefix("W:codex:") }
-        #expect(window?.title == "Codex · 5-hour Window" && window?.sub == "Faster than time passes")
+        #expect(window?.title == "5-hour window" && window?.sub == "Faster than time passes" && window?.fact == "77% left")
+        #expect(window?.agents == [InboxAgent(id: "codex", name: "Codex")], "the agent is the row's tile (S53)")
         #expect(window?.evidence.hasPrefix("77% left · resets ") == true)
         #expect(window?.actions == [.keep], "RD46: a Window finding offers Keep only, as the mock (no Show in Limits)")
         let session = row(page, "S:claude:s-waiting")
-        #expect(session?.glyph == InboxRowGlyph(icon: .chatCircleDots, ink: .sessionWaiting))
+        #expect(session?.kind == .session && session?.fact == "Waiting")
         #expect(session?.sub == "Claude Code session · payments-web" && session?.evidence == "Waiting 4 min")
         #expect(session?.actions == [.keep, .terminalNotFound], "no host app: the button is disabled (RD36)")
         #expect(InboxAction.terminalNotFound.isEnabled == false && InboxAction.terminalNotFound.title == "Terminal app not found")
@@ -148,19 +151,50 @@ struct InboxPageTests {
         #expect(scanning.order.isEmpty, "no list while scanning: nothing to select, the inspector stays empty")
     }
 
-    @Test("H1: the evidence column follows the body's column in the skeleton (PT-R3), not the list inside the page padding")
+    @Test("job tiles (S62): Clean up, Control, Watch count every open finding; a tile filters the list, the hero does not move")
+    func jobTiles() {
+        let (page, _) = page(.normal)
+        #expect(page.tiles.map(\.job) == [.cleanUp, .control, .watch], "no Balance tile (S51)")
+        let counts = page.tiles.map { tile in page.rows.filter { $0.finding.job == tile.job }.count }
+        #expect(page.tiles.map(\.value) == counts.map { NumberWording.count($0) })
+        #expect(page.tiles[0].unit == "items" && page.tiles[0].sub.hasPrefix("2 dead · "))
+        #expect(page.tiles[1].sub == "1 hook · 2 rules" && page.tiles[2].sub == "1 window · 1 waiting")
+        #expect(page.listTitle == "Needs you · by job")
+        let world = S.world(.normal, clis: 2)
+        let control = InboxPage(world: world, figure: world.figure(for: .inbox, loading: [], failed: []), only: .control, now: S.now)
+        #expect(control.groups.map(\.job) == [.control] && control.hero == page.hero && control.tiles == page.tiles)
+        #expect(control.listTitle == "Control only · 3 of \(page.rows.count)")
+        // The agent pick narrows the rows to that agent's findings; a CLI the world does not show reads as every agent.
+        let codex = InboxPage(world: world, figure: world.figure(for: .inbox, loading: [], failed: []), cli: "codex", now: S.now)
+        #expect(!codex.rows.isEmpty && codex.rows.allSatisfy { $0.agents.contains { $0.id == "codex" } })
+        #expect(codex.rows.count < page.rows.count && codex.hero == page.hero)
+        let unknown = InboxPage(world: world, figure: world.figure(for: .inbox, loading: [], failed: []), cli: "cursor", now: S.now)
+        #expect(unknown.cli == nil && unknown.rows.count == page.rows.count)
+    }
+
+    @Test("the job tile filter toggles, and drops ticks the filter would hide")
     @MainActor
-    func evidenceWidth() {
-        let chrome = FrameChrome()
-        chrome.pageHasInspector = true
-        // From 1100 the body is the 584 / 520 list column beside the docked panel: under the mock's 700.
-        for width: CGFloat in [1440, 1280, 1100] {
-            chrome.setWindowWidth(width)
-            #expect(!FindingRowLayout.showsEvidence(chrome: chrome, look: .glass) && !FindingRowLayout.showsEvidence(chrome: chrome, look: .solid))
-        }
-        chrome.setWindowWidth(1000)
-        // 1000 less the 76 rail and 2 × 24: 876, the sheet takes no column.
-        #expect(FindingRowLayout.showsEvidence(chrome: chrome, look: .glass), "below 1100 the panel sheet takes no column")
+    func filterState() {
+        let state = InboxPageState()
+        state.ticked = ["skill::pdf-extract"]
+        state.filter(.control)
+        #expect(state.only == .control && state.ticked.isEmpty)
+        state.filter(.control)
+        #expect(state.only == nil, "the same tile again shows every job")
+        state.isCLIMenuOpen = true
+        state.scope("codex")
+        #expect(state.cli == "codex" && !state.isCLIMenuOpen)
+    }
+
+    @Test("a Balance row's strip shows the agent that cannot read it, dimmed (S60)")
+    func balanceStrip() {
+        let (page, _) = page(.normal)
+        let balance = page.groups.first { $0.job == .balance }?.rows.first
+        #expect(balance?.agents == [InboxAgent(id: "codex", name: "Codex", isMissing: true)])
+        #expect(balance?.fact == "88 sessions")
+        let strip = InboxListCard.strip(balance!)
+        #expect(strip.first?.presence == .missing && strip.first?.note == "cannot read it")
+        #expect(page.groups.map(\.mark) == [.critical, .info, .attention, .attention])
     }
 
     // MARK: States
@@ -168,7 +202,7 @@ struct InboxPageTests {
     @Test("Clear: nothing needs you, the sidebar shows 0, the kept finding is listed with Stop Keeping (RD-A9)")
     func clear() {
         let (page, world) = page(.empty, showsKept: true)
-        #expect(page.hero == .clear("Clear") && page.heroLabel == "Nothing needs you" && page.isClear)
+        #expect(page.hero.value == "0" && page.hero.sub == "Clear" && page.isClear)
         #expect(page.primary == .hidden)
         #expect(FrameSidebarValue(figure: world.figure(for: .inbox, loading: [], failed: []), page: .inbox).text == "0")
         #expect(page.kept.map(\.id) == ["skill::changelog-writer"] && page.showsKept)
@@ -181,14 +215,15 @@ struct InboxPageTests {
     @Test("scanning: an ellipsis, the scanning band, no list and no button")
     func scanning() {
         let (page, _) = page(.scanning)
-        #expect(page.hero == .scanning && page.banner == .scanning && !page.showsList && page.primary == .hidden)
+        #expect(page.hero.value == nil && page.tiles.allSatisfy { $0.value == nil } && page.banner == .scanning && !page.showsList
+                && page.primary == .hidden)
     }
 
     @Test("a source that could not be read: Unmeasurable with the core's sentence, never Clear")
     func failed() {
         let world = S.world(.normal, clis: 2)
         let page = InboxPage(world: world, figure: .failed, failure: "The core could not be started.", now: S.now)
-        #expect(page.hero == .unmeasurable && page.banner == .failed("The core could not be started.") && !page.isClear)
+        #expect(page.hero.value == nil && page.tiles.isEmpty && page.banner == .failed("The core could not be started.") && !page.isClear)
         #expect(page.banner?.title == "Unmeasurable" && page.primary == .hidden)
     }
 
@@ -208,8 +243,8 @@ struct InboxPageTests {
         #expect(window?.sub == "Over the limit")
         #expect(page.groups.first { $0.job == .watch }?.severity == .critical)
         #expect(page.rows.contains { $0.title.hasPrefix(S.longName) })
-        let pace = world.windows.first { $0.cli == "codex" }!
-        #expect(InboxInspectorFacts.window(pace, entry: nil, now: S.now).first == InspectorFact(key: "Left", value: "0% · over by 4.5%"))
+        #expect(window?.fact == FrameSidebarValue.overLimit)
+        #expect(InboxPanelFacts.stats(window!, world: world, now: S.now).first == PanelStat(label: "Left", figure: "0%", unit: "over by 4.5%"))
     }
 
     // MARK: Model rules
@@ -245,7 +280,6 @@ struct InboxPageTests {
         #expect(InboxWording.settingsFile(.global) == "~/.claude/settings.json")
         #expect(InboxWording.settingsFile(.local("/p/web")) == "/p/web/.claude/settings.local.json")
         #expect(InboxWording.place(.shared("/p/web")) == "web · Shared")
-        #expect(FindingRowLayout.showsEvidence(listWidth: 700) && !FindingRowLayout.showsEvidence(listWidth: 699))
         #expect(SkeletonRows.share(0) == 0.46 && SkeletonRows.share(3) == 0.85)
     }
 
@@ -378,8 +412,10 @@ struct InboxActionsTests {
             Issue.record("not a rule finding")
             return
         }
-        #expect(InboxInspectorFacts.rule(rule, file: file, world: world).map(\.value)
-                == ["Run commands", "Global", "~/.claude/settings.json"])
+        let row = try #require(page.row("R::global:allow:Bash"))
+        #expect(InboxPanelFacts.subLine(row, world: world) == "Rule · wide allow · global")
+        #expect(InboxPanelFacts.file(row) == "~/.claude/settings.json" && InboxPanelFacts.ruleLine(rule) == "allow  Bash")
+        #expect(InboxPanelFacts.ruleFile(.local(S.project)) == "payments-web/.claude/settings.local.json")
         actions.changeVerdict(rule, in: file, to: .allow)
         #expect(actions.pendingVerdict(rule, in: file) == nil, "the same verdict starts nothing")
         actions.changeVerdict(rule, in: file, to: .deny)
@@ -440,23 +476,60 @@ struct InboxBuildReviewTests {
         let world = FrameWorld(snapshot: D.snapshot(D.loadout([item])), facts: facts, now: D.now)
         let page = InboxPage(world: world, figure: world.figure(for: .inbox, loading: [], failed: []), now: D.now)
         let balance = try #require(page.rows.first { $0.finding.job == .balance })
-        #expect(InboxInspectorFacts.itemActions(balance) == [.addTo(cli: "codex", title: "Add to Codex"), .keep])
+        #expect(InboxPanelFacts.primary(balance) == .addTo(cli: "codex", title: "Add to Codex") && InboxPanelFacts.keep(balance) == .keep)
         let normal = InboxPage(world: S.world(.normal, clis: 2), figure: .count(0, tone: nil), now: S.now)
         let never = try #require(normal.row("skill::pdf-extract"))
-        #expect(InboxInspectorFacts.itemActions(never) == [.remove(title: "Remove from Claude Code and Codex", asks: false)])
+        #expect(InboxPanelFacts.primary(never) == .remove(title: "Remove from Claude Code and Codex", asks: false))
     }
 
-    @Test("Clean up inspector: Remove when it removes at once, Remove… only when it asks first (a file another CLI reads)")
-    func inspectorRemoveTitle() throws {
+    @Test("S101: the panel's removal names what goes; the ellipsis only when the confirmation names the readers first")
+    func panelRemoveTitle() throws {
         let alone = try #require(InboxPage(world: S.world(.normal, clis: 2), figure: .count(0, tone: nil), now: S.now).row("skill::pdf-extract"))
-        let removeAlone = try #require(InboxInspectorFacts.itemActions(alone).first)
+        let removeAlone = try #require(InboxPanelFacts.primary(alone))
         #expect(removeAlone == .remove(title: "Remove from Claude Code and Codex", asks: false))
-        #expect(InboxInspectorFacts.itemActionTitle(removeAlone) == "Remove", "no question follows: no ellipsis")
+        #expect(InboxPanelFacts.title(removeAlone, row: alone) == "Remove 2 Folders", "no question follows: no ellipsis")
         let shared = try #require(InboxPage(world: S.world(.normal, clis: 10), figure: .count(0, tone: nil), now: S.now).row("skill::pdf-extract"))
-        let removeShared = try #require(InboxInspectorFacts.itemActions(shared).first)
+        let removeShared = try #require(InboxPanelFacts.primary(shared))
         #expect(removeShared == .remove(title: "Remove…", asks: true))
-        #expect(InboxInspectorFacts.itemActionTitle(removeShared) == "Remove…")
-        #expect(InboxInspectorFacts.itemActionTitle(.keep) == "Keep")
+        #expect(InboxPanelFacts.title(removeShared, row: shared) == "Remove 2 Folders…")
+        let page = InboxPage(world: S.world(.normal, clis: 2), figure: .count(0, tone: nil), now: S.now)
+        let hook = try #require(page.row("hook::h1@claude"))
+        #expect(InboxPanelFacts.title(try #require(InboxPanelFacts.primary(hook)), row: hook) == "Remove Hook")
+        let agent = try #require(page.row("agent::release-captain"))
+        #expect(InboxPanelFacts.title(try #require(InboxPanelFacts.primary(agent)), row: agent) == "Remove Subagent")
+        #expect(InboxPanelFacts.title(.keep, row: hook) == "Keep")
+        let one = try #require(page.row("skill::changelog-writer"))
+        #expect(InboxPanelFacts.title(try #require(InboxPanelFacts.primary(one)), row: one) == "Remove Folder", "mock S101")
+    }
+
+    @Test("the panel by kind: sub-line, figures, the filled fix and Keep, only from the world (PT-R5)")
+    func panelByKind() throws {
+        let world = S.world(.normal, clis: 2)
+        let page = InboxPage(world: world, figure: world.figure(for: .inbox, loading: [], failed: []), now: S.now)
+        let dead = try #require(page.row("hook::h1@claude"))
+        #expect(InboxPanelFacts.subLine(dead, world: world) == "Hook · PreToolUse · dead · global")
+        #expect(InboxPanelFacts.stats(dead, world: world, now: S.now).map(\.label) == ["Runs", "Errors"])
+        #expect(InboxPanelFacts.file(dead) == "~/.claude/settings.json")
+        let failing = try #require(page.row("hook::h4@claude:fail"))
+        #expect(InboxPanelFacts.primary(failing) == nil, "a failing Hook has no filled fix (mock `fail-prettier`)")
+        #expect(InboxPanelFacts.stats(failing, world: world, now: S.now) == [PanelStat(label: "Runs", figure: "1,204", unit: "runs"),
+                                                                            PanelStat(label: "Errors", figure: "2", unit: "errors")])
+        let never = try #require(page.row("skill::pdf-extract"))
+        #expect(InboxPanelFacts.subLine(never, world: world) == "Skill · never ran · editable")
+        #expect(InboxPanelFacts.stats(never, world: world, now: S.now).map(\.label) == ["Sessions", "Added"])
+        let item = try #require(world.rows.first { $0.id == "skill::pdf-extract" })
+        #expect(InboxPanelFacts.agents(never, item: item, world: world).map(\.name) == ["Claude Code", "Codex"])
+        let balance = try #require(page.rows.first { $0.finding.job == .balance })
+        #expect(InboxPanelFacts.subLine(balance, world: world) == "Subagent · used a lot · missing in Codex")
+        #expect(InboxPanelFacts.stats(balance, world: world, now: S.now).map(\.label) == ["Sessions", "Available in"])
+        let window = try #require(page.rows.first { $0.id.hasPrefix("W:codex:") })
+        #expect(InboxPanelFacts.subLine(window, world: world) == "Limit · Codex · behind pace")
+        #expect(InboxPanelFacts.stats(window, world: world, now: S.now).first == PanelStat(label: "Left", figure: "77%", unit: "of the window"))
+        #expect(InboxPanelFacts.prose(window, world: world)?.hasPrefix("Used faster than time is passing: 23% of the window is used") == true)
+        #expect(InboxPanelFacts.primary(window) == nil && InboxPanelFacts.keep(window) == .keep)
+        let session = try #require(page.row("S:claude:s-waiting"))
+        #expect(InboxPanelFacts.subLine(session, world: world) == "Session · waiting for you · Claude Code")
+        #expect(InboxPanelFacts.primary(session) == .showTerminal(pid: 47_812))
     }
 
     @Test("a row another row's link reaches: Remove names the link too, after the confirmation names its readers")
@@ -624,9 +697,6 @@ struct InboxBuildReviewTests {
             return
         }
         #expect(row.evidence.hasSuffix("resets \(LimitsClockWording.resetsAt(pace.window, now: S.now))"))
-        let resets = try #require(InboxInspectorFacts.window(pace, entry: nil, now: S.now).first { $0.key == "Resets" })
-        let span = LimitsClockWording.resetsIn(pace.window, now: S.now).map { ", in \($0)" } ?? ""
-        #expect(resets.value == LimitsClockWording.resetsAt(pace.window, now: S.now) + span)
     }
 
     @Test("the dialog-10 shot draws its dialog, after the first-row rule the page runs on opening")

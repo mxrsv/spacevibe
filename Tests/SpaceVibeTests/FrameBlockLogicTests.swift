@@ -343,7 +343,6 @@ struct FrameBlockLogicTests {
         #expect(ItemRowLayout.actionsCellWidth(nil) == nil, "no actions: no cell, selected or not")
         #expect(ItemRowLayout.actionsCellWidth(TableColumnWidth.action) == TableColumnWidth.action)
         #expect(ItemRowLayout.fillsActions(isSelected: true) && !ItemRowLayout.fillsActions(isSelected: false))
-        #expect(FindingRowLayout.actionsWidth == TableColumnWidth.action, "Inbox's action column is the tables' fixed one")
     }
 
     @Test("Select N Suggested and Clear Selection are the neutral small control button, never a link")

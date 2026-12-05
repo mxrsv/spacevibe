@@ -266,6 +266,8 @@ enum PanelAgentSource: Hashable, Sendable {
     case text(String)
     case path(String)
     case copies(Int)
+    /// The file the item lives in, in monospace `ink2` (an Inbox Hook's or Rule's settings file, a session's project).
+    case file(String)
 
     /// The amber line for an agent that loads the same item from several folders (D26: copies are never hidden).
     static func copiesLine(_ count: Int) -> String { "reads \(NumberWording.plural(count, "copy", "copies"))" }
@@ -344,6 +346,8 @@ struct PanelAgentRow<Logo: View, Action: View>: View {
                 + Text(path).typeRole(.mono).foregroundStyle(ColorRole.ink2))
         case .copies(let count):
             Text(PanelAgentSource.copiesLine(count)).typeRole(.quiet).foregroundStyle(ColorRole.stateAttention)
+        case .file(let path):
+            Text(verbatim: path).typeRole(.mono).foregroundStyle(ColorRole.ink2).help(path)
         }
     }
 

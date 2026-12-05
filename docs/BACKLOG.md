@@ -130,14 +130,14 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Spac
 
 - [ ] **BL-INBOX-1** Keeping the first Balance finding no longer hides the rest · `P1` `bug` · from BL4
   - [Findings.swift](../Sources/SpaceVibe/Shell/Findings.swift) picks one Balance finding before it filters `facts.kept`, so keeping that one hides every other Balance gap for good. → Filter the kept Balance ids inside `Findings.balance`.
-- [ ] **BL-INBOX-2** Selected row does not draw `Keep` over the evidence · `P1` `bug` · from BL4
-  - A selected row in [FindingRowContent.swift](../Sources/SpaceVibe/Components/FindingRowContent.swift) draws a transparent `Keep` over the `evidence` column. → Hide `evidence` on a selected row, or back the actions with `selectionFill`.
+- [x] **BL-INBOX-2** Selected row does not draw `Keep` over the evidence · `P1` `bug` · from BL4
+  - A selected row in `FindingRowContent.swift` drew a transparent `Keep` over the `evidence` column. Shipped 2026-12-05: the dark mock's Inbox rows carry no buttons; Keep sits in the panel.
 - [ ] **BL-INBOX-3** `Remove` selects the next row · `P1` `bug` · from BL4
   - `Remove` in [InboxRegion.swift](../Sources/SpaceVibe/Inbox/InboxRegion.swift) jumps the selection back to row 0. → Advance with `CurrentRow.neighbour`.
 - [ ] **BL-INBOX-4** Inbox and Skills share one inspector · `P2` `M` `refactor` · from BL9
-  - [InboxInspector.swift](../Sources/SpaceVibe/Inbox/InboxInspector.swift) diverges from [EquipPanel.swift](../Sources/SpaceVibe/Skills/EquipPanel.swift): it drops `SharedFileConfirmation` ("Copy first, then remove"), spins every tile on one click, skips description clamping, and omits `Keep` on Clean up and `Remove`/`Keep` on Hooks. → Share one inspector component and one tile-toggle handler.
+  - [InboxPanel.swift](../Sources/SpaceVibe/Inbox/InboxPanel.swift) now draws Skills' agent rows (`EquipPanelFacts.agents`) and offers Keep and Remove on every kind, but it still drops `SharedFileConfirmation` ("Copy first, then remove") and spins every agent row of the item on one click. → Share one tile-toggle handler with [EquipPanel.swift](../Sources/SpaceVibe/Skills/EquipPanel.swift).
 - [ ] **BL-INBOX-5** `Balance is off` opens Settings · `P2` `ui` · from BL9
-  - [InboxList.swift](../Sources/SpaceVibe/Inbox/InboxList.swift) renders "Balance is off" as dead text. → Make it `Open Settings › CLIs`.
+  - [InboxListCard.swift](../Sources/SpaceVibe/Inbox/InboxListCard.swift) says nothing when Balance is off (fewer than two pins), so the owner cannot tell why no Balance group shows. → Add an `Open Settings › CLIs` line.
 - [ ] **BL-INBOX-6** Remove dead `InboxWording.removableMembers` · `P4` `refactor` · from housekeeping
   - Nothing calls it. → Delete it.
 
