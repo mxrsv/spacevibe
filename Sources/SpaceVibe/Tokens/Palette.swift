@@ -160,11 +160,6 @@ enum PaletteValue {
     static let accentInk = ColorValue(light: 0x194394, dark: 0x7BA4F9)
     static let accentCountInk = ColorValue(light: 0x143575, dark: 0xC0D3FC)
 
-    // Overlay shadows (v5): popover and toast; menus; palette and dialog.
-    static let shadowPop = ColorValue(light: 0x000000, dark: 0x000000, lightAlpha: 0.4, darkAlpha: 0.4)
-    static let shadowMenu = ColorValue(light: 0x000000, dark: 0x000000, lightAlpha: 0.35, darkAlpha: 0.35)
-    static let shadowDialog = ColorValue(light: 0x000000, dark: 0x000000, lightAlpha: 0.5, darkAlpha: 0.5)
-
     // Kept for the screens not yet rebuilt; the cut-over (X1) deletes each one no rebuilt page uses.
     /// Text in a state or CLI colour: the fill's hue at the old ramp (light L 0.38 / C 0.08, dark L 0.80 / C 0.07),
     /// raised where needed until it reads 4.5:1 on its tint and on the surfaces.
@@ -262,9 +257,6 @@ enum Palette {
     static let catRuleCountInk = PaletteValue.catRuleCountInk.color
     static let accentInk = PaletteValue.accentInk.color
     static let accentCountInk = PaletteValue.accentCountInk.color
-    static let shadowPop = PaletteValue.shadowPop.color
-    static let shadowMenu = PaletteValue.shadowMenu.color
-    static let shadowDialog = PaletteValue.shadowDialog.color
 
     // Old names: the screens not yet rebuilt keep them, with the v5 value of the token that replaces each (D53, spec C3).
     // The cut-over (X1) moves their last uses to the v5 names and deletes them.

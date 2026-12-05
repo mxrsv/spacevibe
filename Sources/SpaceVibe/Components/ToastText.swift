@@ -1,8 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// The wording and line rules of the two toasts (RD-R17; the mock's `toast`, `errToast` and `failToast`). Pure apart from
-/// measuring with AppKit's text layout.
+/// The wording and line rules of the toast card (RD-R17; the mock's `overlay-undo` and `overlay-toast-partial`). Pure apart
+/// from measuring with AppKit's text layout.
 enum ToastText {
     /// A refused write shows at most this many lines until Details opens it (RD-R17).
     static let refusedLineLimit = 3
@@ -36,6 +36,40 @@ enum ToastText {
         guard trimmed.hasSuffix(nothingChanged), trimmed != nothingChanged else { return trimmed }
         let rest = trimmed.dropLast(nothingChanged.count).trimmingCharacters(in: .whitespaces)
         return "\(nothingChanged) \(rest)"
+    }
+
+    /// A toast's message as the card draws it (`ToastCard`): the first sentence as what happened, without its full stop, and
+    /// the rest as the quiet line under it ("Removed skill pdf-extract. Kept in SpaceVibe's trash for up to 30 days." reads
+    /// "Removed skill pdf-extract" over "Kept in SpaceVibe's trash for up to 30 days."). A sentence ends at ". " before a
+    /// capital letter or a home path ("Moved 1 of 2. ~/.codex/cache stayed…"), so a dot inside a path or a version never cuts. A refusal puts "Nothing changed." first (`refusedMessage`).
+    struct Parts: Equatable, Sendable {
+        let title: String
+        let lines: [String]
+
+        /// The whole message again, for VoiceOver.
+        var spoken: String { ([title] + lines).joined(separator: ". ") }
+    }
+
+    static func parts(_ message: String, refused: Bool = false) -> Parts {
+        let text = refused ? refusedMessage(message) : message.trimmingCharacters(in: .whitespacesAndNewlines)
+        var cut: String.Index?
+        var index = text.startIndex
+        while index < text.endIndex {
+            let next = text.index(after: index)
+            if text[index] == ".", next < text.endIndex, text[next] == " " {
+                let after = text.index(after: next)
+                if after < text.endIndex, text[after].isUppercase || text[after] == "~" {
+                    cut = index
+                    break
+                }
+            }
+            index = next
+        }
+        guard let cut else {
+            return Parts(title: text.hasSuffix(".") && !text.hasSuffix("...") ? String(text.dropLast()) : text, lines: [])
+        }
+        let rest = text[text.index(cut, offsetBy: 2)...].trimmingCharacters(in: .whitespaces)
+        return Parts(title: String(text[..<cut]), lines: rest.isEmpty ? [] : [rest])
     }
 
     /// How many lines `text` takes at `width` in `role`, as the toast lays it out (word wrapping, the role's line box).

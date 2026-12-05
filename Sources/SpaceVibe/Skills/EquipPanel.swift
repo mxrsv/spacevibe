@@ -166,7 +166,8 @@ private struct EquipDetailPanel: View {
     }
 }
 
-/// One agent row's action (`.row-act` or `.mini-add`) and the shared-file confirmation anchored under it.
+/// One agent row's action (`.row-act` or `.mini-add`); a removal that touches a shared file asks first, as the page's dialog
+/// (`EquipSharedDialog`).
 private struct EquipAgentAction: View {
     let state: EquipPageState
     let row: EquipListRow
@@ -197,25 +198,6 @@ private struct EquipAgentAction: View {
                     .disabled(pending)
                     .help("Copy into \(agent.name)’s own folder")
             }
-        }
-        .popover(isPresented: isPresented, arrowEdge: .bottom) { confirmation }
-    }
-
-    private var prompt: EquipPageState.SharedPrompt? {
-        guard let prompt = state.shared, prompt.removal.rowID == row.id, prompt.removal.cli == agent.id else { return nil }
-        return prompt
-    }
-
-    private var isPresented: Binding<Bool> {
-        Binding(get: { prompt != nil }, set: { if !$0, prompt != nil { state.shared = nil } })
-    }
-
-    @ViewBuilder
-    private var confirmation: some View {
-        if let prompt {
-            SharedFileConfirmation(wording: prompt.removal.wording, cancel: { state.shared = nil },
-                                   removeForAll: { state.confirmShared(copyFirst: false) },
-                                   copyThenRemove: prompt.removal.savable.isEmpty ? nil : { state.confirmShared(copyFirst: true) })
         }
     }
 }
@@ -381,8 +363,8 @@ private struct EquipTaskListsPanel: View {
             CommandButton("Add To", icon: .plus, showsCaret: true, isLoading: row.gapCLIs.contains { state.isPending(EquipControl.toggle(row.id, $0)) }) {
                 state.addMenuRow = state.addMenuRow == row.id ? nil : row.id
             }
-            .popover(isPresented: Binding(get: { state.addMenuRow == row.id }, set: { if !$0 { state.addMenuRow = nil } }),
-                     arrowEdge: .bottom) {
+            .anchoredOverlay(isPresented: state.addMenuRow == row.id, id: "equip.addTo.\(row.id)", placement: .menu(.trailing),
+                             onOutsideTap: { state.addMenuRow = nil }) {
                 MenuPanel(heading: "Add to", entries: row.gapCLIs.map { cli in
                     MenuPanelEntry(id: cli, title: row.readers.name(cli), lead: .cli(CLIIdentity(id: cli, name: row.readers.name(cli))))
                 }, pick: { cli in state.addTo(row.id, cli: cli) }, close: { state.addMenuRow = nil })
@@ -409,8 +391,8 @@ private struct EquipCopyButton: View {
             CommandButton("Copy To", icon: .copyPlus, showsCaret: true, tone: tone, isLoading: pending) {
                 state.addMenuRow = state.addMenuRow == row.id ? nil : row.id
             }
-            .popover(isPresented: Binding(get: { state.addMenuRow == row.id }, set: { if !$0 { state.addMenuRow = nil } }),
-                     arrowEdge: .bottom) {
+            .anchoredOverlay(isPresented: state.addMenuRow == row.id, id: "equip.addTo.\(row.id)", placement: .menu(.trailing),
+                             onOutsideTap: { state.addMenuRow = nil }) {
                 MenuPanel(heading: "Copy to", entries: targets.map { target in
                     MenuPanelEntry(id: target.id, title: target.name, lead: .cli(CLIIdentity(id: target.id, name: target.name)))
                 }, pick: { cli in state.addTo(row.id, cli: cli) }, close: { state.addMenuRow = nil })

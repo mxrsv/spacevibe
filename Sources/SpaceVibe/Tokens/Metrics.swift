@@ -366,9 +366,6 @@ extension Metrics {
     }
 
     enum Popover {
-        static let width: CGFloat = 272
-        static let padding: CGFloat = 12
-        static let spacing: CGFloat = 12
         /// Kept this far inside the window when it is clamped.
         static let windowMargin: CGFloat = 8
         /// Below its anchor by this much; above it instead when its bottom would come closer than `bottomMargin` to the
@@ -378,17 +375,6 @@ extension Metrics {
         /// The pointer opens it after resting this long on the anchor and closes it this long after leaving both.
         static let openDelay: Duration = .milliseconds(150)
         static let closeDelay: Duration = .milliseconds(100)
-        /// The 120 ms rise: it starts this far below its place.
-        static let rise: CGFloat = 2
-        /// The detail head: the logo or glyph (20) 12 before the name; the sub line's dot (6) 6 before its text.
-        static let headSpacing: CGFloat = 12
-        static let dotSize: CGFloat = 6
-        static let dotSpacing: CGFloat = 6
-        /// A file path sits this much closer to the sentence above it (8 rather than 12).
-        static let pathRise: CGFloat = 4
-        /// Between the actions, and between a note's glyph (14) and its text.
-        static let actionSpacing: CGFloat = 8
-        static let noteSpacing: CGFloat = 8
     }
 
     /// The Skills detail pane.
@@ -480,14 +466,6 @@ extension Metrics {
         static let solidHoverBrightness: Double = 0.08
     }
 
-    enum Dialog {
-        static let width: CGFloat = 400
-        static let insets = EdgeInsets(top: 20, leading: 20, bottom: 16, trailing: 20)
-        static let spacing: CGFloat = 8
-        static let actionsAbove: CGFloat = 12
-        static let actionSpacing: CGFloat = 8
-    }
-
     enum KeyCap {
         static let height: CGFloat = 18
         static let minWidth: CGFloat = 18
@@ -533,14 +511,6 @@ extension Metrics {
         static let barWidth: TimeInterval = 0.15
         /// How long a pressed logo counts as just changed.
         static let flash: Duration = .milliseconds(600)
-    }
-
-    /// Overlay shadows, with `Palette.shadowPop` and `Palette.shadowDialog`.
-    enum Shadow {
-        static let popRadius: CGFloat = 32
-        static let popOffset: CGFloat = 8
-        static let dialogRadius: CGFloat = 64
-        static let dialogOffset: CGFloat = 24
     }
 }
 

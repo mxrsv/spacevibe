@@ -102,8 +102,8 @@ struct HooksFilterRow: View {
         DropdownPill(CLIMenuEntries.scopeTitle(list.cliOptions, scope: state.view.cli)) { state.isCLIMenuOpen.toggle() }
             .help("Choose the agents these lists cover")
             .accessibilityLabel("Agents shown")
-            .popover(isPresented: $state.isCLIMenuOpen, arrowEdge: .bottom) {
-                MenuPanel(heading: CLIMenuEntries.scopeHeading, entries: CLIMenuEntries.scope(list.cliOptions, scope: state.view.cli),
+            .anchoredOverlay(isPresented: state.isCLIMenuOpen, id: "hooks.agents", placement: .menu(.trailing), onOutsideTap: { state.isCLIMenuOpen = false }) {
+                MenuPanel(entries: CLIMenuEntries.scope(list.cliOptions, scope: state.view.cli),
                           pick: { id in state.filter(cli: id == CLIMenuEntries.allID ? nil : id) },
                           close: { state.isCLIMenuOpen = false })
             }

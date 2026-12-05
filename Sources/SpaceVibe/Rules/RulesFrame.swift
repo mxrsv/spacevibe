@@ -87,8 +87,8 @@ struct RulesFilterRow: View {
             DropdownPill(list.agentTitle) { state.isCLIMenuOpen.toggle() }
                 .help("Choose the agents the list covers")
                 .accessibilityLabel("Agents shown")
-                .popover(isPresented: $state.isCLIMenuOpen, arrowEdge: .bottom) {
-                    MenuPanel(heading: CLIMenuEntries.scopeHeading, entries: CLIMenuEntries.scope(options, scope: state.view.cli),
+                .anchoredOverlay(isPresented: state.isCLIMenuOpen, id: "rules.agents", placement: .menu(.trailing), onOutsideTap: { state.isCLIMenuOpen = false }) {
+                    MenuPanel(entries: CLIMenuEntries.scope(options, scope: state.view.cli),
                               pick: { id in state.scope(id == CLIMenuEntries.allID ? nil : id) },
                               close: { state.isCLIMenuOpen = false })
                 }

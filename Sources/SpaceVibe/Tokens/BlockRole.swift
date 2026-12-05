@@ -25,20 +25,14 @@ enum BlockRole {
     /// Logo toggles per line in a row before they wrap (RD-R11).
     static let togglesPerLine = 5
 
-    /// A toast's height when it holds one line (`.toast` min-height 44) and its widest (`max-width: 620px`).
-    static let toastMinHeight: CGFloat = 44
-    static let toastMaxWidth: CGFloat = 620
     /// What a toast keeps clear of each side of the window (`max-width: min(620px, calc(100% - 320px))`).
     static let toastWindowMargin: CGFloat = 160
     /// The Journal window's toast keeps 5 % of the 660 window clear on each side (the mock's `.toast` `max-width: 90%`).
     static let settingsToastWindowMargin: CGFloat = FrameRole.settingsWindowWidth * 0.05
     /// The per-CLI sheet and the remove confirmation (`.alert.sheet`, width 392).
     static let sheetWidth: CGFloat = 392
-    /// A menu (`.cpop`, 252 wide) and an anchored popover (`.tpop`, and the page help popover `.hpop`, both 300 wide).
-    static let menuWidth: CGFloat = 252
+    /// An anchored popover (`.tpop`, 300 wide): the Rules preview.
     static let popoverWidth: CGFloat = 300
-    /// The project picker's path column (`.ppop .cpi`, at most 190 wide).
-    static let menuDetailMaxWidth: CGFloat = 190
     /// The tallest the dialog list grows before it scrolls (`.pkl.scroll`, max-height 252): five rows.
     static let dialogListMaxHeight: CGFloat = 252
     /// A legend swatch (`.tleg i`, 12 × 12, radius 4).

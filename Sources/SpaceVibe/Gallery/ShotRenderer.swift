@@ -5,7 +5,7 @@ import SwiftUI
 /// focus is taken and no Screen Recording permission is needed. Then the process exits.
 ///
 /// `SPACEVIBE_SHOT_SCREEN` selects shell, a page key (inbox, clean, skills, subagents, hooks, rules, limits, activity,
-/// settings), gallery or glance. The keys that draw the window draw the frame (`framePages`), `shell` adds the specimens, and
+/// settings), overlays (`OverlayShots`), gallery or glance. The keys that draw the window draw the frame (`framePages`), `shell` adds the specimens, and
 /// `gallery` draws only those (`frameGalleryParts`). `activity` draws that page's states from synthetic data (`ActivityShots`,
 /// one with `SPACEVIBE_SHOT_STATE`); `settings` the Settings page's and the Journal window's (`SettingsFrameShots`, one
 /// with `SPACEVIBE_SHOT_STATE`).
@@ -81,6 +81,12 @@ enum ShotRenderer {
             if screen == FramePage.inbox.rawValue {
                 try requireSyntheticHome(environment)
                 try InboxShots.run(into: directory)
+                exit(0)
+            }
+            // The overlays over the pages the mock draws them over (PT-R4, `OverlayShots`).
+            if screen == OverlayShots.screen {
+                try requireSyntheticHome(environment)
+                try OverlayShots.run(into: directory)
                 exit(0)
             }
             if screen == MockPartsCSpecimen.shotScreen {

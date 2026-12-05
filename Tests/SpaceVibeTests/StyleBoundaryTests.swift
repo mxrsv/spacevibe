@@ -490,7 +490,7 @@ extension StyleBoundaryTests {
             "PickFilter",
         ],
         "Components": [
-            "ActionButtonStyle", "BlockSurface", "CLIMark", "CLIStyle", "Cells", "ConfirmationDialog",
+            "ActionButtonStyle", "BlockSurface", "CLIMark", "CLIStyle", "Cells",
             "ContentIconData", "FocusFill", "GlanceCountdownParts", "GlanceDropSlots", "GlanceListParts", "GlanceStripParts",
             "KeyCap", "LogoToggle", "OverlayHost", "PageKeys", "PointerCursor", "PopoverSurface", "SessionStateGlyph",
             "ShotRendering", "SpaceVibeIcon", "SpaceVibeMark", "SpaceVibeSwitch", "SpecimenInteraction", "StatFigures",

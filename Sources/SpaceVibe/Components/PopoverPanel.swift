@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The surface of an in-content popover (DS-R10 "popover"; the mock's `.tpop`, `.lgp`), beside v5's `PopoverSurface`: 300
+/// The surface of an in-content popover (DS-R10 "popover"; the mock's `.tpop`, `.lgp`), Rules' capability preview: 300
 /// wide unless the content asks less, padding 12, parts 10 apart, graphite with the float shadow in Solid (DS-R8). Esc closes
 /// it (`close`); the caller anchors it with `anchoredOverlay(isPresented:id:placement: .popover, onOutsideTap:)` so an outside
 /// click closes it too, and gives the focus back to the control that opened it.

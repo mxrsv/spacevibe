@@ -220,7 +220,7 @@ struct ActivityListCard: View {
                               figure: row.ageCell, sub: row.subLine, word: row.stateWord, wordInk: row.wordInk,
                               isWordRegular: row.isWordRegular)
         }
-        .frameRowActions(actions)
+        .frameRowActions(actions, contextMenuAt: context.preview?.contextMenuID == row.id ? ActivityPreview.contextMenuPoint : nil)
         .frameSelectedRowActions(isSelected ? actions : nil)
     }
 

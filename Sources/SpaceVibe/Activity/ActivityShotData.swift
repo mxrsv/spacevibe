@@ -4,7 +4,8 @@ import SwiftUI
 /// `SPACEVIBE_SHOT_SCREEN=activity`: the Activity page of the dark mock from synthetic sessions and failures (S-R2: the mock's
 /// names, never a real config), in the frame, in both looks, dark only (PT4), at 1440 x 900, each named after the mock shot it
 /// pairs with: `frame-activity-1440-<look>-dark.png` beside `out/activity.png`, `frame-activity-<state>-1440-…` beside
-/// `out/activity-<state>.png`, `frame-overlay-stop-1440-…` beside `out/overlay-stop.png`. The states the mock does not draw
+/// `out/activity-<state>.png`, `frame-overlay-stop-1440-…` beside `out/overlay-stop.png` and `frame-overlay-context-1440-…`
+/// beside `out/overlay-context.png`. The states the mock does not draw
 /// (stale, failed, select, worst) are drawn too. `SPACEVIBE_SHOT_STATE=<state>` draws one.
 @MainActor
 enum ActivityShots {
@@ -46,6 +47,8 @@ enum ActivityShotState: String, CaseIterable, Sendable {
     case failuresEmpty = "failures-empty"
     case empty, reading
     case stopDialog = "stop-dialog"
+    /// The running session's context menu (`overlay-context`).
+    case context
     // Not in the mock: the stale reading, the failed read, select mode, and the break-ui extremes.
     case stale, failed, select, worst
 
@@ -54,6 +57,7 @@ enum ActivityShotState: String, CaseIterable, Sendable {
         switch self {
         case .normal: "frame-activity"
         case .stopDialog: "frame-overlay-stop"
+        case .context: "frame-overlay-context"
         default: "frame-activity-\(rawValue)"
         }
     }
@@ -80,6 +84,7 @@ enum ActivityShotState: String, CaseIterable, Sendable {
         var tab: ActivityTable = .sessions
         var stopping: Set<String> = []
         var stopAlert: [String] = []
+        var contextMenu: String?
         var ticked: Set<String>?
         switch self {
         case .normal: break
@@ -101,6 +106,7 @@ enum ActivityShotState: String, CaseIterable, Sendable {
         case .empty: sessions = []; selection = nil
         case .reading: sessions = []; failures = []; hasReport = false; source = .loading; selection = nil
         case .stopDialog: selection = ActivityShotData.runID; stopAlert = [ActivityShotData.runID]
+        case .context: selection = ActivityShotData.runID; contextMenu = ActivityShotData.runID
         case .stale: source = .failed("The core stopped answering.")
         case .failed: sessions = []; failures = []; hasReport = false; source = .failed("The session logs could not be read."); selection = nil
         case .select: ticked = [ActivityShotData.waitID, ActivityShotData.runID]
@@ -115,7 +121,7 @@ enum ActivityShotState: String, CaseIterable, Sendable {
         return ActivityPreview(
             clis: ActivityShotData.registry, sessions: sessions, failures: failures, hasReport: hasReport, source: source, figure: figure,
             now: now, tab: tab, selection: selection, isSelecting: self == .select, ticked: ticked, stopping: stopping,
-            stopAlertIDs: stopAlert, hostApp: ActivityShotData.hostApp)
+            stopAlertIDs: stopAlert, contextMenuID: contextMenu, hostApp: ActivityShotData.hostApp)
     }
 }
 

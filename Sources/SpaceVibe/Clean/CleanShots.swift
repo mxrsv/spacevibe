@@ -84,6 +84,17 @@ enum CleanShots {
         },
     ]
 
+    /// `frame-overlay-toast-partial-1440-…` beside `out/overlay-toast-partial.png`: the first row selected and the partial
+    /// move's toast (`partial`'s write) over the list column (`SPACEVIBE_SHOT_SCREEN=overlays`, `OverlayShots`).
+    static func runOverlays(into directory: URL) throws {
+        guard let partial = shots.first(where: { $0.name == "partial" }) else { return }
+        for choice in ShotRenderer.appearances {
+            for look in ShotRenderer.frameLooks {
+                try write(partial, look: look, choice: choice, into: directory, stem: "frame-overlay-toast-partial")
+            }
+        }
+    }
+
     static func run(into directory: URL) throws {
         for shot in shots {
             for choice in ShotRenderer.appearances {
@@ -94,7 +105,7 @@ enum CleanShots {
         }
     }
 
-    private static func write(_ shot: Shot, look: MaterialLook, choice: AppearanceChoice, into directory: URL) throws {
+    private static func write(_ shot: Shot, look: MaterialLook, choice: AppearanceChoice, into directory: URL, stem: String? = nil) throws {
         var inputs = CleanSynthetic.inputs(shot.state, clis: shot.clis, move: shot.move)
         let toasts = ToastCenter(announce: false)
         let state = CleanPageState()
@@ -116,7 +127,7 @@ enum CleanShots {
         }
         .spaceVibeRoot(appearance: AppearanceStore(forced: choice), toasts: toasts, env: env)
         .frame(width: shot.width, height: ShotRenderer.size.height)
-        let name = shot.name.isEmpty ? "frame-clean" : "frame-clean-\(shot.name)"
+        let name = stem ?? (shot.name.isEmpty ? "frame-clean" : "frame-clean-\(shot.name)")
         try ShotRenderer.write(view, name: "\(name)-\(Int(shot.width))-\(look)", choice: choice, to: directory)
     }
 }

@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import SpaceVibe
 
@@ -137,5 +138,39 @@ struct FrameDialogLogicTests {
         #expect(RemoveConfirmation.title(1) == "Remove 1 item?" && RemoveConfirmation.title(8) == "Remove 8 items?")
         #expect(RemoveConfirmation.confirmTitle(1_204) == "Remove 1,204")
         #expect(RemoveConfirmation.fromLine(["Claude Code", "Codex", "Amp"]) == "From Claude Code, Codex and Amp")
+        let many = (0 ..< 7).map { RemoveConfirmation.Item(id: "\($0)", name: "s\($0)", icon: .skills, losers: ["Codex"]) }
+        let lines = RemoveConfirmation.lines(many)
+        #expect(lines.first == "s0 · From Codex" && lines.count == 7 && lines[5] == "and 2 more items")
+        #expect(lines.last == RemoveConfirmation.consequence)
+    }
+
+    @Test("a toast's message splits into what happened and the quiet lines, never at a dot inside a path or a name")
+    func toastParts() {
+        #expect(ToastText.parts("Removed lint-staged.sh from Claude Code") == .init(title: "Removed lint-staged.sh from Claude Code", lines: []))
+        #expect(ToastText.parts("Stopped pid 48211. This can’t be undone.") == .init(title: "Stopped pid 48211", lines: ["This can’t be undone."]))
+        #expect(ToastText.parts("Moved 1 of 2. ~/.codex/cache stayed in place. Undo puts back what moved.")
+            == .init(title: "Moved 1 of 2", lines: ["~/.codex/cache stayed in place. Undo puts back what moved."]))
+        #expect(ToastText.parts("Couldn’t remove x: settings.json changed. Nothing changed.", refused: true)
+            == .init(title: "Nothing changed", lines: ["Couldn’t remove x: settings.json changed."]))
+        #expect(ToastText.parts("Saved v1.2.3 to ~/.claude/settings.json.").lines.isEmpty)
+        #expect(FrameToastKind.shortcut(for: "Undo") == "⌘Z" && FrameToastKind.shortcut(for: "Reload") == nil)
+        #expect(FrameToastKind.partial(action: nil).tone == .partial && FrameToastKind.refused(action: nil).tone == .refused)
+    }
+
+    @Test("a row's context menu lists the plain actions first, then a separator and the destructive ones, with shortcuts")
+    func contextMenu() {
+        let actions = [
+            FrameRowAction(id: "showTerminal", title: "Show Terminal", shortcut: .showTerminal) {},
+            FrameRowAction(id: "stop", title: "Stop…", shortcut: FrameShortcut("s", modifiers: []), isDestructive: true) {},
+            FrameRowAction(id: "copyID", title: "Copy Session ID", isEnabled: false) {},
+        ]
+        let entries = FrameRowContextMenu.entries(actions)
+        #expect(entries.map(\.id) == ["showTerminal", "copyID", "stop"])
+        #expect(entries[0].shortcut == "⇧⌘T" && entries[0].lead == .icon(.terminalWindow) && !entries[0].separatorBefore)
+        #expect(!entries[1].isEnabled && entries[2].separatorBefore && entries[2].isDestructive && entries[2].shortcut == "S")
+        #expect(FrameRowContextMenu.entries([actions[1]]).first?.separatorBefore == false)
+        let origin = OverlayPlacement.at(CGPoint(x: 167, y: 45)).origin(anchor: CGRect(x: 285, y: 347, width: 558, height: 56),
+                                                                          size: CGSize(width: 232, height: 120), in: CGSize(width: 1440, height: 900))
+        #expect(origin == CGPoint(x: 452, y: 392))
     }
 }
