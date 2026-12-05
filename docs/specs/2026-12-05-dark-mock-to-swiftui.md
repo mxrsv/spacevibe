@@ -1,0 +1,88 @@
+# SpaceVibe: port the approved dark mock set to SwiftUI
+
+Date: 2026-12-05
+Status: decided 2026-12-05; the owner asked for the spec and the build in one command ("ok viết spec đi, xong create 1 session mới và làm với các subagent sonnet medium"). Building starts in a new session; see `## Status` at the end.
+Parent: [PRODUCT.md](../../PRODUCT.md) (all four jobs). Amends the [redesign spec](2026-11-20-spacevibe-redesign.md) where listed under "Replaces".
+
+## Reference
+
+The mock set and its records live outside the repo, in `~/scratch/spacevibe-reins/2026-11-27-kanu-redesign/`:
+
+- `out/*.png` (80 shots) and `out/*.html`, built from `src/` with `src/shoot.sh all`. Each screen's target is its shot at the size in its `shot-size` meta, 1440x900 unless named otherwise.
+- `system.md`: the design sheet. Section 1 is the token set, section 2 the window skeleton, section 3 the components, section 4 the rules of use, section 6 the compact window.
+- `decisions.md`: the mock ledger. Its owner decisions are cited here as "mock D<n>", because a bare `D<n>` in this repo belongs to the Linear identity ledger (see [ID namespaces](../README.md#id-namespaces)). Its agent calls are cited as "mock S<n>", "mock C<n>" (Clean) and "mock L<n>" (Limits).
+- `notshown.md`: the states the mock does not draw, each with its intended behaviour.
+
+The mock's earlier decisions D1 to D34 were also written into the repo as ND1 to ND33 on the unmerged branch `docs/redesign-2026-11-27-decisions` (`681697d`). That branch is not part of this spec; the scratch ledger is the source.
+
+## Intent
+
+- **Outcome:** the shipped SwiftUI app looks and is laid out like the approved dark mock set, page by page, built on one token set and one component set.
+- **User:** the owner, a daily user of Claude Code and Codex.
+- **Why:** the owner approved the whole dark set by eye on 2026-12-05 (mock D51, "ok giao diện ổn"), and mock D36 holds the app back until then.
+- **Success:** each built screen, shot at the mock's size on the synthetic fixture home, matches its mock shot side by side in structure, order, edges and type, and the owner approves the built app by eye.
+
+## Decisions
+
+| Id | Decision | Source |
+| --- | --- | --- |
+| PT1 | The mock set in the Reference section is the target for look and layout. Where it and the redesign spec differ on look or layout, the mock wins. | mock D35, D51 |
+| PT2 | In place, no feature flag: each layer lands on `main` as soon as its check passes, and the old view it replaces is deleted in the same change. Main may show old and new pages side by side for a while; releases are batched, so a release waits until the pages are done. | owner, 2026-12-05: "mới ngay cho tôi" (chose replace in place over a hidden switch) |
+| PT3 | Build order: tokens first (one place, the whole app changes), then the components of `system.md` section 3, then the screens one at a time. | owner, 2026-12-05 (agreed to the order) |
+| PT4 | Dark only for now. The theme choice is hidden and the app always draws dark until a light set is drawn and approved. | owner, 2026-12-05: "Chỉ tối, ẩn nút chọn"; mock D37 |
+| PT5 | Glass stays as an option beside Solid. Solid is the mock; Glass is derived from it by the agent (only the sidebar shows the desktop through its material, as the redesign's RD4 had it) and is not covered by the eye approval. | owner, 2026-12-05: "Giữ Glass làm lựa chọn" |
+| PT6 | The build is run from a new session whose lead briefs and checks; Sonnet subagents at medium effort do the coding. | owner, 2026-12-05 |
+| PT7 | Settings opens inside the main frame as a page with the sidebar, not as a separate window, and has no hero row. | mock D48, D49 |
+| PT8 | Interface icons are Lucide (lucide-static 1.87.0, the set the mock uses). | mock D24 |
+| PT9 | Button labels are Title Case; other copy is sentence case. Stop is the one red action. | mock D50, mock S109 |
+| PT10 | Spacing, radius and height scales, the 20px card inset and the rhythm are exactly mock D47 (`system.md` section 1). | mock D47 |
+
+## Requirements
+
+- **PT-R1. Tokens.** The token files in `Sources/SpaceVibe/Tokens` carry the values of `system.md` section 1: colour, the seven Inter sizes with their line heights, tabular figures for number columns, the spacing scale 2 to 32, radii 4, 6, 8, 10, 14, pill and circle, heights 16 to 56. A token the new screens no longer read is deleted when its last reader goes (PT2). The theme setting is hidden and the app draws dark (PT4).
+- **PT-R2. Components.** Each part in `system.md` section 3 is one SwiftUI component in `Sources/SpaceVibe/Components` that reads only tokens: hero tile, stat tile, hero row, filter pill, dropdown pill, badge, agent logo tile and strip, ranked list row (rank tile, meter, idle, selected, select mode), list group head, right panel (title section, prose, agent block, task rows, note, action group), header and small buttons with their states, sidebar nav item, table row and switch, meter with a pace tick, pending parts (skeleton, reading foot, pending dot), and the overlays (Undo toast, confirmation, menu). A part the mock draws that has no component yet is added here, not inside a screen.
+- **PT-R3. Window skeleton.** The frame follows `system.md` section 2: sidebar 240 with traffic lights, brand row, search, grouped nav and footer; main column with header, hero row, optional filter row and the split of list 584 plus panel. The compact rules of `system.md` section 6 apply from 960x600 up.
+- **PT-R4. Screens.** Each page composes components only and matches its mock shots, in this order: Skills, Inbox, Clean, Limits, Activity, Subagents, Hooks, Rules, Agents, Settings, then the shared states sheet, the overlays and the compact sizes. Every state the mock draws for a page is drawn by the built page; states in `notshown.md` follow the behaviour written there.
+- **PT-R5. Data, never guessed.** A screen shows only what the core reports or the shell derives from it today (hero figures, rank, share left and pace are shell-derived). Agents are the ones the core reports: Claude Code and Codex today (`core/internal/cliregistry/registry.go`); strips and per-agent rows hold those, and grow when the multi-CLI work wires more. A mock element whose data the core lacks is listed under "Needs engine data" and not drawn with made-up values.
+- **PT-R6. Icons.** `scripts/generate-icons.mjs` and the icon lookups move to Lucide (PT8); the Phosphor, MingCute and own Bold sets are deleted with their last reader, and `Credits` lists Lucide's ISC notice.
+- **PT-R7. Settings.** The separate Settings window scene goes; Settings is a frame page under Agents in the sidebar, with the panes General, CLIs, Limits, Data and Updates as the mock draws them, the theme control hidden (PT4) and the Glass / Solid control kept (PT5).
+
+## Acceptance
+
+- **PT-A1.** For every page and every state the mock draws, a shot from `scripts/dev-fixture.sh --shots` at the mock's size, placed beside `out/<name>.png`, matches it in structure, order and type; the inner text edges sit at 293 and 893 at 1440 wide, as in the mock (mock D47).
+- **PT-A2.** `scripts/test.sh` passes with N above 0, and `StyleBoundaryTests` passes with no new entry in its `allowed` map or its `v5Files` list (the list only shrinks).
+- **PT-A3.** The app draws dark with the theme setting hidden; Glass and Solid both render without clipped or overlapping regions.
+- **PT-A4.** Every write the pages offer (remove, add, keep, clean, Stop, Undo) still goes through the core and its journal; `build-review` passes once, before the owner's eye pass, because the build rewires actions that delete or move user files.
+- **PT-A5.** No screen shows an agent, a figure or a row the core did not report (PT-R5); the fixture with two agents renders every page without empty tiles.
+- **PT-A6.** The owner approves the built app by eye, page by page, against the mock.
+
+## Inferred, not decided
+
+- **Agents shown:** the mock draws five agents (mock D21, D29); the core reads two. The build draws what the core reports (PT-R5) and does not wait for the engine; mock D34 put launching early first.
+- **Screen order** after Skills follows the order the mock pages were drawn and approved.
+- **Glass look:** derived by the agent from the Solid mock (PT5); the sidebar material and nothing else changes.
+- **Agents page:** the mock's `agents-config` becomes a ninth frame page (mock D33); the frame has no Agents page today.
+
+## Replaces
+
+- Redesign spec RD4, the separate Settings window (by PT7) and the glass toolbar (by PT1; glass is now only the sidebar option, PT5).
+- Redesign spec RD6, SF Pro text and SF Pro Rounded figures (by mock D23: Inter for all text, tabular figures).
+- Redesign spec RD9 and RD11, the Graphite background and the blue primary (by PT1: the mock's palette and violet primary).
+- The own Bold page icons and the Phosphor content icons (by PT8).
+
+## Needs engine data
+
+- Per-day session counts (the mock draws none, but a sparkline would need them; `usage.scan` gives `days` as presence only).
+- Every agent beyond Claude Code and Codex (the [multi-CLI spec](2026-11-19-multi-cli.md); mock D31 orders Skills for OpenCode, Cursor CLI and Antigravity CLI first).
+
+## Out of scope
+
+- The light theme (PT4) and any change to the Go core beyond what a screen's existing RPC already needs.
+- Merging the branch `docs/redesign-2026-11-27-decisions`.
+- The public site in `site/`.
+
+## Status
+
+- 2026-12-05: spec written. Nothing built. Next: a new session runs PT3 with Sonnet subagents at medium effort (PT6), starting with the tokens.
+
+/goal Port the approved dark mock set to SwiftUI in place (tokens, then components, then screens): every page and state matches its mock shot side by side (PT-A1), `scripts/test.sh` and `StyleBoundaryTests` pass (PT-A2), dark only with Glass kept (PT-A3), writes still journaled and `build-review` passed (PT-A4), no made-up data (PT-A5), then the owner's eye pass (PT-A6).
