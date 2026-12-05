@@ -25,10 +25,11 @@ enum PaceTone: Hashable, Sendable, CaseIterable {
 /// A meter with a pace tick (`.mt`, mock S104, D43): a 6 pt `raisedSurface` capsule track, a neutral `meterFill` fill for the
 /// share left, and a 2 x 14 tick at the share of time left in the tone's colour, haloed 2 pt in the fill of the row it sits on
 /// (`ListRowLight`). On a selected row the track is `selectedRowTileFill` and the fill `meterFillHigh`. `big` is the panel's
-/// form (`.mt.big`): 8 high, a 3 wide tick 18 tall, the selected colours always.
+/// form (`.mt.big`): 8 high, a 3 wide tick 18 tall, the selected colours always. `timeLeftShare` nil draws no tick: a window
+/// whose length is not recorded, or one past its reset.
 struct PaceMeter: View {
     let leftShare: Double
-    let timeLeftShare: Double
+    let timeLeftShare: Double?
     var tone: PaceTone = .onPace
     var big = false
 
@@ -45,12 +46,14 @@ struct PaceMeter: View {
                 Capsule().fill(bright ? ColorRole.selectedRowTileFill : ColorRole.raisedSurface)
                 Capsule().fill(bright ? ColorRole.meterFillHigh : ColorRole.meterFill)
                     .frame(width: width * UsageShare.clamped(leftShare))
-                ZStack {
-                    Capsule().fill(light.fill)
-                        .frame(width: tickWidth + 2 * FigureListRole.paceTickHalo, height: tickHeight + 2 * FigureListRole.paceTickHalo)
-                    Capsule().fill(tone.tick).frame(width: tickWidth, height: tickHeight)
+                if let timeLeftShare {
+                    ZStack {
+                        Capsule().fill(light.fill)
+                            .frame(width: tickWidth + 2 * FigureListRole.paceTickHalo, height: tickHeight + 2 * FigureListRole.paceTickHalo)
+                        Capsule().fill(tone.tick).frame(width: tickWidth, height: tickHeight)
+                    }
+                    .position(x: width * UsageShare.clamped(timeLeftShare), y: height / 2)
                 }
-                .position(x: width * UsageShare.clamped(timeLeftShare), y: height / 2)
             }
         }
         .frame(height: height)

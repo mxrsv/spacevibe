@@ -219,7 +219,7 @@ struct AppFrameTests {
             #expect(!page.subtitle.isEmpty)
             #expect(content.headerButton == nil)
         }
-        #expect(FramePage.allCases.filter { !$0.hasInspector } == [.clean, .limits])
+        #expect(FramePage.allCases.filter { !$0.hasInspector } == [.clean])
     }
 
     // MARK: RB-V1 build-review findings

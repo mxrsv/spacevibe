@@ -1,81 +1,83 @@
 import Foundation
 import SwiftUI
 
-/// `SPACEVIBE_SHOT_SCREEN=limits`: after the live frame on Limits, the redesign's Limits page in every
-/// state of RD-R13 from synthetic readings (the reference mock's `LIM` and its states), at a fixed clock, in the frame, in
-/// both looks, dark only (PT4), at the mock's 1440 x 900: `frame-limits-<state>-1440-<look>-dark.png`. Nothing is read: no core, no home, no
-/// defaults. Limits writes nothing, so its write, refused-write and dialog cells are the normal page (the mock's `MOCK.na`).
+/// `SPACEVIBE_SHOT_SCREEN=limits`: the Limits page of the dark mock from synthetic readings at a fixed clock (Sat 14:30, as
+/// the mock's), in the frame, in both looks, dark only (PT4), at 1440 x 900, each named after the mock shot it pairs with
+/// (`out/<name>.png`). Nothing is read: no core, no home, no defaults. Limits writes nothing, so it has no write state.
 ///
-/// - `normal`: Claude Code's 5-hour Window counting down at 42 min, Codex's 5-hour Window faster than time (the hero).
-/// - `selected`: the same, with Codex's 5-hour row selected by the keyboard (the widget's pill lands like this, LC-R7).
-/// - `empty`: Claude Code has no reading yet (Copy Install Command, RD24).
-/// - `scanning`: the first `limits.read` has not answered.
-/// - `error`: Codex's record cannot be read (Try Again); `failed`: the whole read failed with nothing read before.
-/// - `worst`: Claude Code's reading 7 hours old (shown, not judged), its 5-hour Window past its reset, a model Window with no
-///   length; Codex at 4% left and over its weekly limit; a long plan name.
-/// - `many`: ten CLIs, eight of them without limit data on one Unmeasurable line (RD-R10).
-/// - `weekly`: a weekly Window counting at the 24 h lead (H:MM:SS), beside rows that do not count.
+/// - `frame-limits-1440-<look>-dark.png` (`limits`): Claude Code's weekly Window behind pace is the hero and selected; Codex's
+///   5-hour Window counts down its last hour.
+/// - `frame-limits-edge-…` (`limits-edge`): Claude Code's 5-hour Window over the limit (hero, selected), a Window with no
+///   length at 4% left, Codex's reading 8 hours old.
+/// - `frame-limits-measuring-…` (`limits-measuring`): the first `limits.read` has not answered.
+/// - `frame-limits-failed-…` (the states sheet's failed card) and `frame-limits-empty-…` (Claude Code with no status-line
+///   snapshot: Copy Install Command, RD24), which the mock does not draw.
 @MainActor
 enum LimitsFrameShots {
     static func run(into directory: URL) throws {
         for choice in ShotRenderer.appearances {
             for look in ShotRenderer.frameLooks {
                 for scenario in LimitsFrameShotData.Scenario.allCases {
+                    let state = scenario.fileState.map { "-\($0)" } ?? ""
                     try ShotRenderer.write(view(scenario, look: look, choice: choice),
-                                           name: "frame-limits-\(scenario.rawValue)-\(Int(ShotRenderer.size.width))-\(look)",
+                                           name: "frame-limits\(state)-\(Int(ShotRenderer.size.width))-\(look)",
                                            choice: choice, to: directory)
                 }
             }
         }
     }
 
-    private static func view(_ scenario: LimitsFrameShotData.Scenario, look: MaterialLook, choice: AppearanceChoice,
-                             width: CGFloat = ShotRenderer.size.width) -> some View {
-        let cards = scenario.cards
+    private static func view(_ scenario: LimitsFrameShotData.Scenario, look: MaterialLook, choice: AppearanceChoice) -> some View {
+        let page = scenario.page
+        let now = LimitsFrameShotData.now
+        let selection = page.hero?.id
         let sidebar = FrameSidebarValues(values: [.limits: scenario.sidebarValue])
-        let selected = scenario == .selected ? cards.rowIDs.first { $0.hasPrefix("codex:") } : nil
+        let failed: Bool = if case .failed = page.phase { true } else { false }
         return AppFrame(page: .limits, env: AppEnvironment.shared, look: look, sidebarValues: sidebar) { _, _ in
-            FramePageContent(body: AnyView(LimitsCardList(cards: cards, selection: selected, keyboardRow: selected,
-                                                          pinnedNow: LimitsFrameShotData.now)))
+            FramePageContent(
+                hero: failed ? nil : AnyView(LimitsHeroRow(page: page)),
+                searchItems: failed ? nil : "windows",
+                body: AnyView(LimitsListCard(page: page, now: now, selection: selection)),
+                inspector: failed ? nil : AnyView(LimitsPanel(page: page, now: now, selection: selection)),
+                ownsPanel: true)
         }
         .spaceVibeRoot(appearance: AppearanceStore(forced: choice),
                        toasts: ToastCenter(announce: false), env: AppEnvironment.shared)
-        .frame(width: width, height: ShotRenderer.size.height)
+        .frame(width: ShotRenderer.size.width, height: ShotRenderer.size.height)
     }
 }
 
-/// Synthetic limit readings for the Limits shots and tests (S-R2): the mock's `LIM` windows at a fixed clock.
+/// Synthetic limit readings for the Limits shots and tests (S-R2): the mock's `W` Windows at the mock's clock.
 enum LimitsFrameShotData {
     enum Scenario: String, CaseIterable {
-        case normal, selected, empty, scanning, error, failed, worst, many, weekly
+        case normal, edge, measuring, failed, empty
+
+        /// The state part of the shot's name; nil for the mock's default `limits`.
+        var fileState: String? { self == .normal ? nil : rawValue }
 
         var snapshot: FrameSnapshot {
             var snapshot = FrameSnapshot()
-            snapshot.registry = self == .many ? LimitsFrameShotData.manyRegistry : LimitsFrameShotData.registry
+            snapshot.registry = LimitsFrameShotData.registry
             switch self {
-            case .normal, .selected, .many: snapshot.limits = LimitsFrameShotData.normal
+            case .normal: snapshot.limits = LimitsFrameShotData.normal
+            case .edge: snapshot.limits = LimitsFrameShotData.edge
+            case .measuring, .failed: snapshot.limits = nil
             case .empty: snapshot.limits = LimitsFrameShotData.empty
-            case .scanning, .failed: snapshot.limits = nil
-            case .error: snapshot.limits = LimitsFrameShotData.error
-            case .worst: snapshot.limits = LimitsFrameShotData.worst
-            case .weekly: snapshot.limits = LimitsFrameShotData.weekly
             }
             return snapshot
         }
 
         var state: FrameSourceState {
             switch self {
-            case .scanning: .loading
+            case .measuring: .loading
             case .failed: .failed("The core could not be started.")
             default: .ready
             }
         }
 
-        var weeklyLead: WeeklyCountdownLead { self == .weekly ? .hours24 : .standard }
-
         var world: FrameWorld { FrameWorld(snapshot: snapshot, now: LimitsFrameShotData.now) }
 
-        var cards: LimitsCards { LimitsCards(world: world, state: state, now: LimitsFrameShotData.now, weeklyLead: weeklyLead) }
+        var page: LimitsPage { LimitsPage(world: world, state: state, now: LimitsFrameShotData.now, weeklyLead: .standard) }
 
         /// What the sidebar shows beside Limits: the same figure the hero reads (AR3).
         var sidebarValue: FrameSidebarValue {
@@ -85,18 +87,12 @@ enum LimitsFrameShotData {
         }
     }
 
-    /// 2026-11-19 17:30 local time, so the reset clock times read like the mock's.
-    static let now: Date = Calendar.current.date(from: DateComponents(year: 2026, month: 11, day: 19, hour: 17, minute: 30)) ?? Date()
+    /// Saturday 2026-11-28 14:30 local time, the mock's "now".
+    static let now: Date = Calendar.current.date(from: DateComponents(year: 2026, month: 11, day: 28, hour: 14, minute: 30)) ?? Date()
 
     static let all = CoreRegistrySupports(skill: true, agent: true, hook: true, rule: true, logs: true, limits: true)
     static let registry = [CoreRegistryCLI(id: "claude", name: "Claude Code", supports: all),
                            CoreRegistryCLI(id: "codex", name: "Codex", supports: all)]
-    /// Ten CLIs: the two the engine reads, and eight that keep no limit record SpaceVibe can read.
-    static let manyRegistry = registry + ["Cursor CLI", "Copilot CLI", "opencode", "Amp", "Antigravity CLI", "Kiro", "Qwen Code", "Aider"]
-        .enumerated().map { index, name in
-            CoreRegistryCLI(id: "cli\(index + 2)", name: name,
-                            supports: CoreRegistrySupports(skill: true, agent: index % 2 == 0, hook: index % 3 == 0, rule: false, logs: true, limits: false))
-        }
 
     static func window(_ id: String, _ minutes: Int?, used: Double, resetsIn minutesLeft: Double, scope: String? = nil,
                        current: Bool = true) -> CoreLimitWindow {
@@ -110,39 +106,30 @@ enum LimitsFrameShotData {
                         at: state == .measured ? now.timeIntervalSince1970 - minutes * 60 : nil, windows: state == .measured ? windows : [])
     }
 
-    static let claudeFiveHour = window("five_hour", 300, used: 62, resetsIn: 42)
-    static let claudeWeekly = window("seven_day", 10080, used: 31, resetsIn: 6480)
-    static let codexFiveHour = window("primary", 300, used: 23, resetsIn: 246)
-    static let codexWeekly = window("secondary", 10080, used: 48, resetsIn: 4800)
+    // The mock's default Windows (`W.cc5`, `ccw`, `cx5`, `cxw`): share left 64, 77, 71, 66; time left 43, 88, 16, 61.
+    static let claudeFiveHour = window("five_hour", 300, used: 36, resetsIn: 128.5)
+    static let claudeWeekly = window("seven_day", 10080, used: 23, resetsIn: 6 * 1440 + 4 * 60)
+    static let codexFiveHour = window("primary", 300, used: 29, resetsIn: 48)
+    static let codexWeekly = window("secondary", 10080, used: 34, resetsIn: 4 * 1440 + 6 * 60)
 
     static let normal = CoreLimitsResult(limits: [
-        entry(.claude, [claudeFiveHour, claudeWeekly], source: .claudeStatusline, readAgo: 12),
-        entry(.codex, [codexFiveHour, codexWeekly], plan: "pro", readAgo: 3),
+        entry(.claude, [claudeFiveHour, claudeWeekly], source: .claudeStatusline, readAgo: 4),
+        entry(.codex, [codexFiveHour, codexWeekly], plan: "pro", readAgo: 11),
         // `limits.read` still answers for Gemini CLI; the registry does not list it, so it never shows (RD21).
         entry(.gemini, [], readAgo: 0, state: .notMeasurable),
     ])
 
+    // The mock's edge Windows (`W.e5`, `ew`, `eo`, `exw`): over the limit, on pace, 4% left with no length, a reading 8 h old.
+    static let edge = CoreLimitsResult(limits: [
+        entry(.claude, [window("five_hour", 300, used: 100.4, resetsIn: 114), window("seven_day", 10080, used: 19, resetsIn: 3 * 1440 + 20 * 60),
+                        window("opus_only", nil, used: 96, resetsIn: 2 * 1440 + 3 * 60)],
+              source: .claudeCache, readAgo: 3),
+        entry(.codex, [window("secondary", 10080, used: 37, resetsIn: 4 * 1440 + 6 * 60)], plan: "pro", readAgo: 8 * 60),
+    ])
+
+    /// Claude Code has no status-line snapshot yet (RD24); Codex reads as normal.
     static let empty = CoreLimitsResult(limits: [
         entry(.claude, [], readAgo: 0, state: .notRecorded),
-        entry(.codex, [window("primary", 300, used: 12, resetsIn: 246), codexWeekly], plan: "pro", readAgo: 3),
-    ])
-
-    static let error = CoreLimitsResult(limits: [
-        entry(.claude, [claudeFiveHour, claudeWeekly], source: .claudeStatusline, readAgo: 12),
-        entry(.codex, [], readAgo: 0, state: .unreadable),
-    ])
-
-    static let worst = CoreLimitsResult(limits: [
-        entry(.claude, [window("five_hour", 300, used: 62, resetsIn: -20, current: false), claudeWeekly,
-                        window("weekly", nil, used: 30.5, resetsIn: 6480, scope: "Fable")],
-              source: .claudeStatusline, readAgo: 7 * 60),
-        entry(.codex, [window("primary", 300, used: 96, resetsIn: 246), window("secondary", 10080, used: 104.5, resetsIn: 4800)],
-              plan: "Business (annual, 150 seats, invoiced through the reseller)", readAgo: 3),
-    ])
-
-    static let weekly = CoreLimitsResult(limits: [
-        entry(.claude, [window("five_hour", 300, used: 20, resetsIn: 180), window("seven_day", 10080, used: 88, resetsIn: 23 * 60 + 12.1)],
-              source: .claudeStatusline, readAgo: 12),
-        entry(.codex, [codexFiveHour, codexWeekly], plan: "pro", readAgo: 3),
+        entry(.codex, [codexFiveHour, codexWeekly], plan: "pro", readAgo: 11),
     ])
 }

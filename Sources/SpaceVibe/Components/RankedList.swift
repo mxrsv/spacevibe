@@ -390,7 +390,8 @@ struct GroupHeadNote: View {
 /// (13 pt 500 title at the left, 12 pt `ink3` caption at the right) and the rows, which scroll inside the card (D14 O6). The
 /// rows' column sits 12 in, so a row's highlight bleeds 8 past the text edge. `fades` adds the 28 pt bottom fade of a
 /// compact window (S98). `banner` sits over the card head (the stale banner, mock S75); `foot` under the rows, pinned to the
-/// card's bottom (the reading foot, S73).
+/// card's bottom (the reading foot, S73). `headTrailing` puts a view where the caption goes (Limits' meter key);
+/// `hugsRows` makes the card as tall as its rows while they fit, scrolling inside it only when they do not (mock L4).
 struct ListCard<Rows: View, Banner: View, Foot: View>: View {
     let title: String
     var caption = ""
@@ -398,6 +399,22 @@ struct ListCard<Rows: View, Banner: View, Foot: View>: View {
     let rows: Rows
     let banner: Banner
     let foot: Foot
+    private var trailing: AnyView?
+    private var hugs = false
+
+    /// The card head's right end is `view` instead of the caption.
+    func headTrailing<V: View>(@ViewBuilder _ view: () -> V) -> ListCard {
+        var copy = self
+        copy.trailing = AnyView(view())
+        return copy
+    }
+
+    /// The card is as tall as its rows while they fit.
+    func hugsRows() -> ListCard {
+        var copy = self
+        copy.hugs = true
+        return copy
+    }
 
     init(_ title: String, caption: String = "", fades: Bool = false, @ViewBuilder rows: () -> Rows, @ViewBuilder banner: () -> Banner,
          @ViewBuilder foot: () -> Foot) {
@@ -415,13 +432,24 @@ struct ListCard<Rows: View, Banner: View, Foot: View>: View {
             HStack(alignment: .firstTextBaseline, spacing: SpaceRole.step12) {
                 Text(title).typeRole(.bodyMedium).foregroundStyle(ColorRole.ink).lineLimit(1)
                 Spacer(minLength: 0)
-                if !caption.isEmpty { FigureText(caption, role: .quiet).foregroundStyle(ColorRole.ink3).lineLimit(1) }
+                if let trailing {
+                    trailing
+                } else if !caption.isEmpty {
+                    FigureText(caption, role: .quiet).foregroundStyle(ColorRole.ink3).lineLimit(1)
+                }
             }
             .padding(.horizontal, SpaceRole.step20)
             .padding(.bottom, SpaceRole.step8)
-            SpaceVibeScrollView {
-                VStack(spacing: 0) { rows }
-                    .padding(.horizontal, SpaceRole.step12)
+            Group {
+                if hugs {
+                    // The hidden copy only measures the rows at the card's width; the scroll view draws them.
+                    HuggingRowsLayout {
+                        rowStack.hidden().accessibilityHidden(true).allowsHitTesting(false)
+                        SpaceVibeScrollView { rowStack }
+                    }
+                } else {
+                    SpaceVibeScrollView { rowStack }
+                }
             }
             .overlay(alignment: .bottom) {
                 if fades {
@@ -437,6 +465,29 @@ struct ListCard<Rows: View, Banner: View, Foot: View>: View {
         .background(ColorRole.groupSurface, in: CornerRoleShape(.radius(RadiusRole.step14)))
         .overlay(CornerRoleShape(.radius(RadiusRole.step14)).strokeBorder(ColorRole.hairline, lineWidth: StrokeRole.hairline))
         .clipShape(CornerRoleShape(.radius(RadiusRole.step14)))
+    }
+
+    private var rowStack: some View {
+        VStack(spacing: 0) { rows }
+            .padding(.horizontal, SpaceRole.step12)
+    }
+}
+
+/// `ListCard.hugsRows`: two subviews, the rows to measure and the scroll view that draws them. The height is the rows' own
+/// height at the offered width, capped by the height offered, so the card hugs short lists and scrolls long ones.
+private struct HuggingRowsLayout: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let rows = subviews.first else { return .zero }
+        let width = proposal.width
+        let natural = rows.sizeThatFits(ProposedViewSize(width: width, height: nil))
+        let height = proposal.height.map { min($0, natural.height) } ?? natural.height
+        return CGSize(width: width ?? natural.width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for subview in subviews {
+            subview.place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(width: bounds.width, height: bounds.height))
+        }
     }
 }
 

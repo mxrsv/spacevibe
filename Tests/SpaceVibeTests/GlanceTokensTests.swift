@@ -49,8 +49,8 @@ struct GlanceTokensTests {
         let now = LimitsFrameShotData.now
         let counting = GlanceCountdown.counting(LimitsFrameShotData.normal.limits, now: now, weeklyLead: .standard)
         let window = try #require(counting.first)
-        let cards = LimitsFrameShotData.Scenario.normal.cards
-        #expect(cards.rowIDs.contains(window.id))
+        let page = LimitsFrameShotData.Scenario.normal.page
+        #expect(page.rowIDs.contains(window.id))
     }
 
     @Test("every strip the controller lays out or measures draws with the controller's tokens, so a slot outline matches the widget")

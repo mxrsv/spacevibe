@@ -92,11 +92,11 @@ enum FramePage: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// Whether the page has a right panel (the mock's split): Clean and Limits have none.
+    /// Whether the page has a right panel (the mock's split): Clean has none.
     var hasInspector: Bool {
         switch self {
-        case .inbox, .skills, .subagents, .hooks, .rules, .activity: true
-        case .clean, .limits: false
+        case .inbox, .skills, .subagents, .hooks, .rules, .limits, .activity: true
+        case .clean: false
         }
     }
 }

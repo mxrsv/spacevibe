@@ -53,6 +53,12 @@ enum PanelRole {
     static let notePaddingHorizontal = SpaceRole.step16
     static let noteGap = SpaceRole.step8
     static let noteIconDrop = SpaceRole.step2
+    /// A fact row (`.lm-kv li`): 40 high, the label in a 112 column, 8 to the value.
+    static let factRowHeight = SizeRole.listRow
+    static let factLabelColumn: CGFloat = 112
+    static let factGap = SpaceRole.step8
+    /// The verdict under the big meter (`.lm-verdict`): the badge 8 before its sentence.
+    static let verdictGap = SpaceRole.step8
     /// The action group (`.sec.actions`): buttons 6 apart.
     static let actionGap = SpaceRole.step6
 
@@ -99,6 +105,23 @@ enum PendingRole {
     static let skeletonTaskSubHeight: CGFloat = 10
     static let skeletonTaskSubWidth: CGFloat = 150
     static let skeletonTaskNameWidths: [CGFloat] = [128, 104, 142, 116, 98, 134]
+    /// The Window rows while Limits measures (`limits.mjs` `skRow`): a name block whose width cycles, a 26 wide share block,
+    /// a 54 × 10 reset block; the group head's 120 × 10 note block.
+    static let skeletonWindowNameWidths: [CGFloat] = [52, 64, 58, 46]
+    static let skeletonShareWidth: CGFloat = 26
+    static let skeletonResetWidth: CGFloat = 54
+    static let skeletonSmallHeight: CGFloat = 10
+    static let skeletonHeadNoteWidth: CGFloat = 120
+    /// The pending panel (`mPanel`): a 26 tile and a 150 × 15 title, a 190 × 11 sub-line, 46 / 70 × 17 figures, a 300 × 11
+    /// sentence 12 under the meter.
+    static let skeletonTileSide: CGFloat = 26
+    static let skeletonTitleWidth: CGFloat = 150
+    static let skeletonTitleHeight: CGFloat = 15
+    static let skeletonSubWidth: CGFloat = 190
+    static let skeletonFigureWidths: [CGFloat] = [46, 46, 70]
+    static let skeletonFigureHeight: CGFloat = 17
+    static let skeletonProseWidth: CGFloat = 300
+    static let skeletonProseTop = SpaceRole.step12
 }
 
 /// The overlays (`overlay-parts.mjs`): the toast, the confirmation and the menus.
