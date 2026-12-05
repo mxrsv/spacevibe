@@ -211,3 +211,13 @@ extension Text {
     /// The `Text`-returning form, for concatenation.
     func typeRole(_ role: TypeRole) -> Text { font(role.font).tracking(role.tracking) }
 }
+
+// The right panel's and the state cards' text that the roles above do not hold (PT-R2, part C).
+extension TypeRole {
+    /// A panel title that is a command or a pattern: the system monospace at 14, 500, on the panel title's line.
+    static let panelTitleMono = TypeRole(size: Scale.bodySize, lineHeight: 22.1, weight: .medium, face: .mono)
+    /// Panel prose and a confirmation's consequence (`.prose`, `p.ov-why`): small 13 on a 1.55 line.
+    static let panelProse = TypeRole(size: Scale.smallSize, lineHeight: 20.15, weight: .regular, face: .text)
+    /// A path inside a sentence of small text (`.sf-card code`): the system monospace at 13.
+    static let smallMono = TypeRole(size: Scale.smallSize, lineHeight: 18.2, weight: .regular, face: .mono)
+}

@@ -81,6 +81,10 @@ enum ShotRenderer {
                 try InboxShots.run(into: directory)
                 exit(0)
             }
+            if screen == MockPartsCSpecimen.shotScreen {
+                try write(MockPartsCSpecimen.shot(), name: screen, choice: .dark, to: directory, fullHeight: true)
+                exit(0)
+            }
             if let pages = framePages(forScreen: screen) {
                 try requireSyntheticHome(environment)
                 try writeFrame(on: pages, into: directory)
