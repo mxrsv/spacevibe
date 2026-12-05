@@ -350,6 +350,7 @@ const LUCIDE_GLYPHS = [
   ['key', 'the Secrets capability of a rule'],
   ['layers', 'the Skills page; a skill'],
   ['link', 'an item a CLI reads through another folder (via)'],
+  ['link-off', 'a dead hook: the script it points at is missing (the mock\'s `unlink`)'],
   ['list-checks', 'a checklist'],
   ['list-filter', 'a job tile that filters the list; the Filter button'],
   ['loader-circle', 'work in progress (the ring that rotates)'],

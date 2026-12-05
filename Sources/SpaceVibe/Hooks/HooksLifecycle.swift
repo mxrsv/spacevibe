@@ -1,9 +1,10 @@
 import Foundation
 
-/// The lifecycle the Hooks page groups by (RD-R10 "Hook events"): every event the core reports (`loadout.rows` `events`, 17
-/// Claude Code and 10 Codex events today, `core/internal/inventory/types.go`), in firing order. Pure.
+/// The lifecycle the Hooks list groups by (RD-R10 "Hook events", the mock's `EVENTS`): every event the core reports
+/// (`loadout.rows` `events`, 17 Claude Code and 10 Codex events today, `core/internal/inventory/types.go`), in firing order.
+/// Pure.
 enum HooksLifecycle {
-    /// The six events every CLI with Hooks shares; the strip always draws them, with or without a Hook.
+    /// The six events every CLI with Hooks shares: the firing order an older core with no event lists falls back to.
     static let commonEvents = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Notification", "Stop"]
 
     /// The firing order of every event the CLIs report, `registry` order first. Each CLI lists its own events in its firing
@@ -27,13 +28,6 @@ enum HooksLifecycle {
     /// so the stage is the event itself; a CLI with its own words (Cursor's `beforeShellExecution` is PreToolUse in the mock)
     /// adds its mapping here when the registry gets it.
     static func stage(of event: String, cli: String) -> String { event }
-
-    /// The events the strip draws: the common six and every other event that has a Hook, in firing order. An event the
-    /// lists do not name (a newer CLI) goes at the end.
-    static func strip(order: [String], stagesWithHooks: Set<String>) -> [String] {
-        let shown = order.filter { commonEvents.contains($0) || stagesWithHooks.contains($0) }
-        return shown + stagesWithHooks.subtracting(shown).sorted()
-    }
 
     /// A stage's place in the firing order; an unknown one sorts last.
     static func rank(_ stage: String, in order: [String]) -> Int { order.firstIndex(of: stage) ?? order.count }

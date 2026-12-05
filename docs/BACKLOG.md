@@ -70,7 +70,7 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Spac
 ## Components
 
 - [ ] **BL-COMP-1** One `PageHeader`, aligned to the top (`RD58`) · `P1` `ui` · from BL1
-  - [HooksList.swift](../Sources/SpaceVibe/Hooks/HooksList.swift) and [RulesList.swift](../Sources/SpaceVibe/Rules/RulesList.swift) align their heroes `.bottom` (Clean's hero row is the dark mock's since PT-R4). → Extract a shared `PageHeader` built on `HStack(alignment: .top, ...)`.
+  - [RulesList.swift](../Sources/SpaceVibe/Rules/RulesList.swift) aligns its hero `.bottom` (Clean's and Hooks' hero rows are the dark mock's since PT-R4). → Extract a shared `PageHeader` built on `HStack(alignment: .top, ...)`.
 - [ ] **BL-COMP-2** Hero line height and gap · `P1` `ui` · from BL1
   - The audit recorded the fix only. → Raise `TypeRole.hero` line height from `44` to `48` in [TypeRole.swift](../Sources/SpaceVibe/Tokens/TypeRole.swift) and the `PageHero` gap from `step2` to `step4`.
 - [ ] **BL-COMP-3** One surface per popover · `P1` `ui` · from BL2
@@ -111,8 +111,8 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Spac
   - The audit recorded the fix only. → Adopt `RowTableHead` on those lists.
 - [ ] **BL-COMP-21** Same `.rowStripe` parity on every list · `P4` `ui` · from housekeeping
   - Activity stripes differ from Skills, Hooks and Rules. → Normalize the parity.
-- [ ] **BL-COMP-22** `.pending` looks the same in both usage cells · `P4` `ui` · from housekeeping
-  - `SessionsCell.swift` was deleted with the Skills body of the dark mock port; Skills and Subagents draw `.pending` as skeleton rows, and [RunsCell.swift](../Sources/SpaceVibe/Components/RunsCell.swift) renders it differently. → Align them.
+- [x] **BL-COMP-22** `.pending` looks the same in both usage cells · `P4` `ui` · from housekeeping
+  - `SessionsCell.swift` was deleted with the Skills body of the dark mock port; Skills and Subagents draw `.pending` as skeleton rows, and `RunsCell` rendered it differently. → Align them. Shipped with the Hooks body of the dark mock port: `RunsCell` is deleted and a Hook row draws `.pending` as a skeleton block too.
 - [ ] **BL-COMP-23** Pace tick lives in `ShareMeter` · `P4` `refactor` · from housekeeping
   - `WindowMeter` draws its own pace tick. → Merge it into [ShareMeter.swift](../Sources/SpaceVibe/Components/ShareMeter.swift).
 - [ ] **BL-COMP-24** Button size reaches the label through the environment · `P4` `refactor` · from housekeeping
@@ -172,22 +172,22 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Spac
 
 ## Hooks
 
-- [ ] **BL-HOOKS-1** Lifecycle strip follows the CLI filter · `P1` `bug` · from BL4
-  - [HooksListModel.swift](../Sources/SpaceVibe/Hooks/HooksListModel.swift) computes the `LifecycleStrip` nodes across every CLI whatever the filter. → Filter the nodes by the active CLI.
-- [ ] **BL-HOOKS-2** An event with no hook does not open a blank list · `P1` `bug` · from BL4
-  - A `count == 0` node can be clicked into a blank header with no empty state and no way out. → Disable `0` nodes, or render an empty state with `Show All Events`.
-- [ ] **BL-HOOKS-3** `Script missing` wins over 7-day errors · `P1` `bug` · from BL4
-  - `statusLine` lets `errorsLastWeek` hide a `dead` hook. → Check `.dead` first.
-- [ ] **BL-HOOKS-4** Sidebar severity matches the rows · `P1` `bug` · from BL4
-  - [FrameWorld.swift](../Sources/SpaceVibe/Shell/FrameWorld.swift) marks the sidebar Hooks item `.critical` when the rows are only `neverRan`. → Use `.attention` when no hook is dead.
+- [x] **BL-HOOKS-1** Lifecycle strip follows the CLI filter · `P1` `bug` · from BL4
+  - `HooksListModel` computed the `LifecycleStrip` nodes across every CLI whatever the filter. → Filter the nodes by the active CLI. Closed by the dark mock port: the strip is gone; the list groups by event under the agent pick.
+- [x] **BL-HOOKS-2** An event with no hook does not open a blank list · `P1` `bug` · from BL4
+  - A `count == 0` node can be clicked into a blank header with no empty state and no way out. → Disable `0` nodes, or render an empty state with `Show All Events`. Closed by the dark mock port: no strip; a pill or agent pick that leaves no row says so in the list.
+- [x] **BL-HOOKS-3** `Script missing` wins over 7-day errors · `P1` `bug` · from BL4
+  - `statusLine` let `errorsLastWeek` hide a `dead` hook. → Check `.dead` first. Shipped: a dead Hook carries the missing-script marker in the list and the panel checks dead before failing.
+- [x] **BL-HOOKS-4** Sidebar severity matches the rows · `P1` `bug` · from BL4
+  - [FrameWorld.swift](../Sources/SpaceVibe/Shell/FrameWorld.swift) marked the sidebar Hooks item `.critical` when the rows were only `neverRan`. → Use `.attention` when no hook is dead. Shipped: the Hooks figure is the dead Hooks (the page's hero), critical only when one is dead.
 - [ ] **BL-HOOKS-5** 7-day runs and errors sparkline in the inspector · `P2` `ui` · from BL8
-  - `cliCells[].last7Days` is on the wire; [HooksInspector.swift](../Sources/SpaceVibe/Hooks/HooksInspector.swift) never draws it. → Add a compact neutral-bar sparkline. No core change.
+  - `cliCells[].last7Days` is on the wire; the Hooks panel ([HooksPanel.swift](../Sources/SpaceVibe/Hooks/HooksPanel.swift)) shows only its error total. → Add a compact neutral-bar sparkline. No core change.
 - [ ] **BL-HOOKS-6** Reveal a hook's script in Finder · `P2` `ui` · from BL9
-  - `hook.paths` is returned by [types.go](../core/internal/inventory/types.go) and not shown, dead paths included. → Show the paths and add `Reveal in Finder`.
+  - `hook.paths` is returned by [types.go](../core/internal/inventory/types.go) and not shown, dead paths included; the panel's `Reveal in Finder` shows only the settings file. → Show the script paths and reveal the script.
 - [ ] **BL-HOOKS-7** Inspector shows `timeout`, `async`, `skillOverride` and read-only · `P2` `ui` · from BL9
-  - The core returns this metadata; the inspector hides it. → Show it, with a `Read-only (Codex / plugin)` label where it applies.
-- [ ] **BL-HOOKS-8** List cleans up when it leaves · `P4` `refactor` · from housekeeping
-  - `HooksList` in [HooksList.swift](../Sources/SpaceVibe/Hooks/HooksList.swift) has no `.onDisappear` cleanup. → Add it.
+  - The core returns this metadata; the Hooks panel hides it (its sub-line already says read-only for a project or plugin Hook). → Show it.
+- [x] **BL-HOOKS-8** List cleans up when it leaves · `P4` `refactor` · from housekeeping
+  - `HooksList` had no `.onDisappear` cleanup. → Add it. Shipped: the list card closes the agent menu when it leaves.
 
 ## Rules
 

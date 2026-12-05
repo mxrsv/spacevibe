@@ -1,11 +1,13 @@
 import Foundation
 
-/// The in-memory engine the redesign's Hooks shots read (`HooksFrameShots`): the reference mock's Hook set (`src/a-core.js`
-/// HOOKS, synthetic names only, S-R2) in each page state the fixture home cannot hold. Never used outside shot mode.
+/// The in-memory engine the Hooks shots read (`HooksFrameShots`): the dark mock's Hook set (`src/pages/hooks.mjs` `H`, synthetic
+/// names only, S-R2) in each page state the fixture home cannot hold. Never used outside shot mode.
 final class HooksShotCore: CoreService, @unchecked Sendable {
     enum Scenario: String, CaseIterable, Sendable {
         /// The mock's set at 2 CLIs.
         case normal
+        /// The mock's set, then every `loadout.rows` after `failLaterReads` fails: the rows are the last reading.
+        case stale
         /// The same set with the registry at 10 CLIs (RD-R10: one shape).
         case many
         /// No Hook in any CLI.
@@ -26,6 +28,9 @@ final class HooksShotCore: CoreService, @unchecked Sendable {
     private let lock = NSLock()
     /// Members a shot removed: the next `loadout.rows` leaves them out, as the real core would.
     private var removed: Set<String> = []
+    /// The stale scenario's later reads fail from here on (the shot sets it once the page has read).
+    private var failsReads = false
+    func failLaterReads() { lock.withLock { failsReads = true } }
 
     init(_ scenario: Scenario) { self.scenario = scenario }
 
@@ -51,10 +56,13 @@ final class HooksShotCore: CoreService, @unchecked Sendable {
 
     func loadoutRows() async throws -> CoreLoadoutRows {
         if scenario == .failed { throw CoreError("~/.claude/settings.json and ~/.codex/hooks.json could not be read.", status: 500) }
+        if scenario == .stale, lock.withLock({ failsReads }) { throw CoreError("The core stopped before it answered.", status: 500) }
         let registry = scenario == .many ? Self.registry10 : Self.registry2
         let hooks: [CoreInventoryHook] = switch scenario {
         case .empty: []
         case .worst: Self.worst
+        // While the scan runs the core counts nothing yet: every counted cell reads Scanning.
+        case .scanning: Self.sample.map(Self.scanning)
         case .error: Self.sample.filter { $0.cli == .claude }.map { Self.withCodex($0, .unknown) }
         default: Self.sample
         }
@@ -163,19 +171,18 @@ final class HooksShotCore: CoreService, @unchecked Sendable {
     /// The mock's `seenOf` for its sample: about eighty days before the shots' week.
     static let firstSeen = "2026-09-03T10:00:00Z"
 
-    /// The mock's HOOKS, in its order.
+    /// The dark mock's `H`, in its order (`src/pages/hooks.mjs`): runs and errors as it draws them, the errors also the last 7
+    /// days' (the mock's "Errored in 7 days").
     static let sample: [CoreInventoryHook] = [
-        hook("h1", event: "PreToolUse", matcher: "Bash", command: "~/.claude/hooks/lint-staged.sh", dead: true, cells: counted(0)),
-        hook("h2", event: "Stop", command: "~/bin/notify-done.sh", dead: true, cells: counted(0)),
-        hook("h3", event: "PreToolUse", matcher: "Bash", command: "python3 ~/.claude/hooks/guard.py", avg: 38, cells: counted(1204, errors: 6)),
-        hook("h4", event: "PostToolUse", matcher: "Edit|Write", command: "~/.claude/hooks/post-edit-format.sh", avg: 214, cells: counted(812, errors: 14, last7: 14)),
-        hook("h5", event: "SessionStart", command: "~/.claude/hooks/load-context.sh", avg: 120, cells: counted(96)),
-        hook("h6", event: "UserPromptSubmit", command: "~/.claude/hooks/prompt-log.sh", cells: counted(0)),
-        hook("h7", event: "Notification", command: "osascript -e 'display notification \"Done\"'", avg: 61, cells: counted(45)),
-        hook("h8", cli: .codex, event: "PreToolUse", matcher: "shell", command: "~/.codex/hooks/guard.sh", cells: codexUnmeasurable),
-        hook("h12", event: "PostToolUse", matcher: "Edit", command: "$CLAUDE_PROJECT_DIR/.claude/hooks/lint.sh", project: "~/work/payments-web",
-             avg: 90, cells: counted(22, last: "2026-11-20")),
-        hook("h9", cli: .codex, event: "SessionStart", command: "~/.codex/hooks/load-context.sh", cells: codexUnmeasurable),
+        hook("h1", event: "PreToolUse", matcher: "Bash", command: "~/.claude/hooks/guard-destructive.sh", cells: counted(412)),
+        hook("h2", event: "PreToolUse", matcher: "Edit|Write", command: "~/.claude/hooks/block-env-edit.sh", cells: counted(96, errors: 3, last7: 3)),
+        hook("h3", event: "PostToolUse", matcher: "Edit|Write", command: "prettier --write \"$FILE\"", cells: counted(1204, errors: 17, last7: 17)),
+        hook("h4", event: "SessionStart", command: "~/.claude/hooks/load-context.sh", cells: counted(58)),
+        hook("h5", event: "Stop", command: "~/.claude/hooks/notify-done.sh", cells: counted(203)),
+        hook("h6", cli: .codex, event: "Stop", command: "~/.codex/hooks/notify-done.sh", cells: codexUnmeasurable),
+        hook("h7", event: "Stop", command: "~/old-dotfiles/notify.sh", dead: true, cells: counted(0)),
+        hook("h8", event: "PostToolUse", matcher: "Edit", command: "~/tools/tsc-watch.sh", dead: true, cells: counted(0)),
+        hook("h9", event: "PostToolUse", matcher: "Edit", command: "echo checked", project: "~/work/spacevibe-bench", cells: counted(0)),
     ]
 
     /// The mock's break-ui changes (`src/x-data.js`) plus 50 more Hooks spread over every event, a quoted script path with
@@ -206,6 +213,12 @@ final class HooksShotCore: CoreService, @unchecked Sendable {
         }
         return hooks
     }()
+
+    private static func scanning(_ hook: CoreInventoryHook) -> CoreInventoryHook {
+        var copy = hook
+        for (cli, cell) in copy.cliCells ?? [:] { if case .runs = cell { copy.cliCells?[cli] = .scanning } }
+        return copy
+    }
 
     private static func withCodex(_ hook: CoreInventoryHook, _ cell: CoreCLICell) -> CoreInventoryHook {
         var copy = hook

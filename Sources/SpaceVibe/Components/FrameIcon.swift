@@ -92,6 +92,8 @@ enum FrameIcon: CaseIterable, Sendable {
     case limits
     /// An item a CLI reads through another folder (via) (Lucide `link`).
     case link
+    /// A dead hook: the script it points at is missing (the mock's `unlink`) (Lucide `link-off`).
+    case linkOff
     /// A checklist (Lucide `list-checks`).
     case listChecks
     /// A job tile that filters the list; the Filter button (Lucide `list-filter`).
@@ -200,6 +202,7 @@ enum FrameIcon: CaseIterable, Sendable {
         case .infoFill: .info
         case .limits: .gauge
         case .link: .link
+        case .linkOff: .linkOff
         case .listChecks: .listChecks
         case .listFilter: .listFilter
         case .lockKey: .key
