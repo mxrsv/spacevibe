@@ -34,6 +34,12 @@ enum ShotRenderer {
                 try writeFrameGalleries(into: directory)
                 exit(0)
             }
+            // PT-R2 part A: the dark mock's chrome and buttons in every state (`MockPartsASpecimen`).
+            if screen == "parts-a" {
+                try write(MockPartsASpecimen().spaceVibeRoot(appearance: AppearanceStore(forced: .dark), toasts: ToastCenter(announce: false)),
+                          name: "parts-a", choice: .dark, to: directory, fullHeight: true)
+                exit(0)
+            }
             // Hooks draws each of its page states from in-memory data (RB-R3, `HooksFrameShots`).
             if screen == FramePage.hooks.rawValue {
                 try requireSyntheticHome(environment)
