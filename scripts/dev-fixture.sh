@@ -37,6 +37,9 @@ SCRATCH="${SPACEVIBE_BUILD_PATH:-/tmp/spacevibe-build-dev-fixture}"
 echo "==> swift build (scratch ${SCRATCH})"
 swift build --scratch-path "${SCRATCH}"
 BIN="$(swift build --scratch-path "${SCRATCH}" --show-bin-path)/SpaceVibe"
+# The app's rpath is @executable_path/../Frameworks, the bundle layout build-app.sh makes. The raw binary sits beside
+# Sparkle.framework instead, so dyld is told where to look, or the binary aborts before main.
+export DYLD_FRAMEWORK_PATH="$(dirname "${BIN}")"
 # The raw binary is not a bundle, so the Go core goes next to it and SPACEVIBE_CORE_BINARY names it.
 export SPACEVIBE_CORE_BINARY="${SCRATCH}/spacevibe-core/spacevibe"
 scripts/build-core.sh "${SPACEVIBE_CORE_BINARY}"
