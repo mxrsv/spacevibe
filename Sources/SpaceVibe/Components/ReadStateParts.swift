@@ -165,3 +165,47 @@ struct StaleBanner<Action: View>: View {
         .accessibilityElement(children: .contain)
     }
 }
+
+/// A ranked list row while the scan counts (`states.mjs` `skRow`, mock S73): skeleton blocks where the rank tile, the name,
+/// each agent tile and the count go, no meter. `index` picks the name width so the column does not look ruled. Put it inside
+/// a `ListRowSurface`.
+struct RankedSkeletonColumns: View {
+    let index: Int
+    let agents: Int
+
+    var body: some View {
+        let widths = PendingRole.skeletonNameWidths
+        HStack(spacing: SpaceRole.step12) {
+            SkeletonBlock(width: PendingRole.skeletonRankWidth, height: PendingRole.skeletonRankHeight)
+                .frame(width: FigureListRole.rankColumn, alignment: .leading)
+            SkeletonBlock(width: widths[index % widths.count], height: PendingRole.skeletonLineHeight,
+                          corner: .radius(PendingRole.skeletonLineCorner))
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: SpaceRole.step4) {
+                ForEach(0..<agents, id: \.self) { _ in SkeletonBlock(width: SizeRole.agentTileSide, height: SizeRole.agentTileSide) }
+            }
+            Color.clear.frame(width: FigureListRole.meterColumn, height: 0)
+            SkeletonBlock(width: PendingRole.skeletonNumberWidth, height: PendingRole.skeletonLineHeight,
+                          corner: .radius(PendingRole.skeletonLineCorner))
+                .frame(width: FigureListRole.numberColumn, alignment: .trailing)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Counting")
+    }
+}
+
+/// A panel task row while the scan counts (`pendingTask`): a name block over a sub-line block. Put it in a `PanelTaskList`.
+struct PanelSkeletonTaskRow: View {
+    let index: Int
+
+    var body: some View {
+        let widths = PendingRole.skeletonTaskNameWidths
+        VStack(alignment: .leading, spacing: PanelRole.taskTextGap) {
+            SkeletonBlock(width: widths[index % widths.count], height: PendingRole.skeletonTaskNameHeight,
+                          corner: .radius(PendingRole.skeletonLineCorner))
+            SkeletonBlock(width: PendingRole.skeletonTaskSubWidth, height: PendingRole.skeletonTaskSubHeight,
+                          corner: .radius(PendingRole.skeletonLineCorner))
+        }
+        .accessibilityHidden(true)
+    }
+}

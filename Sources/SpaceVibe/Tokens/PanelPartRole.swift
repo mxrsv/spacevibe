@@ -86,6 +86,19 @@ enum PendingRole {
     static let staleLeading = SpaceRole.step12
     static let staleGap = SpaceRole.step8
     static let staleBottom = SpaceRole.step12
+    /// The skeleton rows of a list while a scan counts (`states.mjs` `skRow`, mock S73): a 24 × 22 rank block, a name block
+    /// 11 high whose width cycles through `skeletonNameWidths`, 20 pt agent blocks, an 18 × 11 number block; corners 6 and 4 (the mock's 5 is off the D47 radius scale).
+    static let skeletonRankWidth = SizeRole.badgeHeight
+    static let skeletonRankHeight: CGFloat = 22
+    static let skeletonLineHeight: CGFloat = 11
+    static let skeletonLineCorner = RadiusRole.step4
+    static let skeletonNumberWidth: CGFloat = 18
+    static let skeletonNameWidths: [CGFloat] = [150, 118, 132, 96, 140, 110, 126, 88, 120]
+    /// The pending task rows of a panel list (`pendingTask`): a 12 high name block over a 150 × 10 sub-line block.
+    static let skeletonTaskNameHeight: CGFloat = 12
+    static let skeletonTaskSubHeight: CGFloat = 10
+    static let skeletonTaskSubWidth: CGFloat = 150
+    static let skeletonTaskNameWidths: [CGFloat] = [128, 104, 142, 116, 98, 134]
 }
 
 /// The overlays (`overlay-parts.mjs`): the toast, the confirmation and the menus.

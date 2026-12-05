@@ -1,22 +1,25 @@
 import SwiftUI
 
-/// The Skills and Subagents regions of the redesign's frame (RB-R2; RD14–RD16, RD21/D53, RD31, RD-R11, RD-R12, RD-R13, RD-A6;
-/// the mock's `pageEquip`, `src/c-inbox-equip.js`): the parts one page hands the frame. Both pages are this one implementation
-/// with their `EquipKind` (`SkillsFrame`, `SubagentsFrame`). The list, the filter row's `All / Never ran` pills and agent
-/// dropdown, the header's `Select` / `Remove N…`, and the panel share the page's one `EquipPageState`.
+/// The Skills and Subagents pages of the dark mock (PT-R4; mock D1 to D14, S1 to S35, D42 to D47; `bodyC`, `rowAll`,
+/// `railLint`, `railIdle` and `railSelect` in the mock's `build.mjs`): the hero row, the filter pills and the agent dropdown,
+/// the ranked list card, and the right panel (one skill, the idle task lists, or the removal review). Both pages are this one
+/// implementation with their `EquipKind` (`SkillsFrame`, `SubagentsFrame`); every part reads the page's one
+/// `EquipPageState`.
 enum EquipFrame {
     @MainActor
     static func content(_ kind: EquipKind, model: FrameModel) -> FramePageContent {
         let state = EquipPageState.of(model, kind: kind)
         let list = state.list()
+        let failed: Bool = if case .failed = list.phase { true } else { false }
         return FramePageContent(
-            filters: list.phase == .empty ? nil : AnyView(EquipFilterRow(state: state)),
-            // The mock draws no search on the empty page (`mid` is empty there).
+            // The read failed: one card and nothing else (mock S74).
+            filters: failed || list.phase == .empty ? nil : AnyView(EquipFilterRow(state: state)),
+            hero: failed ? nil : AnyView(EquipHeroRow(state: state)),
             searchItems: list.phase == .empty ? nil : kind.searchItems,
-            headerButton: AnyView(EquipRemoveSelectedButton(state: state)),
-            body: AnyView(EquipList(state: state)),
-            inspector: AnyView(EquipInspector(state: state)),
-            // The rows draw no action buttons (their logos are the actions, as the mock's), so the overlay repeats none.
+            headerButton: AnyView(EquipSelectButton(state: state)),
+            body: AnyView(EquipListCard(state: state)),
+            inspector: AnyView(EquipPanel(state: state)),
+            ownsPanel: true,
             overlayActions: nil,
             dialog: state.sheet.map { _ in
                 FrameDialog(id: "\(kind.page.rawValue).sheet", cancel: { state.cancelSheet() }) { EquipSheetDialog(state: state) }
@@ -36,11 +39,59 @@ enum EquipFrame {
             },
         ]
     }
+
+    /// The agent strip of a row (mock S9, S21, S31): one tile per agent the world reports that has the kind, in the fixed
+    /// order; installed, missing (dimmed) or worth adding (the violet dashed ring of a Balance gap).
+    static func strip(_ row: EquipListRow) -> [AgentLogoStrip.Entry] {
+        row.toggles.compactMap { toggle in
+            if case .notSupported = toggle.presence { return nil }
+            let presence: AgentLogoTile.Presence = toggle.isOn ? .installed : row.gapCLIs.contains(toggle.cli.id) ? .worthAdding : .missing
+            return AgentLogoStrip.Entry(name: toggle.cli.name, glyph: glyph(toggle.cli), presence: presence)
+        }
+    }
+
+    static func glyph(_ cli: CLIIdentity) -> AgentTileGlyph {
+        CoreLimitsCLI(rawValue: cli.id).map(AgentTileGlyph.mark) ?? .letter(of: cli.name)
+    }
 }
 
-/// The filter row (`system.md` section 2 "Filter row"): `All · N` and `Never ran · N` as filter pills (the counts of the rows
-/// the agent pick leaves, before the search; none while the first scan counts), then the agent dropdown at the right edge
-/// ("All agents", or the agent picked).
+/// The hero row (`heroRow(heroTile(…), [tileB(…) x3])`, mock D2, D45, S11, S79 to S83): Installed, then In use, Never used
+/// and Worth adding. Pending blocks while the first scan counts; the search never changes them (AR3).
+struct EquipHeroRow: View {
+    let state: EquipPageState
+    @Environment(FrameChrome.self) private var chrome
+
+    var body: some View {
+        let list = state.list()
+        let figures = list.figures
+        let word = list.kind.plural.lowercased()
+        let short = chrome.windowHeight > 0 && chrome.windowHeight < FrameRole.compactBelowHeight
+        let compact = chrome.windowWidth < FrameRole.compactBelowWidth
+        let pending = figures.inUse == nil
+        HeroTileRow(form: .at(windowWidth: chrome.windowWidth)) {
+            HeroFigureTile(value: figures.installed.map(NumberWording.count), label: "Installed", unit: figures.installed == nil ? "" : word,
+                           sub: figures.installed == nil ? "Counting \(word)" : "Across \(NumberWording.plural(figures.agents, "agent"))",
+                           short: short)
+        } first: {
+            StatFigureTile(icon: .activity, label: "In use", value: figures.inUse.map(NumberWording.count),
+                           unit: figures.installed.map { "of \(NumberWording.count($0))" } ?? "",
+                           sub: figures.neverUsed.map { "\(NumberWording.count($0)) never used" } ?? "Waiting",
+                           compactSides: compact, hidesSub: short)
+        } second: {
+            StatFigureTile(icon: .moon, label: "Never used", value: figures.neverUsed.map(NumberWording.count), unit: pending ? "" : word,
+                           sub: figures.readyToDecide.map { "\(NumberWording.count($0)) ready to decide" } ?? "Waiting",
+                           compactSides: compact, hidesSub: short)
+        } third: {
+            let worth = figures.worthAdding ?? 0
+            StatFigureTile(icon: .copyPlus, label: "Worth adding", value: figures.worthAdding.map(NumberWording.count), unit: pending ? "" : word,
+                           sub: pending ? "Waiting" : worth > 0 ? "Missing somewhere" : "None missing",
+                           tone: !pending && worth > 0 ? .violet : .plain, compactSides: compact, hidesSub: short)
+        }
+    }
+}
+
+/// The filter row (mock S5, S22): the four pills with their counts (none while the first scan counts), then the agent
+/// dropdown at the right edge ("All agents", or the agent picked).
 struct EquipFilterRow: View {
     let state: EquipPageState
 
@@ -63,7 +114,8 @@ struct EquipFilterRow: View {
     }
 }
 
-/// The per-CLI sheet (RD-R11 "Bulk and Remove…") as the page's dialog over the whole window (RD-R16).
+/// The per-CLI sheet (RD-R11 "Bulk and Remove…") as the page's dialog over the whole window (RD-R16): a row's `Add to…` and
+/// `Remove…`, the panel's Remove and an agent's last copy.
 struct EquipSheetDialog: View {
     let state: EquipPageState
 
@@ -78,23 +130,17 @@ struct EquipSheetDialog: View {
     }
 }
 
-/// The header's button (`head(…, btn('listChecks', 'Select'))`): `Select` while no row is ticked, disabled, as the rows'
-/// boxes do the selecting; `Remove N…` once rows are ticked, which opens the per-CLI sheet for the ticked rows shown, so it
-/// names who loses them before anything is written. Empty while the first scan runs or the page is empty.
-struct EquipRemoveSelectedButton: View {
+/// The header's button (`btn('listChecks', 'Select')` / `btn('check', 'Done')`, mock S32, S47): select mode on and off.
+/// Disabled while the rows are read or counted (mock S73) and when nothing can be listed.
+struct EquipSelectButton: View {
     let state: EquipPageState
 
     var body: some View {
         let list = state.list()
-        if let title = list.primaryTitle {
-            let picked = list.picked
-            CommandButton(title,
-                          icon: picked.isEmpty ? .listChecks : .trash, size: .header,
-                          isLoading: state.isPending(EquipControl.sheet(list.kind.page))) {
-                state.openSheet(.remove, rows: picked.map(\.id))
-            }
-            .disabled(picked.isEmpty)
-            .help(picked.isEmpty ? FrameHeaderButton.selectHelp : title)
+        CommandButton(list.selectTitle, icon: list.view.isSelecting ? .check : .listChecks, size: .header) {
+            state.setSelecting(!list.view.isSelecting)
         }
+        .disabled(!list.canSelect)
+        .help(list.view.isSelecting ? "Leave select mode" : "Tick \(list.kind.plural.lowercased()) to remove them")
     }
 }

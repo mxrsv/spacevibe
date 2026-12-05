@@ -13,7 +13,8 @@ struct EquipListModelTests {
 
     static func model(_ kind: EquipKind = .skills, specs: [D.Spec]? = nil, clis: Int = 2, view: EquipViewState = EquipViewState(),
                       unreadable: Set<String> = [], scanning: Bool = false, kept: Set<String> = [], loading: Set<FrameSource> = [],
-                      loadout override: CoreLoadoutRows?? = nil, failure: String? = nil) -> EquipListModel {
+                      loadout override: CoreLoadoutRows?? = nil, failure: String? = nil,
+                      pinned: [String] = ["claude", "codex"]) -> EquipListModel {
         let registry = D.registry(count: clis)
         let rows = override ?? D.loadout(kind.kind, specs: specs ?? (kind == .skills ? D.skills : D.subagents), registry: registry, now: now,
                                          unreadable: unreadable, scanning: scanning)
@@ -21,6 +22,7 @@ struct EquipListModelTests {
         if rows == nil { snapshot.loadout = nil }
         var facts = FrameFacts()
         facts.findings.kept = kept
+        facts.findings.pinned = pinned
         let world = FrameWorld(snapshot: snapshot, facts: facts, now: now)
         return EquipListModel.make(kind: kind, world: world, loading: loading, failed: failure == nil ? [] : [.loadout], failure: failure,
                                    view: view, now: now)
@@ -28,38 +30,68 @@ struct EquipListModelTests {
 
     static func toggle(_ row: EquipListRow?, _ cli: String) -> CLIToggleState? { row?.toggles.first { $0.cli.id == cli } }
 
-    // MARK: Hero, head, toolbar
+    // MARK: Hero, pills, header
 
-    @Test("the hero counts every Never ran row, plugin and project ones too; Select N Suggested counts only what it ticks")
-    func heroAndSuggested() {
+    @Test("the hero counts every installed row (one figure with the sidebar); the tiles count In use, Never used and Worth adding")
+    func heroAndTiles() {
         let list = Self.model()
         #expect(list.phase == .normal)
-        #expect(list.figure == .count(5, tone: .attention))
-        #expect(list.heroFigure == .value("5", unit: nil) && list.heroLabel == "never ran")
+        #expect(list.figure == .count(D.skills.count, tone: nil))
+        let figures = list.figures
+        #expect(figures.installed == D.skills.count && figures.agents == 2)
+        #expect(figures.inUse == list.all.filter { $0.total > 0 }.count && figures.inUse == 11)
         #expect(Set(list.neverRan.map(\.name)) == ["pdf-extract", "changelog-writer", "release-notes", "checkout-flows", "brand-voice"])
+        #expect(figures.neverUsed == 5)
         // release-notes is 2 hours old (D63), checkout-flows a project item, brand-voice a plugin's: never suggested.
-        #expect(Set(list.suggested) == ["skill::pdf-extract", "skill::changelog-writer"])
-        #expect(list.showsNeverRanHead && list.neverRanSeverity == .attention)
-        #expect(list.primaryTitle == "Select")
+        #expect(Set(list.suggested) == ["skill::pdf-extract", "skill::changelog-writer"] && figures.readyToDecide == 2)
+        // Balance gaps over the pins Claude Code and Codex: used in one, missing in the other, never a plugin or project item.
+        #expect(list.worth.map(\.name) == ["review-pr", "db-seed", "api-docs"] && figures.worthAdding == 3)
+        #expect(list.row("skill::review-pr")?.gapCLIs == ["codex"] && list.row("skill::db-seed")?.gapCLIs == ["claude"])
+        #expect(list.row("skill::figma-sync")?.isWorthAdding == false, "a plugin's item is never offered")
+        #expect(list.selectTitle == "Select" && list.canSelect)
     }
 
-    @Test("a kept row is not suggested; nothing suggested leaves the head neutral")
+    @Test("fewer than two pins: Balance is off, nothing is Worth adding")
+    func worthNeedsTwoPins() {
+        let list = Self.model(pinned: ["claude"])
+        #expect(list.worth.isEmpty && list.figures.worthAdding == 0 && list.all.allSatisfy { !$0.isWorthAdding })
+    }
+
+    @Test("pill counts are the rows the agent pick leaves, before the search; each pill keeps its own rows")
+    func pillCounts() {
+        let list = Self.model()
+        #expect(list.filterCount(.all) == D.skills.count)
+        #expect(list.filterCount(.inUse) == 11 && list.filterCount(.neverRan) == 5 && list.filterCount(.worthAdding) == 3)
+        for filter in EquipFilter.allCases {
+            let shown = Self.model(view: EquipViewState(filter: filter))
+            #expect(shown.visible.count == list.filterCount(filter) && shown.visible.allSatisfy(filter.keeps))
+        }
+        let codex = Self.model(view: EquipViewState(cli: "codex"))
+        #expect(codex.filterCount(.all) == codex.inScope.count && codex.filterCount(.worthAdding) == 1, "only db-seed: Codex has it")
+        #expect(Self.model(scanning: true).filterCount(.all) == nil)
+    }
+
+    @Test("a kept row is not suggested; it still never ran")
     func keptNotSuggested() {
         let list = Self.model(kept: ["skill::pdf-extract", "skill::changelog-writer"])
-        #expect(list.suggested.isEmpty && list.neverRanSeverity == .none)
+        #expect(list.suggested.isEmpty && list.figures.readyToDecide == 0)
         #expect(list.neverRan.count == 5, "Keep only stops the suggestion; the row still never ran")
+        #expect(EquipPanelFacts.offer(list.row("skill::pdf-extract")!, list: list) == .kept)
     }
 
-    @Test("rows are sorted by sessions over the shown CLIs, most first; Last ran is the most recent day")
-    func sortAndLastRan() {
+    @Test("rows are sorted by sessions over the shown CLIs, most first; only used rows are ranked, 1 to 3 wear medals")
+    func sortAndRank() {
         let list = Self.model()
         let totals = list.all.map(\.total)
         #expect(totals == totals.sorted(by: >))
-        #expect(list.all.first?.name == "lint-fixer" && list.all.first?.total == 67)
-        #expect(list.row("skill::sql-explainer")?.lastRan == "19 days ago")
-        #expect(list.row("skill::pdf-extract")?.lastRan == NumberWording.missing)
-        #expect(list.row("skill::pdf-extract")?.subline == "added 41 days ago · Pull text and tables out of PDF files")
-        #expect(list.row("skill:~/work/payments-web:checkout-flows")?.subline?.hasPrefix("Project · payments-web · added 30 days ago") == true)
+        #expect(list.all.first?.name == "lint-fixer" && list.all.first?.total == 67 && list.all.first?.rank == 1)
+        let used = list.all.filter(\.isInUse)
+        #expect(used.map(\.rank) == used.indices.map { $0 + 1 })
+        #expect(list.all.filter { !$0.isInUse }.allSatisfy { $0.rank == nil })
+        #expect(RankTile.Medal.forRank(list.all[2].rank) == .bronze && RankTile.Medal.forRank(list.all[3].rank) == .plain)
+        #expect(list.row("skill::pdf-extract")?.usage.figure == "0")
+        #expect(list.row("skill:~/work/payments-web:checkout-flows")?.usage.figure == "0")
+        #expect(Self.model(unreadable: ["codex"]).row("skill::pdf-extract")?.usage.figure == "–", "unknown, never 0")
     }
 
     @Test("Space ticks the selected row while it is shown and can be ticked; never a read-only row or one the filter hides")
@@ -81,29 +113,32 @@ struct EquipListModelTests {
         #expect(codex.visible.allSatisfy { $0.row.presence("codex") == .on })
         #expect(!codex.visible.contains { $0.name == "review-pr" })
         #expect(codex.noMatch == "No Skill is loaded by Codex.")
+        #expect(!Self.model(view: EquipViewState(filter: .worthAdding)).visible.contains { !$0.isWorthAdding })
         // `Never ran` over rows that all ran or cannot be judged: never "No Skill is loaded", which would be false.
         let ran = Self.model(view: EquipViewState(filter: .neverRan)).all.filter { $0.row.status == .ran }
         var none = Self.model(view: EquipViewState(filter: .neverRan))
         none.inScope = ran
-        #expect(!ran.isEmpty && none.noMatch == "Every Skill loaded by these CLIs ran.")
+        #expect(!ran.isEmpty && none.noMatch == "Every Skill loaded by these agents ran.")
         none.inScope = none.all
-        #expect(none.noMatch == "Every Skill loaded by these CLIs ran or is Unmeasurable.")
+        #expect(none.noMatch == "Every Skill loaded by these agents ran or is Unmeasurable.")
         none.inScope = []
-        #expect(none.noMatch == "No Skill is loaded by these CLIs.")
+        #expect(none.noMatch == "No Skill is loaded by these agents.")
         // The model fills it itself: with only rows that ran, `Never ran` shows nothing and says so truthfully.
         let onlyRan = Self.model(specs: Self.D.skills.filter { spec in Self.model().all.contains { $0.name == spec.name && $0.row.status == .ran } },
                                  view: EquipViewState(filter: .neverRan))
-        #expect(onlyRan.visible.isEmpty && !onlyRan.inScope.isEmpty && onlyRan.noMatch == "Every Skill loaded by these CLIs ran.")
-        let ticked = EquipViewState(ticked: ["skill::pdf-extract"])
+        #expect(onlyRan.visible.isEmpty && !onlyRan.inScope.isEmpty && onlyRan.noMatch == "Every Skill loaded by these agents ran.")
+        let ticked = EquipViewState(ticked: ["skill::pdf-extract"], isSelecting: true)
         #expect(ticked.filtering(.neverRan).ticked.isEmpty && ticked.scoping("codex").ticked.isEmpty)
+        #expect(ticked.filtering(.neverRan).isSelecting, "a pill keeps select mode")
+        #expect(ticked.selecting(false) == EquipViewState(), "Done drops every tick")
     }
 
-    @Test("ticks: only the user's own rows shown; the toolbar and the head count the same rows")
+    @Test("ticks: only the user's own rows shown; the header and the review count the same rows")
     func picked() {
         let view = EquipViewState(ticked: ["skill::pdf-extract", "skill::brand-voice", "skill:~/work/payments-web:checkout-flows", "skill::lint-fixer"])
         let list = Self.model(view: view)
         #expect(list.picked.map(\.name) == ["lint-fixer", "pdf-extract"])
-        #expect(list.primaryTitle == "Remove 2…")
+        #expect(Self.model(view: EquipViewState(ticked: view.ticked, isSelecting: true)).selectTitle == "Done")
         #expect(!list.row("skill::brand-voice")!.isTickable && !list.row("skill:~/work/payments-web:checkout-flows")!.isTickable)
         #expect(!list.tickable.contains("skill::brand-voice"))
         // A tick on a row the filter hides is not acted on.
@@ -121,40 +156,38 @@ struct EquipListModelTests {
 
     // MARK: States
 
-    @Test("scanning: every row listed with pending counts, no Never ran head, no primary, nothing tickable or pressable")
+    @Test("scanning: every row listed pending, no figure, no rank, no gap, Select disabled, nothing tickable or pressable")
     func scanning() {
         let list = Self.model(view: EquipViewState(filter: .neverRan), scanning: true)
         #expect(list.isScanning && list.phase == .normal)
         #expect(list.visible.count == D.skills.count, "the filter waits for the counts")
-        #expect(list.figure == .pending && list.heroFigure == .scanning)
-        #expect(!list.showsNeverRanHead && list.primaryTitle == nil && list.tickable.isEmpty)
-        #expect(list.all.allSatisfy { $0.isPending && $0.lastRan == nil })
+        #expect(list.figure == .pending && list.figures == EquipFigures(agents: 2))
+        #expect(!list.canSelect && list.tickable.isEmpty && list.worth.isEmpty)
+        #expect(list.all.allSatisfy { $0.isPending && $0.rank == nil && $0.usage.figure == "–" })
         let commit = list.row("skill::commit-helper")
         #expect(Self.toggle(commit, "claude")?.presence == .on(.pending) && Self.toggle(commit, "claude")?.isToggle == false)
-        #expect(SessionsCell.value(total: 0, top: 1, floor: false, pending: true) == .pending)
     }
 
     @Test("empty, loading and failed")
     func phases() {
         let empty = Self.model(specs: [])
-        #expect(empty.phase == .empty && empty.primaryTitle == nil)
+        #expect(empty.phase == .empty && !empty.canSelect)
         #expect(empty.emptyTitle == "No Skills installed")
         #expect(Self.model(.subagents, specs: []).emptyText.contains("agents folder"))
         let loading = Self.model(loading: [.loadout], loadout: .some(nil))
         #expect(loading.phase == .loading && loading.figure == .pending)
         let failed = Self.model(loadout: .some(nil), failure: "could not read")
-        #expect(failed.phase == .failed("could not read") && failed.heroFigure == .unmeasurable)
+        #expect(failed.phase == .failed("could not read") && failed.figures.installed == nil && !failed.canSelect)
     }
 
-    @Test("an unreadable Codex folder: its band, every Codex cell unknown, `+?` on the total, never Never ran")
+    @Test("an unreadable Codex folder: every Codex cell unknown, never Never ran, never Worth adding")
     func unreadable() {
         let list = Self.model(unreadable: ["codex"])
         #expect(list.unreadable.map(\.id) == ["codex"])
         let pdf = list.row("skill::pdf-extract")
         #expect(pdf?.row.status == .unknown && pdf?.hasUnknown == true && pdf?.isNeverRan == false)
         #expect(Self.toggle(pdf, "codex")?.presence == .unreadable && Self.toggle(pdf, "codex")?.badge == .unknown)
-        #expect(list.heroLabel == "never ran · \(list.unknownCount) Unmeasurable" && list.unknownCount > 0)
-        #expect(SessionsCell.value(total: 31, top: 67, floor: true, pending: false) == .count(31, share: 31.0 / 67, floor: true))
+        #expect(list.worth.isEmpty, "a row with an unknown cell is never judged (Balance)")
     }
 
     // MARK: Logo toggles at 2 CLIs
@@ -219,13 +252,13 @@ struct EquipListModelTests {
         #expect(removal.wording.copyTitle == "Copy to opencode first, then remove")
     }
 
-    @Test("2, 6 and 10 CLIs: one strip slot per CLI, wrapping at 5; the tile grid never exceeds 3 rows; one layout")
+    @Test("2, 6 and 10 CLIs: one toggle per CLI; the strip leaves out the CLIs without the kind; the tile grid never exceeds 3 rows")
     func shapeAtMany() {
         for count in [2, 6, 10] {
             let list = Self.model(clis: count)
             #expect(list.all.allSatisfy { $0.toggles.count == count })
-            #expect(CLIToggleStrip.columns(count) == min(count, 5))
-            #expect(CLIToggleStrip.rowHeight(count) == (count > 5 ? .tableWrapped : .table))
+            let supporting = list.clis.filter { $0.supports.supports(.skill) }.count
+            #expect(list.all.allSatisfy { EquipFrame.strip($0).count == supporting })
             #expect(CLITileGridLayout.rows(count) <= 3 && CLITileGridLayout.columns(count) == max(3, (count + 2) / 3))
         }
         let ten = Self.model(clis: 10)
@@ -238,7 +271,7 @@ struct EquipListModelTests {
         let list = Self.model(specs: D.worst(.skill), clis: 10)
         #expect(list.all.count == D.worst(.skill).count)
         #expect(list.all.first?.name == "Rút trích văn bản từ PDF 📄" && list.all.first?.total == 4_830_113)
-        #expect(SessionsCell.value(total: 4_830_113, top: 4_830_113, floor: false, pending: false) == .count(4_830_113, share: 1, floor: false))
+        #expect(list.all.first?.usage.share(of: list.maxTotal) == 1 && list.all.first?.rank == 1)
         #expect(NumberWording.compactCount(4_830_113) == "4.8M")
     }
 
@@ -305,20 +338,56 @@ struct EquipListModelTests {
         #expect(EquipSheet.removeFromEach(sheet, rows: list.all, order: ["claude", "codex"]).map(\.clis) == [["claude"]])
     }
 
-    // MARK: Inspector
+    // MARK: Panel
 
-    @Test("inspector facts: owner, each file with its readers, added; read-only lines for plugin and project")
-    func inspector() throws {
+    @Test("panel: the sub-line, the stats (Added only when known), one agent row per agent with its source and action")
+    func panel() throws {
+        let list = Self.model()
+        let lint = try #require(list.row("skill::lint-fixer"))
+        #expect(EquipPanelFacts.subLine(lint, kind: .skills) == "Skill · most used · editable")
+        let stats = EquipPanelFacts.stats(lint, clis: list.clis, now: Self.now)
+        #expect(stats.map(\.label) == ["Sessions", "Available in", "Added"] && stats[0].figure == "67" && stats[1].unit == "of 2 agents")
+        #expect(EquipPanelFacts.hasSplit(lint))
+        let agents = EquipPanelFacts.agents(lint)
+        #expect(agents.map(\.id) == ["claude", "codex"] && agents.allSatisfy { $0.action == .remove })
+        #expect(agents[0].usage == .sessions(40, top: 40) && agents[1].usage == .sessions(27, top: 40))
+        #expect(agents[0].source == .text("own folder"))
+        #expect(EquipPanelFacts.openFile(lint) == "~/.claude/skills/lint-fixer/SKILL.md")
+        let review = try #require(list.row("skill::review-pr"))
+        #expect(EquipPanelFacts.agents(review).last?.action == .add(worth: true), "a Balance gap's Add is violet")
+        let changelog = try #require(list.row("skill::changelog-writer"))
+        #expect(EquipPanelFacts.agents(changelog).map(\.action) == [.removeLast, .add(worth: false)])
+        #expect(!EquipPanelFacts.hasSplit(changelog) && EquipPanelFacts.agents(changelog).allSatisfy { $0.usage == .hidden })
+        let brand = try #require(list.row("skill::brand-voice"))
+        #expect(EquipPanelFacts.subLine(brand, kind: .skills) == "Skill · never used · from the design-kit plugin")
+        #expect(EquipPanelFacts.marker(brand, now: Self.now)?.icon == .lockSimple)
+        #expect(EquipPanelFacts.marker(list.row("skill::release-notes")!, now: Self.now)?.icon == .clock)
+        #expect(EquipPanelFacts.offer(brand, list: list) == .openOnly)
+        #expect(EquipPanelFacts.offer(list.row("skill::release-notes")!, list: list) == .tooNew)
+        #expect(EquipPanelFacts.offer(list.row("skill::pdf-extract")!, list: list) == .keepOrRemove)
+    }
+
+    @Test("6 CLIs: an agent reading several files says how many; one reading another's folder names it")
+    func panelSources() throws {
         let list = Self.model(clis: 6)
         let commit = try #require(list.row("skill::commit-helper"))
-        let facts = EquipInspectorFacts.facts(commit, clis: list.clis, now: Self.now)
-        #expect(facts.first == InspectorFact(key: "Owner", value: "You"))
-        #expect(facts.contains(InspectorFact(key: "Shared", value: "~/.agents/skills/commit-helper", isMono: true, note: "read by Codex, Cursor CLI and Amp")))
-        #expect(EquipInspectorFacts.readOnlyLine(commit) == nil)
-        #expect(EquipInspectorFacts.readOnlyLine(list.row("skill::brand-voice")!) == "Read-only · design-kit plugin")
-        #expect(EquipInspectorFacts.readOnlyLine(list.row("skill:~/work/payments-web:checkout-flows")!) == "Read-only · project payments-web")
-        let pdf = EquipInspectorFacts.facts(list.row("skill::pdf-extract")!, clis: list.clis, now: Self.now)
-        #expect(pdf.last == InspectorFact(key: "Added", value: "41 days ago"))
-        #expect(EquipInspectorFacts.isLong(String(repeating: "a", count: 161)) && !EquipInspectorFacts.isLong("short"))
+        let agents = EquipPanelFacts.agents(commit)
+        #expect(agents.first { $0.id == "cursor" }?.source == .copies(2))
+        #expect(agents.first { $0.id == "amp" }?.source == .copies(2))
+        #expect(agents.first { $0.id == "opencode" }?.source == .path("~/.claude/skills"))
+        #expect(agents.first { $0.id == "copilot" }?.source == PanelAgentSource.none)
+    }
+
+    @Test("the removal review: folders and readers per row, the note says where they go and who loses them")
+    func review() throws {
+        let list = Self.model()
+        let pdf = try #require(list.row("skill::pdf-extract"))
+        #expect(EquipPanelFacts.reviewLine(pdf) == "2 folders · 2 agents read them")
+        #expect(EquipPanelFacts.removeTitle([pdf]) == "Remove 2 Folders")
+        #expect(EquipPanelFacts.reviewNote([pdf], kind: .skills)
+            == "2 folders go to SpaceVibe’s own trash for 30 days. Claude Code and Codex lose it. ⌘Z brings it back.")
+        let changelog = try #require(list.row("skill::changelog-writer"))
+        #expect(EquipPanelFacts.reviewLine(changelog) == "1 folder · 1 agent read it")
+        #expect(EquipPanelFacts.removeTitle([pdf, changelog]) == "Remove 3 Folders")
     }
 }

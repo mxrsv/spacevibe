@@ -71,6 +71,8 @@ struct FrameRegionLayout: Equatable, Sendable {
     /// From the header to the first block under it, and from the filter row to the body.
     let headerGap: CGFloat
     let filtersGap: CGFloat
+    /// From the filter row to the list on a page with a hero row (12, mock D47).
+    let listGap: CGFloat
 
     static func make(presentation: InspectorPresentation, windowWidth: CGFloat, windowHeight: CGFloat,
                      isSidebarCollapsed: Bool) -> FrameRegionLayout {
@@ -96,7 +98,8 @@ struct FrameRegionLayout: Equatable, Sendable {
             bottomPadding: short ? FrameRole.mainBottomPaddingShort : FrameRole.mainBottomPadding, isShort: short,
             presentation: presentation, mainColumnWidth: column, listWidth: list, panelWidth: panel,
             headerGap: short ? FrameRole.headerToHeroGapShort : FrameRole.headerToHeroGap,
-            filtersGap: short ? FrameRole.headerToHeroGapShort : FrameRole.heroToFiltersGap)
+            filtersGap: short ? FrameRole.headerToHeroGapShort : FrameRole.heroToFiltersGap,
+            listGap: short ? FrameRole.headerToHeroGapShort : FrameRole.filtersToListGap)
     }
 }
 

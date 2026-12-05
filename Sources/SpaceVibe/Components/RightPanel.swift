@@ -549,3 +549,50 @@ extension View {
             .clipShape(RoundedRectangle(cornerRadius: radius))
     }
 }
+
+private struct PanelSheetKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// The panel a page draws itself (`FramePageContent.ownsPanel`) is shown as the sheet below 1100 wide (mock S96): it
+    /// takes the sheet's edge and shadow (`RightPanel(isSheet:)`).
+    var isPanelSheet: Bool {
+        get { self[PanelSheetKey.self] }
+        set { self[PanelSheetKey.self] = newValue }
+    }
+}
+
+/// An agent row's icon action (`.row-act`): the 16 pt glyph in `ink3` on a 24 pt hit area, no ground or edge at rest, the
+/// row hover fill under it on hover; `title` is its accessible name and tooltip. A write running on it draws the spinner.
+struct PanelRowIconButton: View {
+    let icon: FrameIcon
+    let title: String
+    var isPending = false
+    let action: () -> Void
+
+    @State private var isHovered = false
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        Button(action: action) {
+            ZStack {
+                RoundedRectangle(cornerRadius: RadiusRole.step6).fill(isHovered && isEnabled ? ColorRole.hoverFill : .clear)
+                if isPending {
+                    ButtonSpinner().foregroundStyle(ColorRole.ink3)
+                } else {
+                    FrameGlyph(icon, side: SizeRole.icon16, ink: ColorRole.ink3)
+                }
+            }
+            .frame(width: SizeRole.badgeHeight, height: SizeRole.badgeHeight)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .pointerCursor()
+        .disabled(isPending)
+        .opacity(isEnabled ? 1 : OpacityRole.disabled)
+        .onHover { isHovered = $0 }
+        .help(title)
+        .accessibilityLabel(title)
+    }
+}

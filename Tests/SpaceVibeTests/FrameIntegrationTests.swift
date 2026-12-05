@@ -113,7 +113,7 @@ struct FrameIntegrationTests {
 
     @Test("no list draws its own scrim, sheet or overlay host, and no toolbar control waits on a sheet")
     func noRegionScrims() throws {
-        for path in ["Inbox/InboxList.swift", "Skills/EquipList.swift", "Rules/RulesList.swift"] {
+        for path in ["Inbox/InboxList.swift", "Skills/EquipListCard.swift", "Skills/EquipPanel.swift", "Rules/RulesList.swift"] {
             let text = try Self.source(path)
             for needle in ["RemoveConfirmation(", "PerCLISheet(", "RulesAddSheet(", ".overlayHost()", "scrimFill"] {
                 #expect(!text.contains(needle), "\(path) still holds \(needle)")
@@ -249,7 +249,7 @@ struct FrameIntegrationTests {
         let found = EquipListModel.make(kind: .skills, world: world, loading: [], failed: [], failure: nil, view: EquipViewState(),
                                         query: FrameSearchQuery("pdf"), now: S.now)
         #expect(found.visible.map(\.name) == ["pdf-extract"] && !found.isSearchMiss)
-        #expect(found.heroFigure == all.heroFigure)
+        #expect(found.figures == all.figures && found.filterCount(.all) == all.filterCount(.all))
         let none = EquipListModel.make(kind: .skills, world: world, loading: [], failed: [], failure: nil, view: EquipViewState(),
                                        query: FrameSearchQuery("zzz-nothing"), now: S.now)
         #expect(none.visible.isEmpty && none.isSearchMiss && none.picked.isEmpty)

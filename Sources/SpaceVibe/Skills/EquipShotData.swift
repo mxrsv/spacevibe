@@ -143,7 +143,7 @@ enum EquipShotData {
                 items.append(CoreInventoryItem(
                     id: "\(key):\(kind.rawValue):\(spec.name)", cli: key == "claude" ? .claude : .codex, kind: kind, name: spec.name,
                     entry: spec.name, description: spec.description, owner: owner, path: spec.project.map { "\($0)/.claude/\(folder.path.split(separator: "/").last ?? "")/\(spec.name)" } ?? path,
-                    file: path, removable: spec.plugin == nil && spec.project == nil, scope: spec.project == nil ? .global : .project,
+                    file: kind == .skill ? "\(path)/SKILL.md" : "\(path).md", removable: spec.plugin == nil && spec.project == nil, scope: spec.project == nil ? .global : .project,
                     project: spec.project, inOther: false, key: "\(kind.rawValue):\(spec.project ?? ""):\(spec.name)", cliCells: cells,
                     folder: folder.path, realPath: path, firstSeen: seen))
             }

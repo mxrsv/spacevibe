@@ -192,14 +192,9 @@ struct FrameBlockLogicTests {
         #expect(!CLIToggleState(cli: .codex, presence: .on(.sessions(3))).tileFigureIsUnknown)
     }
 
-    @Test("a row's toggles wrap at 5 per line; the row is the wrapped height from the 6th CLI")
-    func toggleStrip() {
-        #expect(CLIToggleStrip.columns(2) == 2 && CLIToggleStrip.lines(2) == [[0, 1]])
-        #expect(CLIToggleStrip.columns(10) == 5 && CLIToggleStrip.lines(10).count == 2)
-        #expect(CLIToggleStrip.lines(6) == [[0, 1, 2, 3, 4], [5]])
-        #expect(CLIToggleStrip.rowHeight(5) == .table && CLIToggleStrip.rowHeight(6) == .tableWrapped)
-        #expect(ItemRowHeight.table.points == 48 && ItemRowHeight.tableWrapped.points == 60 && ItemRowHeight.list.points == 40)
-        #expect(CLIToggleStrip.lines(0).isEmpty)
+    @Test("item row heights: the table row and the list row")
+    func itemRowHeights() {
+        #expect(ItemRowHeight.table.points == 48 && ItemRowHeight.list.points == 40)
     }
 
     // MARK: Selection, checkbox, menus

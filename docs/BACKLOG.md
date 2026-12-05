@@ -96,7 +96,7 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Spac
 - [ ] **BL-COMP-13** `CLILegend` explains every mark · `P2` `ui` · from BL9
   - `CLILegend` in [PopoverPanel.swift](../Sources/SpaceVibe/Components/PopoverPanel.swift) explains only `via` and `Unmeasurable`. → Add the amber `Never ran` dot, the read-only lock, the `Not supported` dash, the dimmed `Off` state and the `Last copy` note.
 - [ ] **BL-COMP-14** CLI toggle strip grows with its lines · `P3` `ui` · from BL13
-  - [CLILogoToggle.swift](../Sources/SpaceVibe/Components/CLILogoToggle.swift) caps the wrapped row at 2 lines (`60 pt`) and clips at 11 or more CLIs. → Compute the `CLIToggleStrip` height from the wrapped line count.
+  - `CLILogoToggle.swift` was deleted with the Skills body of the dark mock port; the row's agent strip is now `AgentLogoStrip` in a fixed 40 pt row. → Check that strip at 11 or more agents, or close the item.
 - [ ] **BL-COMP-15** One icon renderer · `P4` `refactor` · from housekeeping
   - [FrameGlyph.swift](../Sources/SpaceVibe/Components/FrameGlyph.swift) duplicates the icon rendering. → Collapse it into `SpaceVibeIcon(frame:size:)` and restore `.accessibilityAddTraits(.isImage)`.
 - [ ] **BL-COMP-16** `FrameRowAction` carries a loading state · `P4` `refactor` · from housekeeping
@@ -112,7 +112,7 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Spac
 - [ ] **BL-COMP-21** Same `.rowStripe` parity on every list · `P4` `ui` · from housekeeping
   - Activity stripes differ from Skills, Hooks and Rules. → Normalize the parity.
 - [ ] **BL-COMP-22** `.pending` looks the same in both usage cells · `P4` `ui` · from housekeeping
-  - [SessionsCell.swift](../Sources/SpaceVibe/Components/SessionsCell.swift) and [RunsCell.swift](../Sources/SpaceVibe/Components/RunsCell.swift) render `.pending` differently. → Align them.
+  - `SessionsCell.swift` was deleted with the Skills body of the dark mock port; Skills and Subagents draw `.pending` as skeleton rows, and [RunsCell.swift](../Sources/SpaceVibe/Components/RunsCell.swift) renders it differently. → Align them.
 - [ ] **BL-COMP-23** Pace tick lives in `ShareMeter` · `P4` `refactor` · from housekeeping
   - `WindowMeter` draws its own pace tick. → Merge it into [ShareMeter.swift](../Sources/SpaceVibe/Components/ShareMeter.swift).
 - [ ] **BL-COMP-24** Button size reaches the label through the environment · `P4` `refactor` · from housekeeping
@@ -135,7 +135,7 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Spac
 - [ ] **BL-INBOX-3** `Remove` selects the next row · `P1` `bug` · from BL4
   - `Remove` in [InboxRegion.swift](../Sources/SpaceVibe/Inbox/InboxRegion.swift) jumps the selection back to row 0. → Advance with `CurrentRow.neighbour`.
 - [ ] **BL-INBOX-4** Inbox and Skills share one inspector · `P2` `M` `refactor` · from BL9
-  - [InboxInspector.swift](../Sources/SpaceVibe/Inbox/InboxInspector.swift) diverges from [EquipInspector.swift](../Sources/SpaceVibe/Skills/EquipInspector.swift): it drops `SharedFileConfirmation` ("Copy first, then remove"), spins every tile on one click, skips description clamping, and omits `Keep` on Clean up and `Remove`/`Keep` on Hooks. → Share one inspector component and one tile-toggle handler.
+  - [InboxInspector.swift](../Sources/SpaceVibe/Inbox/InboxInspector.swift) diverges from [EquipPanel.swift](../Sources/SpaceVibe/Skills/EquipPanel.swift): it drops `SharedFileConfirmation` ("Copy first, then remove"), spins every tile on one click, skips description clamping, and omits `Keep` on Clean up and `Remove`/`Keep` on Hooks. → Share one inspector component and one tile-toggle handler.
 - [ ] **BL-INBOX-5** `Balance is off` opens Settings · `P2` `ui` · from BL9
   - [InboxList.swift](../Sources/SpaceVibe/Inbox/InboxList.swift) renders "Balance is off" as dead text. → Make it `Open Settings › CLIs`.
 - [ ] **BL-INBOX-6** Remove dead `InboxWording.removableMembers` · `P4` `refactor` · from housekeeping
@@ -143,10 +143,10 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Spac
 
 ## Skills and Subagents
 
-- [ ] **BL-SKILLS-1** `Space` ticks a row · `P1` `bug` · from BL3
-  - [EquipList.swift](../Sources/SpaceVibe/Skills/EquipList.swift) lacks `.onKeyPress(.space)`, unlike Inbox and Clean. → Add it.
+- [x] **BL-SKILLS-1** `Space` ticks a row · `P1` `bug` · from BL3
+  - [EquipListCard.swift](../Sources/SpaceVibe/Skills/EquipListCard.swift) now ticks the selected row on `Space` in select mode, as Inbox and Clean do.
 - [ ] **BL-SKILLS-2** `Clear Selection` is reachable · `P1` `bug` · from BL4
-  - `ClearSelectionButton` in [EquipList.swift](../Sources/SpaceVibe/Skills/EquipList.swift) is unreachable once any row is ticked. → Place it in the `N selected` header bar.
+  - Ticking now happens in select mode ([EquipListCard.swift](../Sources/SpaceVibe/Skills/EquipListCard.swift)); the header's `Done` and the review's `Cancel` leave it, but no control clears the ticks while staying in select mode. → Decide whether `Done` covers it, or add a clear control to the review panel.
 - [ ] **BL-SKILLS-3** Empty `Never ran` filter says the right thing · `P1` `copy` · from BL4
   - With no row under `Never ran`, [EquipListModel.swift](../Sources/SpaceVibe/Skills/EquipListModel.swift) states "No Skill is loaded by these CLIs." → Say that every item of that kind has run.
 - [ ] **BL-SKILLS-4** `Never ran` count shows once · `P2` `ui` `decision` ([#8](https://github.com/mxrsv/spacevibe/issues/8), `RD15`, `RD-R2`, `RD-R12`, `RD48`) · from BL6
@@ -158,7 +158,7 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Spac
 - [ ] **BL-SKILLS-7** `Never ran` names its evidence window · `P2` `ui` · from BL8
   - `FrameStore` discards `UsageResult` (`sessions`, `windows.oldest/newest`, `files`), so the user cannot see what `Never ran` was counted across. → Show a quiet footnote, for example "Counted across 1,240 sessions since Oct 2025".
 - [ ] **BL-SKILLS-8** Daily usage sparkline in the inspector · `P2` `ui` · from BL8
-  - [cli-cells.go](../core/internal/inventory/cli-cells.go) already sends `cliCells[].days`; [EquipInspector.swift](../Sources/SpaceVibe/Skills/EquipInspector.swift) never draws it. → Add a compact neutral-bar sparkline. No core change.
+  - [cli-cells.go](../core/internal/inventory/cli-cells.go) already sends `cliCells[].days`; [EquipPanel.swift](../Sources/SpaceVibe/Skills/EquipPanel.swift) never draws it. → Add a compact neutral-bar sparkline. No core change.
 - [ ] **BL-SKILLS-9** `Show in Finder` per file · `P2` `ui` · from BL9
   - `Show in Finder` opens only `items.first?.path`. → Offer it for each file.
 - [ ] **BL-SKILLS-10** Read-only preview of `SKILL.md` and subagent files · `P2` `M` `feature` · from BL9

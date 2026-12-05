@@ -119,6 +119,13 @@ struct FrameWorld: Sendable {
         Set(candidates.filter { $0.isSuggested(kept: facts.findings.kept) }.map(\.id))
     }
 
+    /// Every Balance gap over the pinned shown CLIs (`Findings.gaps`), most sessions first: the rows Skills and Subagents call
+    /// "Worth adding" and the CLIs each one is missing in. The same gaps Inbox's one Balance finding is picked from.
+    var balanceGaps: [Findings.Gap] {
+        let shown = clis.map(\.id)
+        return Findings.gaps(rows: rows, pinned: facts.findings.pinned.filter(shown.contains), folders: snapshot.loadout?.folders ?? [])
+    }
+
     var groups: [InboxGroup] { Findings.groups(findings) }
     var waiting: [CoreActivitySession] { sessions.filter { $0.state == .waiting } }
     var running: [CoreActivitySession] { sessions.filter { $0.state == .running } }
@@ -195,9 +202,10 @@ struct FrameWorld: Sendable {
             let tone: FindingSeverity? = findings.isEmpty ? nil : findings.contains { $0.severity == .critical } ? .critical : .attention
             return .count(findings.count, tone: tone)
         case .skills, .subagents:
+            // The installed rows the page lists (mock D2, S11: the hero is "Installed"); pending until the first scan has
+            // counted, as every other figure of the page waits for it (mock S73, S83).
             if let early = gate(usage, usageToo: true) { return early }
-            let count = neverRan(page == .skills ? .skill : .agent).count
-            return .count(count, tone: count > 0 ? .attention : nil)
+            return .count(rows(page == .skills ? .skill : .agent).count, tone: nil)
         case .hooks:
             if let early = gate(usage, usageToo: true) { return early }
             let count = deadHooks.count + neverRan(.hook).count

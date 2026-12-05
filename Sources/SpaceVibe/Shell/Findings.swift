@@ -159,26 +159,43 @@ enum Findings {
         balances(rows: rows, pinned: pinned, folders: folders).first { !kept.contains($0.id) }
     }
 
+    /// One row Balance could name: the pinned CLIs it is missing in that SpaceVibe can copy into, in pin order, and its sessions
+    /// over the pinned CLIs that have it.
+    struct Gap: Equatable, Sendable {
+        let row: FrameRow
+        let missingIn: [String]
+        let sessions: Int
+    }
+
     /// Every gap Balance could name, most sessions first (equal counts keep the rows' order). A row with an unknown cell is
     /// never judged. Only what `Add to <CLI>` can do is offered: never a plugin or project item (the engine copies neither,
     /// "Inferred, not decided": Project items), and never into a CLI that has no folder of the kind SpaceVibe copies into
     /// (`folders`, the readers map: not installed, or no such folder). Without a readers map the engine is left to refuse.
-    static func balances(rows: [FrameRow], pinned: [String], folders: [CoreReadersFolder] = []) -> [InboxFinding] {
+    static func gaps(rows: [FrameRow], pinned: [String], folders: [CoreReadersFolder] = []) -> [Gap] {
         guard pinned.count >= 2 else { return [] }
         func canCopy(_ row: FrameRow, into cli: String) -> Bool {
             folders.isEmpty || folders.contains { $0.ownedBy == cli && $0.kind == row.kind && $0.copyTarget }
         }
         let offered = rows.filter { $0.kind != .hook && !$0.isPlugin && !$0.isProject && !$0.cells.values.contains(.unknown) }
-        let scored = offered.compactMap { row -> (FrameRow, String, Int)? in
-            guard let missing = pinned.first(where: { row.cell($0) == .missing && canCopy(row, into: $0) }) else { return nil }
+        let scored = offered.compactMap { row -> Gap? in
+            let missing = pinned.filter { row.cell($0) == .missing && canCopy(row, into: $0) }
+            guard !missing.isEmpty else { return nil }
             let sessions = pinned.compactMap { row.cell($0).count }.reduce(0, +)
-            return sessions > 0 ? (row, missing, sessions) : nil
+            return sessions > 0 ? Gap(row: row, missingIn: missing, sessions: sessions) : nil
         }
-        return scored.enumerated().sorted { a, b in a.element.2 != b.element.2 ? a.element.2 > b.element.2 : a.offset < b.offset }
-            .map { top in
-                InboxFinding(id: "bal:\(top.element.0.id)", job: .balance, severity: .info,
-                             subject: .balance(top.element.0, missingIn: top.element.1, sessions: top.element.2))
+        return scored.enumerated().sorted { a, b in
+            a.element.sessions != b.element.sessions ? a.element.sessions > b.element.sessions : a.offset < b.offset
+        }.map(\.element)
+    }
+
+    /// Every gap as the Inbox finding it would be: named after the first pinned CLI it is missing in.
+    static func balances(rows: [FrameRow], pinned: [String], folders: [CoreReadersFolder] = []) -> [InboxFinding] {
+        gaps(rows: rows, pinned: pinned, folders: folders).compactMap { gap in
+            gap.missingIn.first.map { missing in
+                InboxFinding(id: "bal:\(gap.row.id)", job: .balance, severity: .info,
+                             subject: .balance(gap.row, missingIn: missing, sessions: gap.sessions))
             }
+        }
     }
 
     /// The groups in page order, empty jobs left out.

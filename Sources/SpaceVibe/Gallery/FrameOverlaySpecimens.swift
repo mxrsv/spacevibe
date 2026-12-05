@@ -85,12 +85,8 @@ struct FrameOverlaySpecimens: View {
     }
 
     private var popovers: some View {
-        FrameSpecimenGroup(title: "Legend popover and its button; the shared-file confirmation under a logo") {
+        FrameSpecimenGroup(title: "The shared-file confirmation under an agent's trash") {
             HStack(alignment: .top, spacing: SpaceRole.step12) {
-                VStack(alignment: .leading, spacing: SpaceRole.step8) {
-                    CLILegendButton(isOpen: true) {}
-                    CLILegend(clis: FrameSpecimenData.clis) {}
-                }
                 SharedFileConfirmation(wording: .init(cli: "Codex", files: ["~/.agents/skills/pdf-extract"],
                                                       losers: ["Codex", "Cursor CLI", "Amp"], savable: ["Cursor CLI"],
                                                       savableShort: ["Cursor"]),

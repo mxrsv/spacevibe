@@ -1,14 +1,12 @@
 import SwiftUI
 
-/// A row's height (DS-R5): 48 in a table, 60 when its logo toggles wrap to a second line (from 6 CLIs at 5 per line), 44 in
-/// a list.
+/// A row's height (DS-R5): 48 in a table, 40 in a list.
 enum ItemRowHeight: Hashable, Sendable {
-    case table, tableWrapped, list
+    case table, list
 
     var points: CGFloat {
         switch self {
         case .table: SizeRole.tableRow
-        case .tableWrapped: SizeRole.tableRowWrapped
         case .list: SizeRole.listRow
         }
     }
@@ -16,7 +14,7 @@ enum ItemRowHeight: Hashable, Sendable {
 
 /// One row of a list or table in the new frame (DS-R10 "Row"; the mock's `.tr`), beside v5's `ListRow`. Plain, hover
 /// (`hoverFill`), selected (`selectionFill`, neutral, never the primary), keyboard focus (the 3 pt bar, RD29) and disabled
-/// (.42). Height: 48 in a table, 60 when its logo toggles wrap to a second line, 44 in a list (DS-R5); the content decides
+/// (.42). Height: 48 in a table, 40 in a list (DS-R5); the content decides
 /// nothing about it, so a long name or a warning never moves the rows below (FE-L1).
 ///
 /// - Checkbox: only where the list has a bulk action (RD40), as a `CheckboxCell` in the 28 pt cell at the leading end; the

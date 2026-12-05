@@ -389,22 +389,29 @@ struct GroupHeadNote: View {
 /// The list card (`.all-card`): `groupSurface`, a 1 pt `hairline`, 14 corner, the 20 side inset (mock D47), a card head
 /// (13 pt 500 title at the left, 12 pt `ink3` caption at the right) and the rows, which scroll inside the card (D14 O6). The
 /// rows' column sits 12 in, so a row's highlight bleeds 8 past the text edge. `fades` adds the 28 pt bottom fade of a
-/// compact window (S98).
-struct ListCard<Rows: View>: View {
+/// compact window (S98). `banner` sits over the card head (the stale banner, mock S75); `foot` under the rows, pinned to the
+/// card's bottom (the reading foot, S73).
+struct ListCard<Rows: View, Banner: View, Foot: View>: View {
     let title: String
     var caption = ""
     var fades = false
     let rows: Rows
+    let banner: Banner
+    let foot: Foot
 
-    init(_ title: String, caption: String = "", fades: Bool = false, @ViewBuilder rows: () -> Rows) {
+    init(_ title: String, caption: String = "", fades: Bool = false, @ViewBuilder rows: () -> Rows, @ViewBuilder banner: () -> Banner,
+         @ViewBuilder foot: () -> Foot) {
         self.title = title
         self.caption = caption
         self.fades = fades
         self.rows = rows()
+        self.banner = banner()
+        self.foot = foot()
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            banner.padding(.horizontal, SpaceRole.step20)
             HStack(alignment: .firstTextBaseline, spacing: SpaceRole.step12) {
                 Text(title).typeRole(.bodyMedium).foregroundStyle(ColorRole.ink).lineLimit(1)
                 Spacer(minLength: 0)
@@ -423,11 +430,30 @@ struct ListCard<Rows: View>: View {
                         .allowsHitTesting(false)
                 }
             }
+            foot.padding(.horizontal, SpaceRole.step20)
         }
         .padding(.top, SpaceRole.step12)
         .padding(.bottom, SpaceRole.step8)
         .background(ColorRole.groupSurface, in: CornerRoleShape(.radius(RadiusRole.step14)))
         .overlay(CornerRoleShape(.radius(RadiusRole.step14)).strokeBorder(ColorRole.hairline, lineWidth: StrokeRole.hairline))
         .clipShape(CornerRoleShape(.radius(RadiusRole.step14)))
+    }
+}
+
+extension ListCard where Banner == EmptyView, Foot == EmptyView {
+    init(_ title: String, caption: String = "", fades: Bool = false, @ViewBuilder rows: () -> Rows) {
+        self.init(title, caption: caption, fades: fades, rows: rows, banner: { EmptyView() }, foot: { EmptyView() })
+    }
+}
+
+extension ListCard where Foot == EmptyView {
+    init(_ title: String, caption: String = "", fades: Bool = false, @ViewBuilder rows: () -> Rows, @ViewBuilder banner: () -> Banner) {
+        self.init(title, caption: caption, fades: fades, rows: rows, banner: banner, foot: { EmptyView() })
+    }
+}
+
+extension ListCard where Banner == EmptyView {
+    init(_ title: String, caption: String = "", fades: Bool = false, @ViewBuilder rows: () -> Rows, @ViewBuilder foot: () -> Foot) {
+        self.init(title, caption: caption, fades: fades, rows: rows, banner: { EmptyView() }, foot: foot)
     }
 }

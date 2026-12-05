@@ -17,7 +17,6 @@ struct FrameBlockSpecimens: View {
             groupHeads
             heroes
             meters
-            toggles
             tiles
         }
     }
@@ -195,31 +194,6 @@ struct FrameBlockSpecimens: View {
 
     // MARK: Toggles and tiles
 
-    private var toggles: some View {
-        FrameSpecimenGroup(title: "CLI logo toggles: every state, then hover, press, focus, and a row of 10 CLIs wrapping at 5") {
-            HStack(alignment: .top, spacing: SpaceRole.step8) {
-                ForEach(Array(FrameSpecimenData.everyToggleState.enumerated()), id: \.offset) { _, item in
-                    VStack(spacing: SpaceRole.step4) {
-                        CLILogoToggle(item.1) {}
-                        FrameSpecimenCaption(item.0)
-                    }
-                    .frame(width: SizeRole.hitCell * 2)
-                }
-            }
-            line {
-                CLILogoToggle(CLIToggleState(cli: .claude, presence: .on(.sessions(3)))) {}.specimen(.hover)
-                CLILogoToggle(CLIToggleState(cli: .codex, presence: .off)) {}.specimen(.hover)
-                CLILogoToggle(CLIToggleState(cli: .claude, presence: .on(.sessions(3)))) {}.specimen(.press)
-                CLILogoToggle(CLIToggleState(cli: .codex, presence: .on(.sessions(3)))) {}.specimen(.focus)
-                CLILogoToggle(CLIToggleState(cli: .codex, presence: .off), isPending: true) {}
-            }
-            line {
-                CLIToggleStrip(states: FrameSpecimenData.row(2)) { _ in }
-                CLIToggleStrip(states: FrameSpecimenData.row(6)) { _ in }
-                CLIToggleStrip(states: FrameSpecimenData.row(10)) { _ in }
-            }
-        }
-    }
 
     private var tiles: some View {
         FrameSpecimenGroup(title: "CLI tiles: 2, 6 and 10 CLIs (never above 3 rows), heat relative to the top CLI, every state") {

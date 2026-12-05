@@ -21,6 +21,8 @@ final class EquipShotCore: CoreService, @unchecked Sendable {
         case worst
         /// A write the core refuses (the mock's `writefail` for Skills).
         case refused
+        /// `loadout.rows` answers, then every read after `failLaterReads()` fails: the rows shown are the last read (mock S75).
+        case stale
     }
 
     let scenario: Scenario
@@ -29,6 +31,9 @@ final class EquipShotCore: CoreService, @unchecked Sendable {
     private let lock = NSLock()
     /// Members a shot removed and copies it added (member ids `<folder key>:<kind>:<name>`).
     private var removed: Set<String> = []
+    /// The stale scenario's later reads fail from here on (the shot sets it once the page has read).
+    private var failsReads = false
+    func failLaterReads() { lock.withLock { failsReads = true } }
     private var added: [String: [String]] = [:]
 
     init(_ scenario: Scenario, kind: CoreKind, now: Date = Date()) {
@@ -73,7 +78,10 @@ final class EquipShotCore: CoreService, @unchecked Sendable {
     }
 
     func loadoutRows() async throws -> CoreLoadoutRows {
-        if scenario == .failed { throw CoreError("~/.claude/\(kind == .skill ? "skills" : "agents") could not be read.", status: 500) }
+        if scenario == .failed { throw CoreError("~/.claude/\(kind == .skill ? "skills" : "agents") could not be read: permission denied.", status: 500) }
+        if scenario == .stale, lock.withLock({ failsReads }) {
+            throw CoreError("~/.claude/\(kind == .skill ? "skills" : "agents") could not be read.", status: 500)
+        }
         let (gone, copies) = lock.withLock { (removed, added) }
         // The cells follow the files, as the core's would: a removed copy leaves its readers, an added one reaches its CLI.
         let changed = specs.map { spec -> EquipShotData.Spec in

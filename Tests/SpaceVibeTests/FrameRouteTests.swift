@@ -163,8 +163,8 @@ struct FrameRouteTests {
             let figure = world.figure(for: page, loading: store.loading, failed: store.failedEmpty)
             #expect(figure != .pending && figure != .failed, "\(page): \(figure)")
         }
-        // The Skills hero is the Never ran skill rows, and Inbox's Clean up rows are the suggested ones of the same set.
-        #expect(world.figure(for: .skills, loading: [], failed: []) == .count(world.neverRan(.skill).count, tone: world.neverRan(.skill).isEmpty ? nil : .attention))
+        // The Skills hero is the installed skill rows, and Inbox's Clean up rows are the suggested Never ran ones.
+        #expect(world.figure(for: .skills, loading: [], failed: []) == .count(world.rows(.skill).count, tone: nil))
         #expect(Set(world.findings.filter { $0.job == .cleanUp }.map(\.id)) == world.suggested.subtracting(world.facts.findings.kept))
     }
 

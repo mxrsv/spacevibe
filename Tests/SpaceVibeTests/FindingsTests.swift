@@ -65,8 +65,10 @@ struct FindingsTests {
         let w = world(snapshot)
         #expect(w.findings.map(\.id) == ["hook::dd@claude", "skill::old"])
         #expect(w.findings.map(\.severity) == [.critical, .attention])
-        // The Skills hero still counts every Never ran row: plugin and project items are a fact, only never suggested (RD-R2).
-        #expect(w.figure(for: .skills, loading: [], failed: []) == .count(4, tone: .attention))
+        // Never ran still counts every such row: plugin and project items are a fact, only never suggested (RD-R2). The
+        // Skills hero is every installed row (mock D2).
+        #expect(w.neverRan(.skill).count == 4)
+        #expect(w.figure(for: .skills, loading: [], failed: []) == .count(w.rows(.skill).count, tone: nil))
         #expect(w.figure(for: .inbox, loading: [], failed: []) == .count(2, tone: .critical))
     }
 

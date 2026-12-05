@@ -26,12 +26,6 @@ enum TableColumnWidth {
     static let failureCount: CGFloat = 64
     /// Activity › Failures: the selected row's Copy Command (`148px`).
     static let failureAction: CGFloat = 148
-    /// Sessions on Skills and Subagents: a thin bar and its count (the mock's `pageEquip` grid, `96px`).
-    static let sessions: CGFloat = 96
-    /// The bar inside the Sessions cell (`.rch.tt`, `48px`); the count takes the rest.
-    static let sessionsBar: CGFloat = 48
-    /// Last ran on Skills and Subagents: a day (`today`, `12 days ago`; `76px`).
-    static let lastRan: CGFloat = 76
     /// A table's header line: the hit cell's 28 (the mock's final `.th{height:var(--h-hit)}`, which overrides its 30).
     static let headerHeight = SizeRole.hitCell
     /// The list width from which a table shows its wide columns (the mock's `ctx.wide`, `mw >= 940`): below it Hooks folds

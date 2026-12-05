@@ -7,6 +7,9 @@ struct FramePageContent {
     /// The filter row under the header (`system.md` section 2 "Filter row"): the page's filter pills, then a spacer and the
     /// dropdown pill at the right. The frame places the row; the page draws its pills.
     var filters: AnyView?
+    /// The hero row under the header (`system.md` section 2 "Hero row": the hero tile and three stat tiles, mock D45, S79),
+    /// 24 below the header; the filter row then sits 16 below it and the split 12 below the filters (D47).
+    var hero: AnyView?
     /// What the page's search finds, plural ("skills"): the frame draws the header search with "Search <items>" and ⌘F
     /// focuses it; the page filters its list by `FrameModel.search`. Nil: no search on the page.
     var searchItems: String?
@@ -14,6 +17,10 @@ struct FramePageContent {
     var headerButton: AnyView?
     var body: AnyView
     var inspector: AnyView?
+    /// The page draws its whole right panel (`RightPanel` with its sections and action group) instead of handing one
+    /// section the frame wraps: the frame places it as given beside the list, and in the sheet below 1100 pt without the
+    /// frame's close row (the panel has its own ×), with `isPanelSheet` set.
+    var ownsPanel = false
     /// The selected row's actions, repeated at the top of the panel sheet below 1100 pt, where the sheet covers the row
     /// (mock S96).
     var overlayActions: AnyView?

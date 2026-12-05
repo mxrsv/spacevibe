@@ -182,7 +182,7 @@ struct RoleTokenTests {
         #expect(RadiusRole.controlCorner(.glass) == .capsule && RadiusRole.controlCorner(.solid) == .radius(6))
         #expect(RadiusRole.popoverCorner(.glass) == .radius(14) && RadiusRole.popoverCorner(.solid) == .radius(10))
         #expect([SizeRole.controlRegular, SizeRole.controlSmall, SizeRole.controlMini, SizeRole.hitCell] == [32, 26, 20, 28])
-        #expect(SizeRole.minimumHitTarget == 24 && SizeRole.tableRow == 48 && SizeRole.tableRowWrapped == 60 && SizeRole.listRow == 40)
+        #expect(SizeRole.minimumHitTarget == 24 && SizeRole.tableRow == 48 && SizeRole.listRow == 40)
         // The mock's control heights (mock D47).
         #expect(SizeRole.heights == [16, 20, 24, 32, 36, 40, 56])
         #expect([SizeRole.checkboxSide, SizeRole.agentTileSide, SizeRole.badgeHeight, SizeRole.pillHeight, SizeRole.smallButtonHeight,

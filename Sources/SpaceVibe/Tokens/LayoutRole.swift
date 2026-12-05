@@ -108,9 +108,6 @@ enum SizeRole {
 
     /// legacy: goes when its last reader moves to the mock (PT2).
     static let tableRow: CGFloat = 48
-    /// A table row whose logo toggles wrap to a second line (from 7 CLIs).
-    /// legacy: goes when its last reader moves to the mock (PT2).
-    static let tableRowWrapped: CGFloat = 60
 
     /// Segmented controls (DS-R5) are a regular or small control: the track is `controlRegular` or `controlSmall`, and its
     /// segments sit `segmentedInset` inside the edge, so 28 and 22 high.

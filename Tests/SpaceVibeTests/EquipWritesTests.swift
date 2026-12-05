@@ -44,7 +44,14 @@ final class EquipFakeCore: UnservedCore, @unchecked Sendable {
                                windows: CoreUsageWindows(claude: window, codex: window), files: 0)
     }
     override func journalHistory() async throws -> CoreJournalHistory { CoreJournalHistory(entries: []) }
-    override func findingsKept() async throws -> CoreKeptFindings { CoreKeptFindings(kept: []) }
+    override func findingsKept() async throws -> CoreKeptFindings { CoreKeptFindings(kept: kept) }
+    private var _kept: [String] = []
+    var kept: [String] { lock.withLock { _kept } }
+    override func findingsKeep(id: String) async throws -> CoreEntryResult {
+        let entry = try await write("keep \(id)")
+        lock.withLock { _kept.append(id) }
+        return CoreEntryResult(entry: entry)
+    }
     override func loadoutCopyTo(id: String, targets: [String]) async throws -> CoreCopyToResult {
         CoreCopyToResult(entry: try await write("copyTo \(id) \(targets)"), alsoReaders: [])
     }
@@ -201,14 +208,15 @@ struct EquipWritesTests {
         #expect(core.writes == ["copyTo claude:skill:changelog-writer [\"codex\"]"] && !state.isRowBusy(row))
     }
 
-    @Test("↑↓ select through the page's own select: the expanded description collapses on another row")
-    func keysCollapseDescription() async {
+    @Test("↑↓ select through the page's own select: a closed panel opens again on the row the keys reach")
+    func keysReopenPanel() async {
         let (_, model, state, _) = await setUp()
         model.router.select("skill::commit-helper")
-        state.isDescriptionExpanded = true
+        state.closePanel()
+        #expect(model.router.route.selection == nil && state.isPanelClosed)
         let keys = FrameListKeys.selection(router: model.router) { state.select($0) }
         keys.wrappedValue = "skill::review-pr"
-        #expect(model.router.route.selection == "skill::review-pr" && !state.isDescriptionExpanded)
+        #expect(model.router.route.selection == "skill::review-pr" && !state.isPanelClosed)
     }
 
     @Test("a refused copy stops before the removal and shows the refusal")
@@ -264,16 +272,69 @@ struct EquipWritesTests {
         let (_, _, state, _) = await setUp()
         state.selectSuggested()
         #expect(state.view.filter == .neverRan && state.view.ticked == ["skill::pdf-extract", "skill::changelog-writer"])
-        #expect(state.list().primaryTitle == "Remove 2…")
+        #expect(state.view.isSelecting && state.list().picked.count == 2 && state.list().selectTitle == "Done")
         state.selectSuggested()
         #expect(state.view.ticked.isEmpty)
+    }
+
+    @Test("Remove N Folders: one removeMany of the ticked rows' members, nothing before the core answers, then select mode ends")
+    func reviewRemove() async {
+        let (core, _, state, toasts) = await setUp()
+        state.setSelecting(true)
+        state.toggle("skill::pdf-extract")
+        state.toggle("skill::brand-voice")
+        #expect(state.list().picked.map(\.id) == ["skill::pdf-extract"], "a plugin's row is never ticked")
+        let task = state.removeTicked()
+        #expect(state.isPending(EquipPageState.reviewControl(.skills)) && state.view.isSelecting, "nothing changes before the answer")
+        await task?.value
+        #expect(core.writes == ["removeMany [\"claude:skill:pdf-extract\", \"agents:skill:pdf-extract\"]"])
+        #expect(!state.view.isSelecting && state.view.ticked.isEmpty && toasts.undoStack.count == 1)
+    }
+
+    @Test("a refused removal review keeps select mode and its ticks, and shows the refusal with no Undo")
+    func reviewRefused() async {
+        let (core, _, state, toasts) = await setUp()
+        core.refuses = true
+        state.review("skill::pdf-extract")
+        #expect(state.view.isSelecting && state.view.ticked == ["skill::pdf-extract"])
+        await state.removeTicked()?.value
+        #expect(state.view.isSelecting && state.view.ticked == ["skill::pdf-extract"])
+        #expect(toasts.current?.tone == .danger && toasts.undoStack.isEmpty)
+    }
+
+    @Test("Keep on a Never used row writes findings.keep with its row id; a row that ran is never kept")
+    func keep() async {
+        let (core, _, state, _) = await setUp()
+        #expect(state.keep("skill::lint-fixer") == nil)
+        await state.keep("skill::pdf-extract")?.value
+        #expect(core.kept == ["skill::pdf-extract"])
+    }
+
+    @Test("Add To on a Worth adding row copies into the agent picked (copyTo)")
+    func addTo() async {
+        let (core, _, state, _) = await setUp()
+        await state.addTo("skill::review-pr", cli: "codex")?.value
+        #expect(core.writes == ["copyTo claude:skill:review-pr [\"codex\"]"])
+    }
+
+    @Test("the panel's × leaves nothing selected; the first-row rule waits until a row is picked")
+    func closePanel() async {
+        let (_, model, state, _) = await setUp()
+        let rows = state.list().visible.map(\.id)
+        model.router.keepSelection(onPage: .skills, among: rows) { state.select($0) }
+        #expect(model.router.route.selection == "skill::lint-fixer")
+        state.closePanel()
+        model.router.keepSelection(onPage: .skills, among: state.isPanelClosed ? [] : rows) { state.select($0) }
+        #expect(model.router.route.selection == nil)
+        state.select("skill::review-pr")
+        #expect(!state.isPanelClosed)
     }
 
     @Test("Subagents use the same page: their own words and rows")
     func subagents() async {
         let (_, _, state, _) = await setUp(kind: .subagents)
         let list = state.list()
-        #expect(list.kind.noun == "Subagent" && list.figure == .count(1, tone: .attention))
+        #expect(list.kind.noun == "Subagent" && list.figure == .count(EquipShotData.subagents.count, tone: nil))
         #expect(list.all.first?.name == "test-runner" || list.all.first?.name == "code-reviewer")
         #expect(list.neverRan.map(\.name) == ["db-migrator"])
     }

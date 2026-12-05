@@ -1,14 +1,15 @@
 import Foundation
 import Observation
 
-/// The Skills or Subagents page's own state while the frame shows it (AR3): the view state (filter, CLI pick, ticks), the open
-/// menu, legend, sheet and shared-file confirmation, and the writes they start. The list, the toolbar and the inspector are
-/// separate views the frame places, so they share this one object: one per page per `FrameModel` (`FrameModel.pageState`),
-/// made the first time the page draws.
+/// The Skills or Subagents page's own state while the frame shows it (AR3): the view state (pill, agent pick, ticks, select
+/// mode), the open menus, sheet and shared-file confirmation, whether the panel was closed, and the writes they start. The
+/// hero, the list, the header button and the panel are separate views the frame places, so they share this one object: one
+/// per page per `FrameModel` (`FrameModel.pageState`), made the first time the page draws.
 @MainActor
 @Observable
 final class EquipPageState {
-    /// Where an open shared-file confirmation is anchored: under the row's logo or under the inspector's tile.
+    /// Where the press that asks came from: a list row's logo (none today: the rows draw a passive strip) or the panel's agent
+    /// row. The confirmation is drawn under the panel's agent row either way.
     enum Anchor: Equatable, Sendable { case row, tile }
 
     struct SharedPrompt: Equatable, Sendable {
@@ -19,11 +20,13 @@ final class EquipPageState {
     let kind: EquipKind
     var view = EquipViewState()
     var isCLIMenuOpen = false
-    var isLegendOpen = false
     var sheet: EquipSheetState?
     var shared: SharedPrompt?
-    /// The inspector's long description shows in full.
-    var isDescriptionExpanded = false
+    /// The panel's × was pressed (mock D14 O2): nothing is selected and the panel shows the two task lists (mock S28) until a
+    /// row is picked again; the first-row rule (RD44) waits meanwhile.
+    var isPanelClosed = false
+    /// The Worth adding task row whose `Add To` menu is open.
+    var addMenuRow: String?
 
     @ObservationIgnored private weak var model: FrameModel?
 
@@ -68,15 +71,25 @@ final class EquipPageState {
     func toggleAll(_ ids: [String]) { view = view.togglingAll(ids) }
     func filter(_ filter: EquipFilter) { view = view.filtering(filter) }
 
+    /// The header's `Select` / `Done` (mock S32): select mode on or off; leaving it drops every tick.
+    func setSelecting(_ on: Bool) { view = view.selecting(on) }
+
+    /// A row's `Remove` in the panel (the Never used task list, a never used row's `Remove N Folders`): select mode with only
+    /// that row ticked, so the removal review names what goes before anything is written.
+    func review(_ id: String) {
+        view = EquipViewState(filter: view.filter, cli: view.cli, ticked: [id], isSelecting: true)
+    }
+
     func scope(_ cli: String?) {
         view = view.scoping(cli)
         isCLIMenuOpen = false
     }
 
-    /// `Select N Suggested` (RD41): shows the Never ran rows first when the page shows all, then ticks the suggested ones the
-    /// page now shows; pressed again when all are ticked, it clears them (the mock's `selsug`).
+    /// The Never used list's "Select the N ready to decide" (RD41): select mode on the Never used pill with the suggested rows
+    /// ticked, so the removal review lists them; pressed again when all are ticked, it clears them (the mock's `selsug`).
     func selectSuggested() {
-        if view.filter == .all { view = view.filtering(.neverRan) }
+        if view.filter != .neverRan { view = view.filtering(.neverRan) }
+        view.isSelecting = true
         toggleAll(list().suggested)
     }
 
@@ -84,8 +97,14 @@ final class EquipPageState {
     func clearSelection() { view.ticked = [] }
 
     func select(_ id: String?) {
-        if id != router?.route.selection { isDescriptionExpanded = false }
+        if id != nil { isPanelClosed = false }
         router?.select(id)
+    }
+
+    /// The panel's ×: nothing selected, the task lists show (mock S28, D14 O2).
+    func closePanel() {
+        isPanelClosed = true
+        router?.select(nil)
     }
 
     /// The page closed: no sheet or confirmation waits for it.
@@ -93,7 +112,7 @@ final class EquipPageState {
         sheet = nil
         shared = nil
         isCLIMenuOpen = false
-        isLegendOpen = false
+        addMenuRow = nil
     }
 
     // MARK: Logo toggles and tiles
@@ -215,6 +234,48 @@ final class EquipPageState {
             }
             let steps = EquipSheet.removeFromEach(current, rows: list.all, order: order)
             return steps.isEmpty ? nil : .removeFromEach(steps, registry: registry, control: control)
+        }
+    }
+
+    // MARK: Task rows and the removal review
+
+    /// Keep on a Never used row (RD26): the same `findings.keep` Inbox's Keep writes, journaled, with Undo on its toast. The row
+    /// stays Never used; it is only no longer suggested.
+    @discardableResult
+    func keep(_ id: String) -> Task<Void, Never>? {
+        guard let row = list().row(id), row.isNeverRan else { return nil }
+        return run(.keep(findingID: row.id, label: "Kept \(row.name). It is no longer suggested for removal."))
+    }
+
+    /// A Worth adding row's `Add To` pick: `loadout.copyTo` into that agent's own folder, the write the panel's Add does.
+    @discardableResult
+    func addTo(_ id: String, cli: String) -> Task<Void, Never>? {
+        addMenuRow = nil
+        guard let row = list().row(id), let toggle = row.toggles.first(where: { $0.cli.id == cli }) else { return nil }
+        return press(toggle, on: row, from: .tile)
+    }
+
+    /// The control `Remove N Folders` shows pending at.
+    static func reviewControl(_ page: FramePage) -> String { "equip.review:\(page.rawValue)" }
+
+    /// `Remove N Folders` (mock S32, S105): the ticked rows shown, whole, as one `loadout.removeMany` with one toast and one
+    /// Undo (`RowRemoval.members` names every member that shares a file, so the engine takes what the review named). The
+    /// review is the confirmation: it named the folders and every agent that loses them. Nothing changes on screen before the
+    /// core answers (AR4); accepted, select mode ends; refused, the ticks stay and the toast says why.
+    @discardableResult
+    func removeTicked() -> Task<Void, Never>? {
+        guard let model else { return nil }
+        let world = model.store.world()
+        let list = list()
+        let rows = world.removalSet(selected: Set(list.picked.map(\.id)), shown: list.visible.map(\.row))
+        guard !rows.isEmpty else { return nil }
+        let write = FrameWrite.removeMany(rows, ids: RowRemoval.members(rows, in: world), registry: world.snapshot.registry,
+                                          control: Self.reviewControl(kind.page))
+        guard let task = model.writes.start(write) else { return nil }
+        let ids = Set(rows.map(\.id))
+        return Task { @MainActor in
+            let removed = await task.value
+            if removed, !ids.isDisjoint(with: self.view.ticked) { self.view = self.view.selecting(false) }
         }
     }
 

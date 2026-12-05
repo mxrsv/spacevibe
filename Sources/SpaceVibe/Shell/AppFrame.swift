@@ -188,16 +188,26 @@ private struct FrameWindow: View {
 
     /// The main column: the header, the page's filter row, then the split.
     private func main(page: FramePage, parts: FramePageContent, layout: FrameRegionLayout, modal: Bool) -> some View {
-        let splitTop = parts.filters == nil ? layout.headerGap : layout.filtersGap
+        // Header 24 hero 16 filters 12 list (mock D47); a split straight under the hero row is 16 below it.
+        let hasHero = parts.hero != nil
+        let filtersTop = hasHero ? layout.filtersGap : layout.headerGap
+        let splitTop = switch (hasHero, parts.filters != nil) {
+        case (true, true): layout.listGap
+        case (true, false), (false, true): layout.filtersGap
+        case (false, false): layout.headerGap
+        }
         return VStack(alignment: .leading, spacing: 0) {
             PageTitleBar(icon: page.icon, title: page.title, subtitle: page.subtitle, short: layout.isShort) {
                 if let items = parts.searchItems { search(items: items, folds: layout.isRail) }
                 if let button = parts.headerButton { button }
             }
+            if let hero = parts.hero {
+                hero.padding(.top, layout.headerGap)
+            }
             if let filters = parts.filters {
                 HStack(spacing: SpaceRole.step8) { filters }
                     .frame(height: SizeRole.pillHeight)
-                    .padding(.top, layout.headerGap)
+                    .padding(.top, filtersTop)
             }
             split(parts: parts, layout: layout, modal: modal)
                 .padding(.top, splitTop)
@@ -225,21 +235,27 @@ private struct FrameWindow: View {
                     .frame(width: docked ? layout.listWidth : nil)
                     .frame(maxWidth: docked ? nil : .infinity, maxHeight: .infinity, alignment: .topLeading)
                 if docked, let inspector = parts.inspector {
-                    RightPanel(scrolls: true) { inspector }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .accessibilityElement(children: .contain)
-                        .accessibilityLabel("Inspector")
+                    Group {
+                        if parts.ownsPanel { inspector } else { RightPanel(scrolls: true) { inspector } }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel("Inspector")
                 }
             }
             if layout.presentation == .sheet, let inspector = parts.inspector {
                 PanelSheet {
-                    RightPanel(scrolls: true, isSheet: true) {
-                        HStack(spacing: SpaceRole.step8) {
-                            if let actions = parts.overlayActions { actions }
-                            Spacer(minLength: 0)
-                            CommandButton("Close (Esc)", icon: .x, size: .icon) { chrome.closeOverlays() }
+                    if parts.ownsPanel {
+                        inspector.environment(\.isPanelSheet, true)
+                    } else {
+                        RightPanel(scrolls: true, isSheet: true) {
+                            HStack(spacing: SpaceRole.step8) {
+                                if let actions = parts.overlayActions { actions }
+                                Spacer(minLength: 0)
+                                CommandButton("Close (Esc)", icon: .x, size: .icon) { chrome.closeOverlays() }
+                            }
+                            inspector
                         }
-                        inspector
                     }
                 }
                 .focusable(!modal)
