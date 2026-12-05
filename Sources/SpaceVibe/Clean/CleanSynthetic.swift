@@ -1,9 +1,9 @@
 import Foundation
 
-/// In-memory readings for the Clean shots and tests, one per RD-R13 state, at 2 and 10 CLIs: the Inbox's synthetic world
+/// In-memory readings for the Clean shots and tests, one per state, at 2 and 10 CLIs: the Inbox's synthetic world
 /// (`InboxSynthetic`: Never ran and Dead items, a waiting Claude Code session, a shared `~/.agents/skills` file at many CLIs)
-/// plus a `clean.scan` answer built like the reference mock's `LOGS` and `CACHES` (`src/a-core.js`), with cache ids from the
-/// real allowlist. Names are made up (S-R2).
+/// plus the rows the dark mock draws (a long name, an item added 2 hours ago, a plugin's read-only skill) and a `clean.scan`
+/// answer at the mock's sizes (`src/pages/clean.mjs`), with cache ids from the real allowlist. Names are made up (S-R2).
 enum CleanSynthetic {
     enum State: String, CaseIterable, Sendable {
         case normal, empty, scanning, error, worst
@@ -11,9 +11,10 @@ enum CleanSynthetic {
 
     static let now = InboxSynthetic.now
     static let home = "/Users/someone"
+    /// The mock's long name (`clean-long`).
+    static let longName = "changelog-writer-for-monorepos-with-conventional-commits"
 
-    /// A Codex session the process check cannot measure: it holds Codex's caches while Codex logs stay open (RD35, the mock's
-    /// "In use by 1 session").
+    /// A Codex session the process check cannot measure: what holds Codex's caches in the partial shot's toast.
     static let codexUnmeasurable = CoreActivitySession(
         cli: .codex, id: "s-codex", title: "Codex app-server session", project: "payments-web", pid: 51_204, state: .unmeasurable,
         stateReason: "Codex keeps no state SpaceVibe can read", reasonCode: nil, currentTool: nil, ageMs: 9 * 60_000, lastWriteAgoMs: nil,
@@ -36,29 +37,28 @@ enum CleanSynthetic {
                 CoreCleanCLI(cli: $0, logs: CoreCleanLogs(state: "measured", buckets: []), caches: [], locks: CoreCleanLocks(logs: nil, caches: nil))
             }, items: [])
         case .normal, .error, .worst:
-            let claudeLogs = CoreCleanLogs(state: "measured", buckets: [bucket(30, files(3_412), size(8.4e9)), bucket(90, files(2_104), size(6.2e9)),
-                                                                         bucket(180, files(812), size(2.9e9))])
+            let claudeLogs = CoreCleanLogs(state: "measured", buckets: [bucket(30, files(1_284), size(4.38e8)), bucket(90, files(702), size(2.91e8)),
+                                                                         bucket(180, files(233), size(1.04e8))])
             let codexLogs = state == .error ? CoreCleanLogs(state: "unreadable", buckets: [])
-                : CoreCleanLogs(state: "measured", buckets: [bucket(30, files(2_240), size(1.1e9)), bucket(90, files(1_310), size(7.8e8)),
-                                                             bucket(180, files(402), size(3.1e8))])
+                : CoreCleanLogs(state: "measured", buckets: [bucket(30, files(612), size(2.32e8)), bucket(90, files(301), size(1.18e8)),
+                                                             bucket(180, files(77), size(4.1e7))])
             let snapshots = worst
                 ? "\(home)/.claude/shell-snapshots/snapshot-zsh-7f3c9a2e-5b4a-4c3d-8e2f-1a0b9c8d7e6f-and-a-folder-name-that-goes-on"
                 : "\(home)/.claude/shell-snapshots"
+            // Claude Code's waiting session holds its logs and caches (RD27, RD35); Codex's are open.
             let claude = CoreCleanCLI(
                 cli: "claude", logs: claudeLogs,
-                caches: [CoreCleanCache(id: "claude:shell-snapshots", path: snapshots, entries: 41, files: 41, bytes: Int64(size(3.8e7))),
-                         CoreCleanCache(id: "claude:debug", path: "\(home)/.claude/debug", entries: 12, files: 12, bytes: Int64(size(1.2e7)))],
+                caches: [CoreCleanCache(id: "claude:cache", path: "\(home)/.claude/cache", entries: 37, files: 37, bytes: Int64(size(5.8e7))),
+                         CoreCleanCache(id: "claude:shell-snapshots", path: snapshots, entries: 96, files: 96, bytes: Int64(size(2.1e7)))],
                 locks: CoreCleanLocks(
                     logs: CoreCleanLock(reason: "sessions", sessions: ["s-waiting"], message: "Claude Code has 1 running session, so its logs stay until it ends."),
                     caches: CoreCleanLock(reason: "sessions", sessions: ["s-waiting"], message: "Claude Code has 1 open session, so its caches are in use.")))
             let codex = CoreCleanCLI(
                 cli: "codex", logs: codexLogs,
-                caches: [CoreCleanCache(id: "codex:cache", path: "\(home)/.codex/cache", entries: 7, files: 230, bytes: Int64(size(2.4e8)))],
-                locks: CoreCleanLocks(
-                    logs: nil,
-                    caches: CoreCleanLock(reason: "sessions", sessions: [codexUnmeasurable.id], message: "Codex has 1 open session, so its caches are in use.")))
-            let items: [(String, Double)] = [("skill::pdf-extract", 48_000), ("skill::changelog-writer", 12_000), ("skill::figma-export", 9_000),
-                                             ("agent::release-captain", 3_400)]
+                caches: [CoreCleanCache(id: "codex:cache", path: "\(home)/.codex/cache", entries: 214, files: 230, bytes: Int64(size(1.08e8)))],
+                locks: CoreCleanLocks(logs: nil, caches: nil))
+            let items: [(String, Double)] = [("skill::pdf-extract", 1.4e6), ("skill::\(longName)", 4e5), ("skill::changelog-writer", 1.2e5),
+                                             ("skill::figma-export", 9e4), ("agent::release-captain", 1e5), ("skill::release-notes", 1e5)]
             var sizes = items.map { CoreCleanItemSize(key: $0.0, bytes: Int64(size($0.1))) }
             if worst {
                 let stems = [InboxSynthetic.longName, "データ変換-スキル", "مراجعة-طلبات-الدمج"]
@@ -68,6 +68,23 @@ enum CleanSynthetic {
             }
             let stranded = worst ? ["\(home)/.spacevibe/clean/1800000000000-0a1b holds files of an interrupted Clean move whose list cannot be trusted, so SpaceVibe left them there. Put them back by hand."] : nil
             return CoreCleanScan(clis: [claude, codex], items: sizes, problems: stranded)
+        }
+    }
+
+    /// The rows the dark mock adds to the Inbox's: a long name, one added 2 hours ago (clock, never pre-ticked), and a skill a
+    /// plugin owns (read-only, no size).
+    static func extraItems(_ registry: [CoreRegistryCLI]) -> [CoreInventoryItem] {
+        let made = InboxSynthetic.items([
+            InboxSynthetic.Item(name: longName, description: "Writes a changelog entry for every package of a monorepo.", on: ["claude": 0],
+                                addedDaysAgo: 63),
+            InboxSynthetic.Item(name: "release-notes", description: "Drafts the release notes from the changelog.", on: ["claude": 0, "codex": 0],
+                                addedDaysAgo: 2.0 / 24),
+            InboxSynthetic.Item(name: "brand-voice", description: "Keeps copy in the brand's voice.", on: ["claude": 0, "codex": 0], addedDaysAgo: 30),
+        ], registry: registry, unreadable: [])
+        return made.map { item in
+            var item = item
+            if item.name == "brand-voice" { item.owner = "brand-kit" }
+            return item
         }
     }
 
@@ -83,15 +100,14 @@ enum CleanSynthetic {
         var (snapshot, facts) = InboxSynthetic.snapshot(inbox, clis: count)
         snapshot.clean = scan(state)
         if state == .empty, var loadout = snapshot.loadout {
-            // Tidy: every item ran, nothing is kept or dead.
+            // Nothing to clean: every item ran, nothing is kept or dead.
             loadout.items = loadout.items.filter { $0.key == "skill::code-review" || $0.key == "agent::test-runner" }
             loadout.hooks = []
             snapshot.loadout = loadout
             facts.findings.kept = []
-        }
-        if state != .empty, let activity = snapshot.activity {
-            snapshot.activity = CoreActivityReport(sessions: activity.sessions + [codexUnmeasurable], failures: activity.failures, files: activity.files,
-                                                   unmeasurable: activity.unmeasurable, stats: activity.stats)
+        } else if var loadout = snapshot.loadout {
+            loadout.items += extraItems(snapshot.registry)
+            snapshot.loadout = loadout
         }
         if state == .worst { snapshot.usageProblems = ["The usage archive could not be read, so the logs Clean moved are not counted."] }
         return (snapshot, facts)
@@ -103,9 +119,9 @@ enum CleanSynthetic {
     }
 
     /// The page's inputs as the store would give them: the first scan in flight is `pending`.
-    static func inputs(_ state: State, clis count: Int, move: CleanMoveRun.Snapshot? = nil) -> CleanInputs {
+    static func inputs(_ state: State, clis count: Int, move: CleanMoveRun.Snapshot? = nil, selection: String? = nil) -> CleanInputs {
         let world = world(state, clis: count)
         let figure: PageFigure = state == .scanning ? .pending : world.figure(for: .clean, loading: [], failed: [])
-        return CleanInputs(world: world, figure: figure, isMeasuring: state == .scanning, now: now, move: move)
+        return CleanInputs(world: world, figure: figure, isMeasuring: state == .scanning, now: now, move: move, selection: selection)
     }
 }

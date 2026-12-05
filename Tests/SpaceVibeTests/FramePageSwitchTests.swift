@@ -49,7 +49,7 @@ struct FramePageSwitchTests {
         #expect(Self.settled(.skills, width: 1440, sidebarHidden: false, height: 600).bottomPadding == 16 && wide.bottomPadding == 24)
     }
 
-    @Test("the split: list 584 and the panel the rest from 1360, list 520 below, a sheet below 1100; Clean has none")
+    @Test("the split: list 584 and the panel the rest from 1360, list 520 below, a sheet below 1100; every page has one, Clean too (PT-R4)")
     func splitPerPage() {
         for width in Self.widths {
             for page in FramePage.allCases {
@@ -89,50 +89,21 @@ struct FramePageSwitchTests {
 
     // MARK: The hero (RD58)
 
-    @Test("Clean's hero stays at the header's top at 1000 pt, where the note beside it wraps, as at 1280 and 1600 (RD58)")
-    func cleanHeroHoldsAtNarrowWidth() throws {
-        let page = CleanPage(CleanSynthetic.inputs(.normal, clis: 2))
-        #expect(page.showsBand && page.moveBand == nil)
-        let hero = try Self.drawnSize(PageHero(page.hero, label: page.heroLabel).fixedSize())
-        var bandHeights: [CGFloat: CGFloat] = [:]
-        for width in Self.widths {
-            let layout = Self.settled(.clean, width: width, sidebarHidden: false)
-            // The body's column less the header's own 8 pt each side (`CleanList`).
-            let header = layout.listWidth - 2 * SpaceRole.step8
-            let bandWidth = try #require(PageHeaderLayout.bandWidth(header: header, heroWidth: hero.width, spacing: SpaceRole.step24))
-            let band = try Self.drawnSize(CleanBand(share: page.barShare, text: page.barText)
-                .frame(width: bandWidth).fixedSize(horizontal: false, vertical: true))
-            bandHeights[width] = band.height
-            let placed = PageHeaderLayout.place(hero: hero, band: band, spacing: SpaceRole.step24, width: header)
-            #expect(placed.hero.origin == .zero, "\(width): the hero at the header's top-left")
-            #expect(placed.size.height == max(hero.height, band.height))
-            if band.height <= hero.height {
-                #expect(placed.band?.maxY == hero.height, "\(width): a band no taller than the hero sits on its bottom line")
-            } else {
-                #expect(placed.band?.minY == 0, "\(width): a taller band grows down from the hero's top")
-            }
-        }
-        // The note wraps at 1000.
-        let narrow = try #require(bandHeights[1000]), wide = try #require(bandHeights[1280])
-        #expect(narrow > wide, "the note wraps at 1000: \(narrow) against \(wide), hero \(hero.height)")
-        // The case itself: a band taller than the hero, which a bottom-aligned header would push the hero down for. With the
-        // dark mock's 68 pt hero (PT-R1) the wrapped note no longer outgrows it at 1000, so the case is placed directly.
-        let tall = CGSize(width: hero.width, height: hero.height + narrow)
-        let placed = PageHeaderLayout.place(hero: hero, band: tall, spacing: SpaceRole.step24, width: hero.width * 3)
+    @Test("the page header keeps the hero at its top-left: a shorter band sits on the hero's bottom line, a taller one grows down (RD58)")
+    func pageHeaderHoldsTheHero() {
+        // Clean's band was the case this pinned; Clean's header has no band since the dark mock (PT-R4), Hooks and Rules
+        // keep `PageHeader`, so the placement is checked with sizes alone.
+        let hero = CGSize(width: 180, height: 68)
+        let short = PageHeaderLayout.place(hero: hero, band: CGSize(width: 400, height: 40), spacing: SpaceRole.step24, width: 900)
+        #expect(short.hero.origin == .zero && short.band?.maxY == hero.height && short.size.height == hero.height)
+        let tall = CGSize(width: 400, height: 120)
+        let placed = PageHeaderLayout.place(hero: hero, band: tall, spacing: SpaceRole.step24, width: 900)
         #expect(placed.hero.origin == .zero && placed.band?.minY == 0 && placed.size.height == tall.height)
-    }
-
-    /// A view's size as `ImageRenderer` lays it out, at scale 1.
-    private static func drawnSize<V: View>(_ view: V) throws -> CGSize {
-        let renderer = ImageRenderer(content: view.environment(\.isShotRendering, true))
-        renderer.scale = 1
-        let image = try #require(renderer.cgImage)
-        return CGSize(width: image.width, height: image.height)
     }
 
     @Test("the first render of a page already has that page's panel, not the page before's")
     func firstRenderAfterPageChange() {
-        // Clean was shown, so the chrome still says the page has no panel when Skills renders for the first time.
+        // The chrome still says the page before had no panel when Skills renders for the first time.
         let chrome = FrameChrome(page: .clean)
         chrome.setWindowWidth(1440)
         chrome.setWindowHeight(900)
@@ -144,9 +115,9 @@ struct FramePageSwitchTests {
         let stale = chrome.listWidth(hasInspector: true)
         chrome.pageHasInspector = true
         #expect(stale == chrome.listWidth(hasInspector: true) && stale == 584)
-        // And the other way: from Skills to Clean, Clean's body is never narrowed by the panel Skills had.
+        // And the other way: a page drawn without a panel is never narrowed by the panel the page before had.
         let back = chrome.layout(on: .clean, hasInspector: false)
-        #expect(back == Self.settled(.clean, width: 1440, sidebarHidden: false))
+        #expect(back.presentation == .hidden && back.listWidth == back.mainColumnWidth)
     }
 
     @Test("a sheet opened on one page is never drawn on the next one, not even before the page change closes it")

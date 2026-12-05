@@ -43,6 +43,28 @@ enum NumberWording {
     /// Two decimals under 10, one under 100, none from 100: three significant digits at most.
     private static func fractionDigits(_ value: Double) -> Int { value >= 100 ? 0 : value >= 10 ? 1 : 2 }
 
+    // MARK: Megabytes (Clean)
+
+    /// Clean's sizes in MB only (mock D47 "num"): one decimal under 10 MB, whole from 10, thousands separated, counted on the
+    /// rounded figure (9.96 MB is `10 MB`). Nothing is `0 MB`; a size above zero that rounds below 0.1 is `<0.1 MB`, never
+    /// a made-up zero. `figure` and `unit` apart, for a tile that draws them apart.
+    static func megabyteParts(_ bytes: Int64) -> (figure: String, unit: String) {
+        guard bytes >= 0 else { return (missing, "MB") }
+        let mb = Double(bytes) / 1e6
+        if bytes == 0 { return ("0", "MB") }
+        if mb < 0.05 { return ("<0.1", "MB") }
+        let tenths = rounded(mb, 1)
+        if tenths < 10 { return (fixed(tenths, digits: 1), "MB") }
+        let whole = mb.rounded(.toNearestOrAwayFromZero)
+        return (count(Int(whole)), "MB")
+    }
+
+    /// `0 MB`, `<0.1 MB`, `0.4 MB`, `2.0 MB`, `10 MB`, `780 MB`, `6,490 MB`.
+    static func megabytes(_ bytes: Int64) -> String {
+        let parts = megabyteParts(bytes)
+        return "\(parts.figure) \(parts.unit)"
+    }
+
     // MARK: Money
 
     /// `$0.00`, `$1.50`, `$12,480.00`: two decimals, thousands separated, the dollar sign in front, as the mock writes an

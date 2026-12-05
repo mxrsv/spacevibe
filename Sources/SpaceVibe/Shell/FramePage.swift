@@ -92,11 +92,6 @@ enum FramePage: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// Whether the page has a right panel (the mock's split): Clean has none.
-    var hasInspector: Bool {
-        switch self {
-        case .inbox, .skills, .subagents, .hooks, .rules, .limits, .activity: true
-        case .clean: false
-        }
-    }
+    /// Whether the page has a right panel (the mock's split): every page has one; Clean's came with the dark mock (PT-R4).
+    var hasInspector: Bool { true }
 }

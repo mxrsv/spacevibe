@@ -70,7 +70,7 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Spac
 ## Components
 
 - [ ] **BL-COMP-1** One `PageHeader`, aligned to the top (`RD58`) · `P1` `ui` · from BL1
-  - [CleanList.swift](../Sources/SpaceVibe/Clean/CleanList.swift), [HooksList.swift](../Sources/SpaceVibe/Hooks/HooksList.swift) and [RulesList.swift](../Sources/SpaceVibe/Rules/RulesList.swift) align their heroes `.bottom`. → Extract a shared `PageHeader` built on `HStack(alignment: .top, ...)`.
+  - [HooksList.swift](../Sources/SpaceVibe/Hooks/HooksList.swift) and [RulesList.swift](../Sources/SpaceVibe/Rules/RulesList.swift) align their heroes `.bottom` (Clean's hero row is the dark mock's since PT-R4). → Extract a shared `PageHeader` built on `HStack(alignment: .top, ...)`.
 - [ ] **BL-COMP-2** Hero line height and gap · `P1` `ui` · from BL1
   - The audit recorded the fix only. → Raise `TypeRole.hero` line height from `44` to `48` in [TypeRole.swift](../Sources/SpaceVibe/Tokens/TypeRole.swift) and the `PageHero` gap from `step2` to `step4`.
 - [ ] **BL-COMP-3** One surface per popover · `P1` `ui` · from BL2
@@ -213,12 +213,12 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Spac
 ## Clean
 
 - [ ] **BL-CLEAN-1** Lock popover leads to Activity · `P2` `ui` · from BL9
-  - The lock popover in [CleanRowView.swift](../Sources/SpaceVibe/Clean/CleanRowView.swift) renders "Stopping them is in Activity." as dead text and does not scroll. → Add `Open in Activity` and clickable session rows (scrollable, capped at 5).
-- [ ] **BL-CLEAN-2** `⌘F` search · `P3` `feature` · from BL13
+  - The lock popover is gone: the panel in [CleanPanel.swift](../Sources/SpaceVibe/Clean/CleanPanel.swift) shows the core's sentence and `In Use by N Sessions`, which opens Activity, with the session selected when one holds the lock. Left: when several sessions hold it, Activity opens unfiltered. → List the holding sessions in the panel as clickable rows (capped at 5).
+- [x] **BL-CLEAN-2** `⌘F` search · `P3` `feature` · from BL13
   - Clean has no search. → Enable `⌘F`.
-- [ ] **BL-CLEAN-3** Equipment rows sort by size · `P3` `ui` · from BL13
+- [x] **BL-CLEAN-3** Equipment rows sort by size · `P3` `ui` · from BL13
   - Rows are not ordered by what they free. → Sort by bytes, descending.
-- [ ] **BL-CLEAN-4** Clicking a row ticks it · `P3` `ui` · from BL13
+- [x] **BL-CLEAN-4** Clicking a row ticks it · `P3` `ui` · from BL13
   - Only the checkbox ticks. → Let the row body tick too.
 - [ ] **BL-CLEAN-5** Log age choice is remembered · `P3` `feature` · from BL13
   - `cleanLogAges` resets. → Persist it in `UserDefaults`.

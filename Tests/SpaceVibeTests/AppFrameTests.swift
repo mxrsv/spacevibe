@@ -219,7 +219,7 @@ struct AppFrameTests {
             #expect(!page.subtitle.isEmpty)
             #expect(content.headerButton == nil)
         }
-        #expect(FramePage.allCases.filter { !$0.hasInspector } == [.clean])
+        #expect(FramePage.allCases.allSatisfy { $0.hasInspector }, "Clean has a panel since the dark mock (PT-R4)")
     }
 
     // MARK: RB-V1 build-review findings
