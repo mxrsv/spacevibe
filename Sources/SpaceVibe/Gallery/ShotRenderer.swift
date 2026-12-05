@@ -4,11 +4,11 @@ import SwiftUI
 /// Headless screenshots (`SPACEVIBE_SHOT_DIR=<dir>`). Renders views with `ImageRenderer`: no window is created, no
 /// focus is taken and no Screen Recording permission is needed. Then the process exits.
 ///
-/// `SPACEVIBE_SHOT_SCREEN` selects shell, a page key (inbox, clean, skills, subagents, hooks, rules, limits, activity, agents),
-/// settings, gallery or glance. The keys that draw the window draw the frame (`framePages`), `shell` adds the specimens, and
+/// `SPACEVIBE_SHOT_SCREEN` selects shell, a page key (inbox, clean, skills, subagents, hooks, rules, limits, activity, agents,
+/// settings), gallery or glance. The keys that draw the window draw the frame (`framePages`), `shell` adds the specimens, and
 /// `gallery` draws only those (`frameGalleryParts`). `activity` draws that page's states from synthetic data (`ActivityShots`,
-/// one with `SPACEVIBE_SHOT_STATE`); `settings` with `SPACEVIBE_SHOT_STATE` the Settings
-/// window's (`SettingsWindowShots`).
+/// one with `SPACEVIBE_SHOT_STATE`); `settings` the Settings page's and the Journal window's (`SettingsFrameShots`, one
+/// with `SPACEVIBE_SHOT_STATE`).
 /// Real-screen runs require SPACEVIBE_TEST=1 and a synthetic home. Settings uses demo data. Glance draws in-memory reports
 /// only, and still runs under the test guard: in the app the widget is fed by the core.
 @MainActor
@@ -25,9 +25,10 @@ enum ShotRenderer {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             let environment = ProcessInfo.processInfo.environment
             let screen = environment[CoreEnvironment.variable("SHOT_SCREEN")] ?? "shell"
-            if screen == frameSettingsScreen {
-                // RB-R8: every pane and state of the Settings window, and the Journal window (`SettingsWindowShots`).
-                try SettingsWindowShots.run(into: directory, state: environment[CoreEnvironment.variable("SHOT_STATE")])
+            if screen == FramePage.settings.rawValue {
+                // PT-R7: the Settings page in each mock state, and the Journal window (`SettingsFrameShots`).
+                try requireSyntheticHome(environment)
+                try SettingsFrameShots.run(into: directory, state: environment[CoreEnvironment.variable("SHOT_STATE")])
                 exit(0)
             }
             if screen == frameGalleryScreen {
@@ -114,12 +115,8 @@ enum ShotRenderer {
         exit(0)
     }
 
-    /// `settings` draws the Settings window (AR8).
-    nonisolated static let frameSettingsScreen = "settings"
-
     /// The pages a shot key draws in the frame: `shell` every page, a page's own key (`FramePage.rawValue`, so
-    /// `inbox` and `clean` too) that page. Nil for `settings` (its own window, `frameSettingsScreen`), a key that does not
-    /// draw the window (`glance`: the widget keeps its run) or an unknown key, which `run` refuses.
+    /// `inbox`, `clean` and `settings` too) that page. Nil for a key that does not draw the window (`glance`: the widget keeps its run) or an unknown key, which `run` refuses.
     nonisolated static func framePages(forScreen screen: String) -> [FramePage]? {
         if screen == "shell" { return FramePage.allCases }
         return FramePage(rawValue: screen).map { [$0] }

@@ -1,33 +1,69 @@
 import Foundation
 
-/// The Settings window's states ("Inferred, not decided": Settings window states; RD-R13), as the reference mock's state
-/// switch draws them: each opens the pane it changes. The window reads nothing that scans (`MOCK.na`), so it has no scanning
-/// state; a switch applies at once and is its own undo, so it has no just-written toast.
-enum SettingsWindowState: String, CaseIterable, Sendable {
-    case normal
-    /// No status-line snapshot yet: the Limits pane.
-    case empty
-    /// The limits could not be read: the Limits pane, Unmeasurable.
-    case error
-    /// Ten CLIs: the CLIs pane.
-    case worst
-    /// The CLIs pane with three pins, the fourth refused in place.
-    case dialog
-    /// A setting macOS refused (Open at login): the error toast over General.
-    case refused
+/// The panes of the Settings page (PT-R7, mock `src/pages/settings.mjs` `PANES`), in the list's order. The raw value is the
+/// page's selection in the route (`FrameRoute.selection`), so ⌘, and the workspace card can open a pane.
+enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
+    case general, clis, limits, data, updates
 
-    /// The pane the state opens; nil keeps the window's own (General).
-    var openingPane: SettingsPane? {
+    var id: String { rawValue }
+
+    var title: String {
         switch self {
-        case .empty, .error: .limits
-        case .worst, .dialog: .clis
-        case .normal, .refused: nil
+        case .general: "General"
+        case .clis: "CLIs"
+        case .limits: "Limits"
+        case .data: "Data"
+        case .updates: "Updates"
         }
+    }
+
+    /// The Lucide icon of the pane's kind tile, in the list and the panel title.
+    var icon: FrameIcon {
+        switch self {
+        case .general: .slidersHorizontal
+        case .clis: .terminalWindow
+        case .limits: .limits
+        case .data: .hardDrives
+        case .updates: .arrowClockwise
+        }
+    }
+
+    /// The quiet line under the pane's name in the list (the mock's `PANES` summaries).
+    var summary: String {
+        switch self {
+        case .general: "Open at login, appearance, session widget"
+        case .clis: "Show and compare each CLI"
+        case .limits: "Weekly countdown, status-line capture"
+        case .data: "Data folder, journal, SpaceVibe trash"
+        case .updates: "Version and automatic checks"
+        }
+    }
+
+    /// The panel's sub-line under the pane's title (`Settings · <PANE_SUB>`).
+    var panelLine: String {
+        switch self {
+        case .general: "Settings · how SpaceVibe starts and looks"
+        case .clis: "Settings · which CLIs show and which Balance compares"
+        case .limits: "Settings · when countdowns start and where limits come from"
+        case .data: "Settings · what SpaceVibe keeps on this Mac"
+        case .updates: "Settings · version and automatic checks"
+        }
+    }
+
+    /// The panes whose name or summary match the header search, in list order.
+    static func matching(_ query: FrameSearchQuery) -> [SettingsPane] {
+        query.filter(allCases) { [$0.title, $0.summary] }
+    }
+
+    /// The pane a route selection names; General for none or an unknown one.
+    static func selected(_ selection: String?) -> SettingsPane {
+        selection.flatMap(SettingsPane.init(rawValue:)) ?? .general
     }
 }
 
 /// What the panes read from the frame's store (AR2), as one value: the registry (CLIs pane), the status-line snapshot and
-/// whether `limits.read` answered (Limits pane), and `journal.history` (the Journal window). A screenshot passes its own.
+/// whether `limits.read` answered (Limits pane), and `journal.history` (Data pane, the Journal window). A screenshot passes
+/// its own.
 struct SettingsFacts: Equatable, Sendable {
     var registry: [CoreRegistryCLI] = []
     var statuslineAt: Date?
@@ -169,13 +205,23 @@ enum SettingsLimitsWording {
 enum SettingsDataWording {
     static let dataFolder = "Data folder"
     static let journal = "Journal"
-    static let journalDetail = "200 changes or 30 days, whichever ends first"
+    static let journalKept = "kept for up to 200 changes or 30 days"
     static let showJournal = "Show Journal"
     static let trash = "SpaceVibe trash"
-    static let trashDetail = "What you removed, kept so Undo can restore it: the last 200 changes or 30 days, whichever ends "
-        + "first. A removed Hook leaves a copy of settings.json"
-    static let showInFinder = "Show in Finder"
+    static let trashDetail = "What you removed, kept so Undo can restore it for up to 30 days. A removed Hook leaves a copy of "
+        + "settings.json."
+    static let revealInFinder = "Reveal in Finder"
     static let trashMissing = "Nothing removed yet."
+
+    /// "12 changes, kept for up to 200 changes or 30 days" from `journal.history`; the rule alone while it is not read, and
+    /// the read's failure said as such, never as zero.
+    static func journalDetail(_ facts: SettingsFacts) -> String {
+        if let entries = facts.journal?.entries {
+            return NumberWording.plural(entries.count, "change", "changes") + ", " + journalKept
+        }
+        if case .failed = facts.journalState { return "The Journal could not be read. Changes are " + journalKept + "." }
+        return "Changes are " + journalKept + "."
+    }
 
     /// SpaceVibe's data folder: `SPACEVIBE_HOME` in a development build that sets it, as the core resolves it
     /// (`roots.Resolve`), else `~/.spacevibe`.
@@ -198,31 +244,52 @@ enum SettingsDataWording {
     }
 }
 
-// MARK: Updates
-
-/// Settings › Updates: the version with Check Now, and Sparkle's daily check (S-R5: the only request the app makes). The status
-/// words are v5's (`SettingsWording`), so both shells say the same.
-enum SettingsUpdatesWording {
-    static let version = "Version"
-    static let daily = "Check once a day"
-    static let dailyDetail = "Only network request the app makes"
-    static let checkNow = "Check Now"
-    static let viewUpdate = "View Update"
-
-    /// "SpaceVibe 0.2.0 · build 3 · Up to date · Checked today at 14:02".
-    @MainActor
-    static func versionLine(_ updates: UpdateController, now: Date) -> String {
-        let name = SettingsWording.appName(version: updates.version)
-        let parts = [updates.build.map { "\(name) · build \($0)" } ?? name,
-                     SettingsWording.tag(updates.status)?.text,
-                     SettingsWording.lastCheck(updates.status, at: updates.lastCheck, now: now)]
-        return parts.compactMap { $0 }.joined(separator: " · ")
+/// Settings › Updates' first row (the mock's `U` states): what the last check found, the line under it, the list row's badge
+/// and the row's button. Sparkle is the only request the app makes (S-R5): a build that cannot update (no feed URL, a test
+/// or fixture launch) says so and its Check Now is disabled. Pure, so the tests pin it without a window.
+struct SettingsUpdateRow: Equatable, Sendable {
+    enum Badge: Equatable, Sendable { case checking, available, failed }
+    enum Action: Equatable, Sendable {
+        /// Check Now; `isEnabled` false when this build cannot update, `isLoading` while a check runs.
+        case checkNow(isEnabled: Bool, isLoading: Bool)
+        /// View Update: Sparkle's own window (installing always takes a click).
+        case viewUpdate
     }
 
-    /// The reason this launch cannot update, shown under the daily switch; nil while it can.
-    @MainActor
-    static func unavailable(_ updates: UpdateController) -> String? {
-        if case .unavailable(let reason) = updates.status { return reason }
-        return nil
+    let name: String
+    let line: String
+    let badge: Badge?
+    let action: Action
+
+    static let checkNow = "Check Now"
+    static let viewUpdate = "View Update"
+    static let automatic = "Check automatically"
+    static let automaticDetail = "Once a day. Installing always takes a click."
+    static let offName = "Checking is off in this build"
+    static let checkingLine = "Reading the update feed"
+    static let failedLine = "Could not reach the update feed. Check your connection, then try again."
+
+    static func of(_ status: UpdateController.Status, lastCheck: Date?, version: String?, isRunning: Bool, now: Date,
+                   calendar: Calendar = .current) -> SettingsUpdateRow {
+        let checked = SettingsWording.lastCheck(status, at: lastCheck, now: now, calendar: calendar) ?? ""
+        // "You have 0.2.0 · checked today at 14:02": the installed version, shown here since the page has no hero (D49).
+        let line = version.map { "You have \($0) · " + checked.prefix(1).lowercased() + checked.dropFirst() } ?? checked
+        switch status {
+        case .unavailable(let reason):
+            return SettingsUpdateRow(name: offName, line: reason, badge: nil, action: .checkNow(isEnabled: false, isLoading: false))
+        case .checking:
+            return SettingsUpdateRow(name: "Checking for updates\u{2026}", line: checkingLine, badge: .checking,
+                                     action: .checkNow(isEnabled: false, isLoading: true))
+        case .failed:
+            return SettingsUpdateRow(name: "Check failed", line: failedLine, badge: .failed, action: .checkNow(isEnabled: isRunning, isLoading: false))
+        case .available(let next):
+            return SettingsUpdateRow(name: "\(SettingsWording.appName(version: next)) is available", line: line, badge: .available,
+                                     action: .viewUpdate)
+        case .upToDate:
+            return SettingsUpdateRow(name: "Up to date", line: line, badge: nil, action: .checkNow(isEnabled: isRunning, isLoading: false))
+        case .notChecked:
+            return SettingsUpdateRow(name: SettingsWording.appName(version: version), line: checked, badge: nil,
+                                     action: .checkNow(isEnabled: isRunning, isLoading: false))
+        }
     }
 }

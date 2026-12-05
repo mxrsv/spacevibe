@@ -24,6 +24,8 @@ enum TableColumnWidth {
     static let agentFound: CGFloat = 92
     static let agentTrack: CGFloat = 48
     static let agentPin: CGFloat = 92
+    /// Settings › CLIs: the Show and Balance switch columns, wide enough for the "Balance" head.
+    static let settingsSwitch: CGFloat = 56
     /// A table's header line: the hit cell's 28 (the mock's final `.th{height:var(--h-hit)}`, which overrides its 30).
     static let headerHeight = SizeRole.hitCell
 }

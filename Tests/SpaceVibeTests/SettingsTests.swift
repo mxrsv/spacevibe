@@ -72,16 +72,17 @@ struct SettingsTests {
         #expect(scale.width(52, at: 14) == 52)
     }
 
-    @Test("each Update state has its tag", arguments: [
-        (UpdateController.Status.notChecked, nil as String?),
-        (.checking, "Checking\u{2026}"),
-        (.upToDate, "Up to date"),
-        (.available(version: "0.2.0"), "SpaceVibe 0.2.0 is available"),
-        (.failed, "Check failed"),
-        (.unavailable("No feed."), nil),
+    @Test("each Update state has its row name and badge", arguments: [
+        (UpdateController.Status.notChecked, "SpaceVibe 0.2.0", nil as SettingsUpdateRow.Badge?),
+        (.checking, "Checking for updates\u{2026}", .checking),
+        (.upToDate, "Up to date", nil),
+        (.available(version: "0.3.0"), "SpaceVibe 0.3.0 is available", .available),
+        (.failed, "Check failed", .failed),
+        (.unavailable("No feed."), "Checking is off in this build", nil),
     ])
-    func tags(status: UpdateController.Status, text: String?) {
-        #expect(SettingsWording.tag(status)?.text == text)
+    func updateRows(status: UpdateController.Status, name: String, badge: SettingsUpdateRow.Badge?) {
+        let row = SettingsUpdateRow.of(status, lastCheck: nil, version: "0.2.0", isRunning: true, now: Date())
+        #expect(row.name == name && row.badge == badge)
     }
 
     @Test("the last check reads today, yesterday or a date; a failure says what failed; nothing while checking or unavailable")

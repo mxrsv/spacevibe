@@ -2,13 +2,13 @@ import SwiftUI
 
 /// The pages of the frame in sidebar order (the dark mock's `sidebar()`, `system.md` section 2 "Nav groups", PT-R3): Inbox,
 /// then Equipment (Skills, Subagents, Hooks, Rules), then Upkeep (Clean, Limits, Activity), then Setup (Agents, the mock's
-/// `agents-config`, D33). The order is also the ⌘1 to ⌘9 order (RD39, `FrameRoute.page(forShortcut:)`). Settings is not a
-/// page yet: it opens its own window until PT-R7 moves it into the frame, after Agents in Setup (mock D48).
+/// `agents-config`, D33, then Settings, PT7, PT-R7; mock D48). The order is also the ⌘1 to ⌘9 order (RD39,
+/// `FrameRoute.page(forShortcut:)`); Settings keeps ⌘, and takes no number (`shortcutPages`).
 ///
 /// This is the page part of the one route value (plan AR5, `FrameRoute`). The raw value is the page's
 /// `SPACEVIBE_SHOT_SCREEN` key.
 enum FramePage: String, CaseIterable, Identifiable, Sendable {
-    case inbox, skills, subagents, hooks, rules, clean, limits, activity, agents
+    case inbox, skills, subagents, hooks, rules, clean, limits, activity, agents, settings
 
     /// The sidebar's groups, in order; their pages in order make `allCases`. The first has no label (Inbox stands alone).
     enum SidebarGroup: String, CaseIterable, Identifiable, Sendable {
@@ -31,6 +31,9 @@ enum FramePage: String, CaseIterable, Identifiable, Sendable {
 
     var id: String { rawValue }
 
+    /// The pages ⌘1, ⌘2 … open, in sidebar order: every page but Settings, which keeps the macOS ⌘, (`FrameCommandMap`).
+    static var shortcutPages: [FramePage] { allCases.filter { $0 != .settings } }
+
     var title: String {
         switch self {
         case .inbox: "Inbox"
@@ -42,6 +45,7 @@ enum FramePage: String, CaseIterable, Identifiable, Sendable {
         case .limits: "Limits"
         case .activity: "Activity"
         case .agents: "Agents"
+        case .settings: "Settings"
         }
     }
 
@@ -51,6 +55,7 @@ enum FramePage: String, CaseIterable, Identifiable, Sendable {
         case .skills, .subagents, .hooks, .rules: .equipment
         case .clean, .limits, .activity: .upkeep
         case .agents: .setup
+        case .settings: .setup
         }
     }
 
@@ -68,6 +73,7 @@ enum FramePage: String, CaseIterable, Identifiable, Sendable {
         case .activity: .activity
         // The mock's nav key `terminal` draws Lucide `square-terminal` (`system.md` section 1, "Icons").
         case .agents: .terminalWindow
+        case .settings: .gear
         }
     }
 
@@ -78,7 +84,7 @@ enum FramePage: String, CaseIterable, Identifiable, Sendable {
         case .subagents: ColorRole.toneSubagents
         case .hooks: ColorRole.toneHooks
         case .rules: ColorRole.toneRules
-        case .inbox, .clean, .limits, .activity, .agents: nil
+        case .inbox, .clean, .limits, .activity, .agents, .settings: nil
         }
     }
 
@@ -96,6 +102,7 @@ enum FramePage: String, CaseIterable, Identifiable, Sendable {
         case .activity: "Which agent sessions are running now, and what each one is doing"
         // The mock's "which five lead every page" is not what pins do today: they pick the agents Balance compares (RD55).
         case .agents: "Which coding agents SpaceVibe reads, and which ones Balance compares"
+        case .settings: "How SpaceVibe looks, what it reads and when it updates"
         }
     }
 

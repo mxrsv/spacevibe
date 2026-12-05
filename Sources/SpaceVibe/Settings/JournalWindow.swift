@@ -93,8 +93,8 @@ extension FrameWrites {
     }
 }
 
-/// The Journal window (Settings › Data › Show Journal): its own `Window` scene beside Settings, declared by
-/// `SpaceVibeApp` only. It reads the app's frame model (the one the main window shows) and undoes through the write
+/// The Journal window (Settings › Data › Show Journal): its own `Window` scene beside the main window, declared by
+/// `SpaceVibeApp` only; the dark mock draws no Journal inside the frame. It reads the app's frame model (the one the main window shows) and undoes through the write
 /// path (AR4) with its own toast host, so a refusal shows here and nowhere else.
 struct JournalWindow: View {
     static let windowID = "journal"
@@ -136,7 +136,7 @@ struct JournalWindow: View {
             .padding(.top, SpaceRole.titleBarClearance)
             .padding(.horizontal, SpaceRole.step24)
             .padding(.bottom, SpaceRole.step24)
-            // The Settings window's margin (5 %), not the main window's 160: this window is 660 wide, and 160 a side would
+            // A 5 % margin, not the main window's 160: this window is 660 wide, and 160 a side would
             // leave a toast 340, wrapping its sentence and crowding Undo.
             FrameToastHost(windowMargin: BlockRole.settingsToastWindowMargin)
         }
@@ -163,7 +163,7 @@ struct JournalWindow: View {
             SpaceVibeScrollView {
                 RowGroup {
                     ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                        SettingsRow(row.label, detail: row.time, index: index, titleLines: JournalList.labelLines) {
+                        JournalRow(row.label, detail: row.time, index: index, titleLines: JournalList.labelLines) {
                             trailing(row, store: store)
                         }
                     }
@@ -192,5 +192,52 @@ struct JournalWindow: View {
         self.writes = writes
         let main = model?.writes
         Task { await writes.undoFromJournal(row.entry, label: row.label, store: store, main: main) }
+    }
+}
+
+/// One Journal row: the label over its time, Undo at the end; 44 high at least, every other row on the zebra step, so rows
+/// group by fill, never by a line (FE-SP5).
+private struct JournalRow<Trailing: View>: View {
+    let title: String
+    var detail: String?
+    let index: Int
+    /// How many lines the label may take; above one it wraps and its tooltip holds it whole, so no label is ever only cut.
+    var titleLines = 1
+    @ViewBuilder var trailing: Trailing
+
+    init(_ title: String, detail: String? = nil, index: Int, titleLines: Int = 1, @ViewBuilder trailing: () -> Trailing) {
+        self.title = title
+        self.detail = detail
+        self.index = index
+        self.titleLines = titleLines
+        self.trailing = trailing()
+    }
+
+    var body: some View {
+        HStack(spacing: SpaceRole.step12) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title)
+                    .typeRole(.bodyText)
+                    .foregroundStyle(ColorRole.ink)
+                    .lineLimit(titleLines)
+                    .fixedSize(horizontal: false, vertical: titleLines > 1)
+                    .help(titleLines > 1 ? title : "")
+                if let detail, !detail.isEmpty {
+                    Text(detail)
+                        .typeRole(.quiet)
+                        .foregroundStyle(ColorRole.ink3)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            HStack(spacing: SpaceRole.step10) { trailing }
+                .fixedSize()
+        }
+        .padding(.vertical, SpaceRole.step8)
+        .padding(.horizontal, SpaceRole.step16)
+        .frame(maxWidth: .infinity, minHeight: SizeRole.listRow, alignment: .leading)
+        .rowStripe(index.isMultiple(of: 2))
+        .accessibilityElement(children: .contain)
     }
 }

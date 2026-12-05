@@ -1,8 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// What every pane of the Settings window reads and how it reports back: the preferences it edits, the store's facts, the
-/// clock, and the window's toast (a refused setting, a copied command) and Journal window.
+/// What every pane of the Settings page reads and how it reports back: the preferences it edits, the store's facts, the
+/// clock, the frame's toast (a refused setting, a copied command) and the Journal window.
 @MainActor
 struct SettingsPaneContext {
     let facts: SettingsFacts
@@ -17,60 +17,155 @@ struct SettingsPaneContext {
     let showJournal: () -> Void
 }
 
-/// The open pane's body (the mock's `.sbody`): its groups top to bottom, 20 apart, at least the window's body height.
-struct SettingsPaneBody: View {
-    let pane: SettingsPane
-    let context: SettingsPaneContext
+// MARK: List
+
+/// The list card (`.all-card` "Settings · by area", mock D49: the page's left half): one 56 pt row per pane with its kind
+/// tile, name and summary; the Updates row carries the update badge while a check runs, found an update or failed. The
+/// header search filters the panes by name and summary.
+struct SettingsListCard: View {
+    let selection: SettingsPane
+    let update: SettingsUpdateRow
+    var search: FrameSearch?
+    var select: (SettingsPane) -> Void = { _ in }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: SpaceRole.step20) {
-            switch pane {
-            case .general: SettingsGeneralPane(context: context)
-            case .clis: SettingsCLIsPane(context: context)
-            case .limits: SettingsLimitsPane(context: context)
-            case .data: SettingsDataPane(context: context)
-            case .updates: SettingsUpdatesPane(context: context)
+        let panes = SettingsPane.matching(search?.query ?? FrameSearchQuery(""))
+        ListCard("Settings · by area", caption: NumberWording.plural(panes.count, "area")) {
+            if panes.isEmpty, let search, !search.query.isEmpty {
+                FrameSearchNoMatch(items: "settings", search: search)
+            }
+            ForEach(Array(panes.enumerated()), id: \.element) { index, pane in
+                let isLit = pane == selection
+                let previousLit = index > 0 && panes[index - 1] == selection
+                ListRowSurface(pane.title, height: .twoLine, selection: isLit ? .selected : .none,
+                               hairlineAbove: RowHairline.above(isFirst: index == 0, isLit: isLit, previousIsLit: previousLit),
+                               action: { select(pane) }) {
+                    SettingsPaneRowColumns(pane: pane, badge: pane == .updates ? update.badge : nil)
+                }
             }
         }
-        .padding(.top, SpaceRole.step8)
-        .padding(.horizontal, SpaceRole.step24)
-        .padding(.bottom, SpaceRole.step24)
-        .frame(maxWidth: .infinity, minHeight: FrameRole.settingsBodyMinHeight, alignment: .topLeading)
+        .hugsRows()
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+}
+
+/// One pane row (`li.pn`): the kind tile, the name over the summary, the badge at the end.
+private struct SettingsPaneRowColumns: View {
+    let pane: SettingsPane
+    let badge: SettingsUpdateRow.Badge?
+    @Environment(\.listRowLight) private var light
+
+    var body: some View {
+        HStack(spacing: SpaceRole.step12) {
+            KindTile(icon: pane.icon, word: pane.title)
+            VStack(alignment: .leading, spacing: SpaceRole.step2) {
+                Text(pane.title)
+                    .typeRole(light.isSelected ? .bodyMedium : .bodyText)
+                    .foregroundStyle(ColorRole.ink)
+                    .lineLimit(1)
+                Text(pane.summary)
+                    .typeRole(.quiet)
+                    .foregroundStyle(ColorRole.ink3)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let badge { SettingsUpdateBadge(badge: badge) }
+        }
+    }
+}
+
+/// The Updates row's badge (`U[state].tag`): violet Update available, grey Checking…, amber Check failed.
+struct SettingsUpdateBadge: View {
+    let badge: SettingsUpdateRow.Badge
+
+    var body: some View {
+        switch badge {
+        case .available: ToneBadge("Update available", tone: .violet, icon: .download)
+        case .checking: ToneBadge("Checking\u{2026}", tone: .grey, icon: .arrowClockwise)
+        case .failed: ToneBadge("Check failed", tone: .amber, icon: .warning)
+        }
+    }
+}
+
+// MARK: Panel
+
+/// The right panel (`detail(pane)`): the pane's title section, then one section per row (a hairline between), as
+/// settings.png draws them. Limits adds the capture's copy commands as the panel's action group.
+struct SettingsPanel: View {
+    let pane: SettingsPane
+    let context: SettingsPaneContext
+    @Environment(\.isPanelSheet) private var isSheet
+
+    var body: some View {
+        if pane == .limits {
+            RightPanel(scrolls: true, isSheet: isSheet) { sections } actions: {
+                PanelActionGroup { SettingsCaptureActions(context: context) }
+            }
+        } else {
+            RightPanel(scrolls: true, isSheet: isSheet) { sections }
+        }
+    }
+
+    @ViewBuilder
+    private var sections: some View {
+        PanelTitleSection(icon: pane.icon, title: pane.title, subLine: pane.panelLine)
+        switch pane {
+        case .general: SettingsGeneralPane(context: context)
+        case .clis: SettingsCLIsPane(context: context)
+        case .limits: SettingsLimitsPane(context: context)
+        case .data: SettingsDataPane(context: context)
+        case .updates: SettingsUpdatesPane(context: context)
+        }
     }
 }
 
 // MARK: General
 
-/// Open at login and the Session widget switch (GW18). The theme switch (D70, RD21) is hidden while the app is dark only
-/// (PT4). The widget is the v5 store (`GlancePreferences`), so both shells keep one stored value.
+/// Open at login, Appearance and the Session widget switch (GW18). Appearance is the frame's look, Glass or Solid (PT5); the
+/// theme choice is hidden while the app is dark only (PT4). The widget is the v5 store (`GlancePreferences`), so the app keeps
+/// one stored value.
 private struct SettingsGeneralPane: View {
     let context: SettingsPaneContext
+    @Environment(AppearanceStore.self) private var appearance
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
         let login = context.loginItem.status
-        RowGroup {
-            SettingsRow(LoginItemWording.title, detail: Self.loginDetail(login), index: 0) {
-                if login == .needsApproval {
-                    Button { context.loginItem.openSystemSettings() } label: {
-                        PushButtonLabel(LoginItemWording.openSettings, size: .small)
-                    }
-                    .buttonStyle(PushButtonStyle(.control, size: .small))
-                    .focusEffectDisabled()
-                }
-                FrameSwitch(LoginItemWording.title, isOn: login.isOn) {
-                    if let refusal = context.loginItem.set(!login.isOn) { context.toast(refusal, .danger) }
-                }
-                .disabled(!login.canChange)
+        SettingsRow(LoginItemWording.title, detail: Self.loginDetail(login)) {
+            if login == .needsApproval {
+                CommandButton(LoginItemWording.openSettings) { context.loginItem.openSystemSettings() }
             }
-            SettingsRow(SettingsWording.glanceWidget, detail: Self.widgetDetail, index: 1) {
-                FrameSwitch(SettingsWording.glanceWidget, isOn: context.glance.isEnabled) { context.glance.isEnabled.toggle() }
+            TrackSwitch(LoginItemWording.title, isOn: login.isOn, isDisabled: !login.canChange) {
+                if let refusal = context.loginItem.set(!login.isOn) { context.toast(refusal, .danger) }
             }
         }
-        // Read from macOS on appearance, on the pane's timeline and when the app comes forward, so a choice made in System
-        // Settings › Login Items shows here without reopening the window.
+        // Read from macOS on appearance, on the page's timeline and when the app comes forward, so a choice made in System
+        // Settings › Login Items shows here without leaving the page.
         .loginItemStatusFollows(context.loginItem, now: context.now)
+        lookRow
+        SettingsRow(Self.widget, detail: Self.widgetDetail) {
+            TrackSwitch(Self.widget, isOn: context.glance.isEnabled) { context.glance.isEnabled.toggle() }
+        }
     }
 
+    private var lookRow: some View {
+        let glassUsable = MaterialLook.glassAvailable && !reduceTransparency
+        let shown = MaterialLook.decide(preferred: appearance.look, glassAvailable: MaterialLook.glassAvailable,
+                                        reduceTransparency: reduceTransparency)
+        return SettingsRow(Self.appearanceTitle, detail: glassUsable ? Self.glassDetail : Self.glassOffDetail) {
+            FilterPill("Glass", isOn: shown == .glass) { appearance.look = .glass }
+                .disabled(!glassUsable)
+                .opacity(glassUsable ? 1 : OpacityRole.disabled)
+                .help(glassUsable ? "" : Self.glassOffDetail)
+            FilterPill("Solid", isOn: shown == .solid) { appearance.look = .solid }
+        }
+    }
+
+    static let appearanceTitle = "Appearance"
+    static let glassDetail = "Glass lets the desktop show through the sidebar; Solid keeps it opaque."
+    static let glassOffDetail = "Glass needs macOS 26 with Reduce Transparency off, so the window draws Solid."
+    static let widget = "Session widget"
     static let widgetDetail = "A small strip over every app that shows running and waiting sessions; drag it to any corner or edge"
 
     static func loginDetail(_ status: LoginItemStatus) -> String {
@@ -84,7 +179,7 @@ private struct SettingsGeneralPane: View {
 
 // MARK: CLIs
 
-/// Show and Balance per CLI (RB-R8, "Pinning", "Show guard"), in registry order, then the footnote.
+/// Show and Balance per CLI (RB-R8, "Pinning", "Show guard") as table rows, in registry order, then the footnote.
 private struct SettingsCLIsPane: View {
     let context: SettingsPaneContext
 
@@ -92,35 +187,42 @@ private struct SettingsCLIsPane: View {
         let registry = context.facts.registry
         let rows = SettingsCLIRow.rows(registry: registry, preferences: context.cli, installed: context.facts.installedForBalance)
         if rows.isEmpty {
-            StatusBanner(.problem(.attention), title: "No CLIs yet", detail: "SpaceVibe lists the CLIs once the main window has read them.")
+            SettingsFootnote("No CLIs yet. SpaceVibe lists them once it has read the registry.")
         } else {
-            RowGroup {
-                ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                    SettingsCLIRowView(row: row, index: index, registry: registry, context: context)
+            VStack(spacing: 0) {
+                DataTableRow(.header) {
+                    Text("CLI").frame(maxWidth: .infinity, alignment: .leading)
+                    Text("Show").frame(width: TableColumnWidth.settingsSwitch, alignment: .leading)
+                    Text("Balance").frame(width: TableColumnWidth.settingsSwitch, alignment: .leading)
                 }
+                ForEach(rows) { row in SettingsCLITableRow(row: row, registry: registry, context: context) }
             }
         }
         SettingsFootnote(SettingsCLIRow.footnote(pinCount: context.cli.pins(in: registry, installed: context.facts.installedForBalance).count))
     }
 }
 
-private struct SettingsCLIRowView: View {
+private struct SettingsCLITableRow: View {
     let row: SettingsCLIRow
-    let index: Int
     let registry: [CoreRegistryCLI]
     let context: SettingsPaneContext
 
     var body: some View {
-        SettingsRow(row.cli.name, detail: row.supports, index: index, lead: { CLILogo(row.cli) }) {
-            Text("Show").typeRole(.quiet).foregroundStyle(ColorRole.ink3).accessibilityHidden(true)
-            FrameSwitch("Show \(row.cli.name)", isOn: row.isShown) {
+        DataTableRow {
+            HStack(spacing: SpaceRole.step8) {
+                AgentLogoTile(row.cli.name, glyph: CoreLimitsCLI(rawValue: row.id).map(AgentTileGlyph.mark) ?? .letter(of: row.cli.name))
+                Text(row.cli.name)
+                Text(row.supports).typeRole(.quiet).foregroundStyle(ColorRole.ink3).truncationMode(.tail)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .help(row.supports)
+            TrackSwitch("Show \(row.cli.name)", isOn: row.isShown, isDisabled: !row.canChangeShow) {
                 if let refusal = context.cli.setShown(!row.isShown, for: row.id, in: registry) {
                     context.toast(SettingsCLIRow.refusal(refusal, name: row.cli.name), .danger)
                 }
             }
-            .disabled(!row.canChangeShow)
-            Text("Balance").typeRole(.quiet).foregroundStyle(ColorRole.ink3).accessibilityHidden(true)
-            FrameSwitch("Compare \(row.cli.name) in Balance", isOn: row.isPinned) {
+            .frame(width: TableColumnWidth.settingsSwitch, alignment: .leading)
+            TrackSwitch("Compare \(row.cli.name) in Balance", isOn: row.isPinned, isDisabled: !row.canChangePin) {
                 let change = context.cli.changePin(!row.isPinned, for: row.id, in: registry, installed: context.facts.installedForBalance)
                 if let refusal = change.refusal {
                     context.toast(SettingsCLIRow.refusal(refusal, name: row.cli.name), .danger)
@@ -129,47 +231,46 @@ private struct SettingsCLIRowView: View {
                     context.toast(note, .info)
                 }
             }
-            .disabled(!row.canChangePin)
+            .frame(width: TableColumnWidth.settingsSwitch, alignment: .leading)
         }
     }
 }
 
 // MARK: Limits
 
-/// The Weekly countdown lead (RD33, `LimitsCountdownPreferences`: the v5 key) and the status-line capture (RD24): the app
-/// copies the commands, never runs them (S-R4).
+/// The Weekly countdown lead (RD33, `LimitsCountdownPreferences`: the v5 key) and the status-line capture's state (RD24): the
+/// app copies its commands (the panel's action group, `SettingsCaptureActions`), never runs them (S-R4).
 private struct SettingsLimitsPane: View {
     let context: SettingsPaneContext
 
     var body: some View {
-        RowGroup {
-            SettingsRow(SettingsLimitsWording.weeklyCountdown, detail: SettingsLimitsWording.weeklyCountdownDetail, index: 0) {
-                FrameSegmentedControl(segments: WeeklyCountdownLead.allCases.map { FrameSegment(id: String($0.rawValue), title: $0.title) },
-                                      selection: String(context.countdown.weeklyLead.rawValue),
-                                      label: SettingsLimitsWording.weeklyCountdown) { id in
-                    if let lead = Int(id).flatMap(WeeklyCountdownLead.init(rawValue:)) { context.countdown.weeklyLead = lead }
-                }
+        SettingsRow(SettingsLimitsWording.weeklyCountdown, detail: SettingsLimitsWording.weeklyCountdownDetail) {
+            FrameSegmentedControl(segments: WeeklyCountdownLead.allCases.map { FrameSegment(id: String($0.rawValue), title: $0.title) },
+                                  selection: String(context.countdown.weeklyLead.rawValue),
+                                  label: SettingsLimitsWording.weeklyCountdown, size: .small) { id in
+                if let lead = Int(id).flatMap(WeeklyCountdownLead.init(rawValue:)) { context.countdown.weeklyLead = lead }
             }
-            SettingsRow(SettingsLimitsWording.capture, detail: SettingsLimitsWording.snapshot(context.facts, now: context.now), index: 1) {
-                copyButton(SettingsLimitsWording.copyInstall, remove: false, kind: .control)
-                copyButton(SettingsLimitsWording.copyRemove, remove: true, kind: .quiet)
-            }
-            .help(SettingsLimitsWording.failure(context.facts) ?? "")
         }
+        SettingsRow(SettingsLimitsWording.capture, detail: SettingsLimitsWording.snapshot(context.facts, now: context.now)) { EmptyView() }
+            .help(SettingsLimitsWording.failure(context.facts) ?? "")
         SettingsFootnote(SettingsLimitsWording.footnote)
     }
+}
 
-    private func copyButton(_ title: String, remove: Bool, kind: PushButtonStyle.Kind) -> some View {
-        Button {
-            let pasteboard = NSPasteboard.general
-            pasteboard.clearContents()
-            pasteboard.setString(SettingsLimitsWording.command(remove: remove), forType: .string)
-            context.toast(LimitsPage.copiedMessage, .info)
-        } label: {
-            PushButtonLabel(title, icon: .copy, size: .small)
-        }
-        .buttonStyle(PushButtonStyle(kind, size: .small))
-        .focusEffectDisabled()
+/// Copy Install Command and Copy Remove Command (RD24): the commands go to the clipboard and the toast says so.
+private struct SettingsCaptureActions: View {
+    let context: SettingsPaneContext
+
+    var body: some View {
+        CommandButton(SettingsLimitsWording.copyInstall, icon: .copy) { copy(remove: false) }
+        CommandButton(SettingsLimitsWording.copyRemove, icon: .copy) { copy(remove: true) }
+    }
+
+    private func copy(remove: Bool) {
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(SettingsLimitsWording.command(remove: remove), forType: .string)
+        context.toast(LimitsPage.copiedMessage, .info)
     }
 }
 
@@ -182,64 +283,50 @@ private struct SettingsDataPane: View {
     var body: some View {
         let trash = SettingsDataWording.trashFolder(in: context.dataFolder)
         let hasTrash = FileManager.default.fileExists(atPath: trash.path)
-        RowGroup {
-            SettingsRow(SettingsDataWording.dataFolder, detail: SettingsDataWording.shown(context.dataFolder), index: 0) {
-                finderButton(context.dataFolder)
-            }
-            SettingsRow(SettingsDataWording.journal, detail: SettingsDataWording.journalDetail, index: 1) {
-                Button(action: context.showJournal) {
-                    PushButtonLabel(SettingsDataWording.showJournal, icon: .clockCounterClockwise, size: .small)
-                }
-                .buttonStyle(PushButtonStyle(.control, size: .small))
-                .focusEffectDisabled()
-            }
-            SettingsRow(SettingsDataWording.trash, detail: SettingsDataWording.trashDetail, index: 2) {
-                finderButton(trash)
-                    .disabled(!hasTrash)
-                    .help(hasTrash ? "" : SettingsDataWording.trashMissing)
-            }
+        SettingsRow(SettingsDataWording.dataFolder, detail: SettingsDataWording.shown(context.dataFolder)) {
+            finderButton(context.dataFolder)
+        }
+        SettingsRow(SettingsDataWording.journal, detail: SettingsDataWording.journalDetail(context.facts)) {
+            CommandButton(SettingsDataWording.showJournal, icon: .clockCounterClockwise, action: context.showJournal)
+        }
+        SettingsRow(SettingsDataWording.trash, detail: SettingsDataWording.trashDetail) {
+            finderButton(trash)
+                .disabled(!hasTrash)
+                .help(hasTrash ? "" : SettingsDataWording.trashMissing)
         }
     }
 
     private func finderButton(_ folder: URL) -> some View {
-        Button { NSWorkspace.shared.activateFileViewerSelecting([folder]) } label: {
-            PushButtonLabel(SettingsDataWording.showInFinder, icon: .folderOpen, size: .small)
+        CommandButton(SettingsDataWording.revealInFinder, icon: .folderOpen) {
+            NSWorkspace.shared.activateFileViewerSelecting([folder])
         }
-        .buttonStyle(PushButtonStyle(.control, size: .small))
-        .focusEffectDisabled()
     }
 }
 
 // MARK: Updates
 
-/// The version with Check Now (View Update once one is found) and Sparkle's daily check, over v5's `UpdateController`
-/// (S-R5: Sparkle is the only request). Opening the pane never starts a check.
+/// What the last check found with Check Now (View Update once one is found), and Sparkle's daily check, over
+/// `UpdateController` (S-R5: Sparkle is the only request; a build without a feed URL makes none and says so). Opening the
+/// pane never starts a check.
 private struct SettingsUpdatesPane: View {
     let context: SettingsPaneContext
     @Environment(UpdateController.self) private var updates
 
     var body: some View {
-        RowGroup {
-            SettingsRow(SettingsUpdatesWording.version, detail: SettingsUpdatesWording.versionLine(updates, now: context.now), index: 0) {
-                if case .available = updates.status {
-                    Button { updates.checkForUpdates() } label: {
-                        PushButtonLabel(SettingsUpdatesWording.viewUpdate, size: .small)
-                    }
-                    .buttonStyle(PushButtonStyle(.primary, size: .small))
-                    .focusEffectDisabled()
-                } else {
-                    Button { updates.checkNow() } label: {
-                        PushButtonLabel(SettingsUpdatesWording.checkNow, icon: .arrowClockwise, size: .small)
-                    }
-                    .buttonStyle(PushButtonStyle(.control, size: .small, isLoading: updates.status == .checking))
-                    .focusEffectDisabled()
-                    .disabled(!updates.isRunning || updates.status == .checking)
-                }
+        let row = SettingsUpdateRow.of(updates.status, lastCheck: updates.lastCheck, version: updates.version,
+                                       isRunning: updates.isRunning, now: context.now)
+        SettingsRow(row.name, detail: row.line) {
+            switch row.action {
+            case .viewUpdate:
+                CommandButton(SettingsUpdateRow.viewUpdate, icon: .download, tone: .primary) { updates.checkForUpdates() }
+            case .checkNow(let isEnabled, let isLoading):
+                CommandButton(SettingsUpdateRow.checkNow, icon: .arrowClockwise, isLoading: isLoading) { updates.checkNow() }
+                    .disabled(!isEnabled)
             }
-            SettingsRow(SettingsUpdatesWording.daily,
-                        detail: SettingsUpdatesWording.unavailable(updates) ?? SettingsUpdatesWording.dailyDetail, index: 1) {
-                FrameSwitch(SettingsUpdatesWording.daily, isOn: updates.automaticChecks) { updates.automaticChecks.toggle() }
-                    .disabled(!updates.isRunning)
+        }
+        SettingsRow(SettingsUpdateRow.automatic, detail: SettingsUpdateRow.automaticDetail) {
+            TrackSwitch(SettingsUpdateRow.automatic, isOn: updates.automaticChecks, isDisabled: !updates.isRunning) {
+                updates.automaticChecks.toggle()
             }
         }
     }
@@ -247,65 +334,45 @@ private struct SettingsUpdatesPane: View {
 
 // MARK: Rows
 
-/// One Settings row (the mock's `.frow`): an optional lead, the name over a quiet line, the controls at the end; 44 high at
-/// least, every other row on the zebra step, so rows group by fill, never by a line (FE-SP5).
-struct SettingsRow<Lead: View, Trailing: View>: View {
+/// One Settings row (the mock's `.sr`): the name at 13/500 over a quiet line, the control at the end, 20 apart, at least 40
+/// high. The panel puts a hairline between rows.
+struct SettingsRow<Control: View>: View {
     let title: String
     var detail: String?
-    let index: Int
-    /// How many lines the title may take. Above one (a Journal entry's label), the title wraps and its tooltip holds it whole,
-    /// so no label is ever only cut.
-    var titleLines = 1
-    @ViewBuilder var lead: Lead
-    @ViewBuilder var trailing: Trailing
+    @ViewBuilder var control: Control
 
-    init(_ title: String, detail: String? = nil, index: Int, titleLines: Int = 1, @ViewBuilder lead: () -> Lead,
-         @ViewBuilder trailing: () -> Trailing) {
+    init(_ title: String, detail: String? = nil, @ViewBuilder control: () -> Control) {
         self.title = title
         self.detail = detail
-        self.index = index
-        self.titleLines = titleLines
-        self.lead = lead()
-        self.trailing = trailing()
+        self.control = control()
     }
 
     var body: some View {
-        HStack(spacing: SpaceRole.step12) {
-            lead
-            VStack(alignment: .leading, spacing: 0) {
+        HStack(spacing: SpaceRole.step20) {
+            VStack(alignment: .leading, spacing: SpaceRole.step2) {
                 Text(title)
-                    .typeRole(.bodyText)
+                    .typeRole(.bodyMedium)
                     .foregroundStyle(ColorRole.ink)
-                    .lineLimit(titleLines)
-                    .fixedSize(horizontal: false, vertical: titleLines > 1)
-                    .help(titleLines > 1 ? title : "")
+                    .fixedSize(horizontal: false, vertical: true)
                 if let detail, !detail.isEmpty {
                     Text(detail)
                         .typeRole(.quiet)
                         .foregroundStyle(ColorRole.ink3)
                         .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: PanelRole.settingDetailMaxWidth, alignment: .leading)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
-            HStack(spacing: SpaceRole.step10) { trailing }
+            HStack(spacing: SpaceRole.step8) { control }
                 .fixedSize()
         }
-        .padding(.vertical, SpaceRole.step8)
-        .padding(.horizontal, SpaceRole.step16)
         .frame(maxWidth: .infinity, minHeight: SizeRole.listRow, alignment: .leading)
-        .rowStripe(index.isMultiple(of: 2))
         .accessibilityElement(children: .contain)
     }
 }
 
-extension SettingsRow where Lead == EmptyView {
-    init(_ title: String, detail: String? = nil, index: Int, titleLines: Int = 1, @ViewBuilder trailing: () -> Trailing) {
-        self.init(title, detail: detail, index: index, titleLines: titleLines, lead: { EmptyView() }, trailing: trailing)
-    }
-}
-
-/// The quiet sentence under a pane's group (the mock's `.q2` with 8 inside).
+/// The quiet sentence under a pane's rows.
 struct SettingsFootnote: View {
     let text: String
 
@@ -316,6 +383,5 @@ struct SettingsFootnote: View {
             .typeRole(.quiet)
             .foregroundStyle(ColorRole.ink3)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, SpaceRole.step8)
     }
 }

@@ -18,7 +18,7 @@ enum ThemeSetting: String, CaseIterable {
     init(_ choice: AppearanceChoice) { self = choice == .dark ? .dark : .light }
 }
 
-/// The remembered Theme and Font size. The app's own store (`live`) pins `NSApp.appearance` to dark whatever Theme holds
+/// The remembered Theme, Font size and look (Settings › General › Appearance: Glass or Solid, PT5). The app's own store (`live`) pins `NSApp.appearance` to dark whatever Theme holds
 /// (PT4: dark only) and applies the font size to `TypeScale`. Screenshot and test stores apply nothing, so they never touch
 /// the window or another test.
 @MainActor
@@ -26,6 +26,7 @@ enum ThemeSetting: String, CaseIterable {
 final class AppearanceStore {
     static let defaultsKey = "spacevibe.appearance"
     static let fontSizeKey = "spacevibe.fontSize"
+    static let lookKey = "spacevibe.frameLook"
 
     private let defaults: UserDefaults
     private let live: Bool
@@ -46,6 +47,12 @@ final class AppearanceStore {
         }
     }
 
+    /// The look the owner picked (PT5). Glass shows only where the system draws it and Reduce Transparency is off
+    /// (`MaterialLook.decide`); Solid otherwise, whatever this holds. Glass until a choice is made, as before PT5.
+    var look: MaterialLook {
+        didSet { if persists { defaults.set(look.rawValue, forKey: Self.lookKey) } }
+    }
+
     init(defaults: UserDefaults = .standard, forced: AppearanceChoice? = nil, live: Bool = false) {
         self.defaults = defaults
         self.live = live
@@ -53,6 +60,7 @@ final class AppearanceStore {
         // `forced` is for screenshots. Setting a property in init does not fire didSet, so nothing is saved.
         theme = forced.map(ThemeSetting.init) ?? defaults.string(forKey: Self.defaultsKey).flatMap(ThemeSetting.init) ?? .dark
         fontSize = forced == nil ? defaults.string(forKey: Self.fontSizeKey).flatMap(FontSizeChoice.init) ?? .standard : .standard
+        look = forced == nil ? defaults.string(forKey: Self.lookKey).flatMap(MaterialLook.init) ?? .glass : .glass
         applyTheme()
         applyFontSize()
     }

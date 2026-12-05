@@ -155,9 +155,9 @@ struct AgentsPageTests {
         #expect(AgentsPage(failedInputs, preferences: preferences).phase == .failed("The core stopped."))
     }
 
-    @Test("Agents is the ninth page, alone in Setup, with the wide list: 680, 560 below 1360")
+    @Test("Agents is the ninth page, first in Setup before Settings, with the wide list: 680, 560 below 1360")
     func pageAndLayout() {
-        #expect(FramePage.allCases.last == .agents && FramePage.SidebarGroup.setup.pages == [.agents])
+        #expect(FramePage.SidebarGroup.setup.pages == [.agents, .settings])
         #expect(FramePage.agents.hasWideList && !FramePage.skills.hasWideList)
         #expect(FrameRoute.page(forShortcut: 9) == .agents)
         let wide = FrameRegionLayout.make(presentation: .docked, windowWidth: 1440, windowHeight: 900, isSidebarCollapsed: false, wideList: true)

@@ -13,6 +13,7 @@ extension FramePageContent {
         case .activity: ActivityPage.content(model)
         case .clean: .clean(model: model)
         case .agents: .agents(model: model)
+        case .settings: SettingsRegion.content(model)
         }
     }
 }

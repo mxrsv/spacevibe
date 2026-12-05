@@ -1,19 +1,15 @@
 import SwiftUI
 
 // The window frame's own metrics: the dark mock's skeleton (PT-R3; `system.md` sections 1, 2 and 6 of the mock set, `base.css`
-// `--side`, `--pad`, `--list`, `--list-wide`, `.lights` and the compact media queries), and the Settings window's, which
-// keeps its own scene until PT-R7.
+// `--side`, `--pad`, `--list`, `--list-wide`, `.lights` and the compact media queries), and the Journal window's, which keeps
+// the width of the Settings window it was opened from before Settings became a page (PT-R7).
 
 enum FrameRole {
-    /// The Settings window's width (`style.css` `.sw{width:660px}`, style.css:290).
+    /// The Journal window's width, the former Settings window's (`style.css` `.sw{width:660px}`, style.css:290).
     static let settingsWindowWidth: CGFloat = 660
 
-    /// The Settings window's pane body is at least this tall, so switching panes never resizes the window much
-    /// (`.sbody{min-height:380px}`, style.css:302).
+    /// The Journal window is at least this tall (the former Settings window's `.sbody{min-height:380px}`, style.css:302).
     static let settingsBodyMinHeight: CGFloat = 380
-
-    /// One Settings pane tab is at least this wide (`.panes b{min-width:74px}`, style.css:298).
-    static let paneTabMinWidth: CGFloat = 74
 
     /// Where the centre of the window's first traffic light (close) sits, from the window's left and top edges: the mock's
     /// `.side{padding:0 12px}` and `.lights{height:40px;padding:6px 8px 0}` with 12 pt dots centred in what is left, so 12 + 8
