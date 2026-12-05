@@ -507,9 +507,6 @@ extension StyleBoundaryTests {
         "Rules": [
             "CodexWording", "RuleFamilies", "RulesPage", "RulesScopes", "RulesSnapshot", "RulesSynthetic", "RulesWording",
         ],
-        "Settings": [
-            "GlanceSettings", "SettingsWording",
-        ],
         "Shell": [
             "ToastCenter",
         ],

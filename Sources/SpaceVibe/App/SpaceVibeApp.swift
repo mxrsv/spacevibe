@@ -1,19 +1,19 @@
 import SwiftUI
 
-/// The app: the frame (`AppFrame`), its commands (`FrameCommands`), the separate Settings window (RD4, AR8) and the Journal
-/// window it opens (RB-R8).
+/// The app: the frame (`AppFrame`, Settings among its pages, PT7), its commands (`FrameCommands`) and the Journal window
+/// that Settings › Data opens (RB-R8).
 struct SpaceVibeApp: App {
     /// The id of the main `Window` scene, which the app delegate reopens from the Dock.
     static let mainWindowID = "main"
-    /// The scenes this app declares: the main window, the Settings window and the Journal window.
-    static let sceneIDs = [mainWindowID, SettingsWindowFrame.windowID, JournalWindow.windowID]
+    /// The scenes this app declares: the main window and the Journal window.
+    static let sceneIDs = [mainWindowID, JournalWindow.windowID]
 
     /// Keeps the app running after the main window closes and reopens it from the Dock (GW17).
     @NSApplicationDelegateAdaptor(SpaceVibeAppDelegate.self) private var appDelegate
     /// Applies the theme to `NSApp.appearance` and the font size to every text role.
     @State private var appearance = AppearanceStore(live: true)
     @State private var env = AppEnvironment.shared
-    /// The frame's one model (store, writes, route, page states): the main window, Settings and the Journal share it.
+    /// The frame's one model (store, writes, route, page states): the main window and the Journal share it.
     @State private var model: FrameModel
     private let mode = LaunchMode.current()
 
@@ -39,21 +39,10 @@ struct SpaceVibeApp: App {
             .spaceVibeRoot(appearance: appearance, toasts: env.toasts, env: env)
         }
         .commands {
-            FrameCommands(toasts: env.toasts)
+            FrameCommands(toasts: env.toasts, router: model.router)
             AppInfoCommands(updates: env.updates)
         }
-        Window("Settings", id: SettingsWindowFrame.windowID) {
-            SettingsWindowFrame(model: model)
-                .frameLookRoot()
-                .spaceVibeRoot(appearance: appearance, toasts: env.toasts, env: env)
-        }
-        .windowStyle(.hiddenTitleBar)
-        .windowResizability(.contentSize)
-        .defaultLaunchBehavior(.suppressed)
-        .restorationBehavior(.disabled)
-        // Opened from Settings… (⌘,) and the sidebar's foot, not listed in the Window menu.
-        .commandsRemoved()
-        // Settings › Data › Show Journal (RB-R8).
+        // Settings › Data › Show Journal (RB-R8): its own window, as the mock draws no Journal inside the frame.
         Window("Journal", id: JournalWindow.windowID) {
             JournalWindow(model: model)
                 .frameLookRoot()

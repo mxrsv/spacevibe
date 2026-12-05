@@ -8,7 +8,8 @@ import Testing
 struct FrameRouteTests {
     @Test("⌘1 to ⌘8 open the pages in sidebar order: 1 Inbox, 2 Skills, 6 Clean, 7 Limits, 8 Activity (RD39)")
     func shortcuts() {
-        #expect((1...8).compactMap(FrameRoute.page(forShortcut:)) == FramePage.allCases)
+        #expect((1...8).compactMap(FrameRoute.page(forShortcut:)) == FramePage.shortcutPages)
+        #expect(!FramePage.shortcutPages.contains(.settings), "Settings keeps ⌘, (PT7)")
         #expect(FrameRoute.page(forShortcut: 1) == .inbox && FrameRoute.page(forShortcut: 2) == .skills)
         #expect(FrameRoute.page(forShortcut: 6) == .clean)
         #expect(FrameRoute.page(forShortcut: 7) == .limits && FrameRoute.page(forShortcut: 8) == .activity)

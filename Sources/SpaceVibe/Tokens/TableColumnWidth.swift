@@ -18,6 +18,8 @@ enum TableColumnWidth {
     static let failureCount: CGFloat = 64
     /// Activity › Failures: the selected row's Copy Command (`148px`).
     static let failureAction: CGFloat = 148
+    /// Settings › CLIs: the Show and Balance switch columns, wide enough for the "Balance" head.
+    static let settingsSwitch: CGFloat = 56
     /// A table's header line: the hit cell's 28 (the mock's final `.th{height:var(--h-hit)}`, which overrides its 30).
     static let headerHeight = SizeRole.hitCell
 }

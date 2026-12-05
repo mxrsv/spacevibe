@@ -1,18 +1,18 @@
 import SwiftUI
 
 /// The pages of the frame in sidebar order (the dark mock's `sidebar()`, `system.md` section 2 "Nav groups", PT-R3): Inbox,
-/// then Equipment (Skills, Subagents, Hooks, Rules), then Upkeep (Clean, Limits, Activity). The order is also the ⌘1 to ⌘8
-/// order (RD39, `FrameRoute.page(forShortcut:)`). Settings is not a page yet: it opens its own window until PT-R7 moves it
-/// into the frame.
+/// then Equipment (Skills, Subagents, Hooks, Rules), then Upkeep (Clean, Limits, Activity), then Setup (Settings, PT7,
+/// PT-R7). The order is also the ⌘1 to ⌘8 order (RD39, `FrameRoute.page(forShortcut:)`); Settings keeps ⌘, and takes no
+/// number (`shortcutPages`).
 ///
 /// This is the page part of the one route value (plan AR5, `FrameRoute`). The raw value is the page's
 /// `SPACEVIBE_SHOT_SCREEN` key.
 enum FramePage: String, CaseIterable, Identifiable, Sendable {
-    case inbox, skills, subagents, hooks, rules, clean, limits, activity
+    case inbox, skills, subagents, hooks, rules, clean, limits, activity, settings
 
     /// The sidebar's groups, in order; their pages in order make `allCases`. The first has no label (Inbox stands alone).
     enum SidebarGroup: String, CaseIterable, Identifiable, Sendable {
-        case inbox, equipment, upkeep
+        case inbox, equipment, upkeep, setup
 
         var id: String { rawValue }
 
@@ -22,6 +22,7 @@ enum FramePage: String, CaseIterable, Identifiable, Sendable {
             case .inbox: nil
             case .equipment: "Equipment"
             case .upkeep: "Upkeep"
+            case .setup: "Setup"
             }
         }
 
@@ -29,6 +30,9 @@ enum FramePage: String, CaseIterable, Identifiable, Sendable {
     }
 
     var id: String { rawValue }
+
+    /// The pages ⌘1, ⌘2 … open, in sidebar order: every page but Settings, which keeps the macOS ⌘, (`FrameCommandMap`).
+    static var shortcutPages: [FramePage] { allCases.filter { $0 != .settings } }
 
     var title: String {
         switch self {
@@ -40,6 +44,7 @@ enum FramePage: String, CaseIterable, Identifiable, Sendable {
         case .rules: "Rules"
         case .limits: "Limits"
         case .activity: "Activity"
+        case .settings: "Settings"
         }
     }
 
@@ -48,6 +53,7 @@ enum FramePage: String, CaseIterable, Identifiable, Sendable {
         case .inbox: .inbox
         case .skills, .subagents, .hooks, .rules: .equipment
         case .clean, .limits, .activity: .upkeep
+        case .settings: .setup
         }
     }
 
@@ -63,6 +69,7 @@ enum FramePage: String, CaseIterable, Identifiable, Sendable {
         case .rules: .rules
         case .limits: .limits
         case .activity: .activity
+        case .settings: .gear
         }
     }
 
@@ -73,7 +80,7 @@ enum FramePage: String, CaseIterable, Identifiable, Sendable {
         case .subagents: ColorRole.toneSubagents
         case .hooks: ColorRole.toneHooks
         case .rules: ColorRole.toneRules
-        case .inbox, .clean, .limits, .activity: nil
+        case .inbox, .clean, .limits, .activity, .settings: nil
         }
     }
 
@@ -89,6 +96,7 @@ enum FramePage: String, CaseIterable, Identifiable, Sendable {
         case .clean: "What your agents leave on disk, and what can go to the Trash"
         case .limits: "How much of each usage window is left, and whether you are using it faster than time passes"
         case .activity: "Which agent sessions are running now, and what each one is doing"
+        case .settings: "How SpaceVibe looks, what it reads and when it updates"
         }
     }
 

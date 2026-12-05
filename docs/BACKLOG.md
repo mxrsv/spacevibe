@@ -33,7 +33,7 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Spac
 | [Clean](#clean) | `BL-CLEAN` | | The Clean page |
 | [Limits](#limits) | `BL-LIMITS` | windows, status line | The Limits page |
 | [Activity](#activity) | `BL-ACT` | sessions, failures | The Activity page, sessions and failures |
-| [Settings](#settings) | `BL-SET` | | The Settings window |
+| [Settings](#settings) | `BL-SET` | | The Settings page and the Journal window |
 | [Undo and Journal](#undo-and-journal) | `BL-UNDO` | journal | Undo, the write toast and the Journal window |
 | [Glance](#glance) | `BL-GLANCE` | widget | The glance widget |
 | [Tokens](#tokens) | `BL-TOKENS` | cost history | The token and estimated cost history, not built yet |
@@ -59,7 +59,7 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Spac
 - [ ] **BL-FRAME-6** No traffic-light clearance in full screen · `P1` `ui` · from BL2
   - The audit recorded the fix only. → Drop the clearance for the window buttons in full screen.
 - [ ] **BL-FRAME-7** Sidebar items say what their number means and show `⌘1–⌘8` · `P2` `ui` · from BL7
-  - `FrameSidebarItem` in [FrameControls.swift](../Sources/SpaceVibe/Components/FrameControls.swift) renders bare numbers with no tooltip and no shortcut. → Add a tooltip per item and the `⌘1–⌘8` shortcuts.
+  - `SidebarNavItem` in [SidebarParts.swift](../Sources/SpaceVibe/Components/SidebarParts.swift) renders bare numbers with no tooltip and no shortcut. → Add a tooltip per item and the `⌘1–⌘8` shortcuts.
 - [ ] **BL-FRAME-8** Hide `0` counts in the sidebar · `P2` `ui` `decision` (`RD10`) · from BL7
   - The sidebar shows `0` on 6 pages. → Owner call: hide a `0` count or keep it.
 - [ ] **BL-FRAME-9** `⌘K`: Command Palette or Inbox `Keep` · `P2` `feature` `decision` (`RD39`, [GLOSSARY.md](../GLOSSARY.md)) · from BL7
@@ -268,9 +268,9 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Spac
 - [ ] **BL-SET-3** Copy toast names what was copied · `P2` `copy` · from BL11
   - Install and Remove both answer "Copied to the clipboard". → Name the command in each.
 - [ ] **BL-SET-4** `←/→` switch panes · `P2` `a11y` · from BL11
-  - The audit recorded the fix only. → Switch panes with `←/→`.
+  - Settings is a page now: its panes are list rows that `↑/↓` select. → Decide whether `←/→` should also move between them.
 - [ ] **BL-SET-5** Settings and Journal windows drag by their background · `P4` `ui` · from housekeeping
-  - The audit recorded the fix only. → Add `.windowBackgroundDragBehavior(.enabled)` to both windows.
+  - Settings is now a page of the main window, which drags by its background. → Add `.windowBackgroundDragBehavior(.enabled)` to the Journal window.
 
 ## Undo and Journal
 
@@ -344,9 +344,9 @@ The v5 shell is deleted (`RB-X1`, owner's yes 2026-11-30). What is left is the w
 - [x] **BL-CUT-4** Delete the v5 shell (`RB-X1`) · `P3` `L` `refactor` `decision` (`RB-A1`, `RB-X1`) · from BL14
   - v5 and the redesign shipped side by side. → Deleted the v5-only files, `LaunchMode.Surface` / `SPACEVIBE_REDESIGN` and the v5 shot runs; `StyleBoundaryTests.v5Files` shrank to the files the frame still builds on (they keep the v5 tokens until moved onto the design-system tokens).
 - [ ] **BL-CUT-7** Move the leftover v5-era files onto the design-system tokens or delete them · `P3` `L` `refactor` · from RB-X1
-  - About 60 files in `StyleBoundaryTests.v5Files` still use the v5 tokens; some have no caller left in `Sources` (`GlanceSettings`, `Tile`, `StatFigures`, `VerdictGlyph`, `ActivityModel`, `RulesPage`, `PickFilter` and their tests). → Delete what nothing calls, move the rest onto `ColorRole`, `TypeRole` and the other roles, then delete `Tokens/Palette.swift`, `Metrics.swift`, `SpaceVibeType.swift`, `TypeScale.swift` and the list.
+  - About 60 files in `StyleBoundaryTests.v5Files` still use the v5 tokens; some have no caller left in `Sources` (`Tile`, `StatFigures`, `VerdictGlyph`, `ActivityModel`, `RulesPage`, `PickFilter` and their tests). → Delete what nothing calls, move the rest onto `ColorRole`, `TypeRole` and the other roles, then delete `Tokens/Palette.swift`, `Metrics.swift`, `SpaceVibeType.swift`, `TypeScale.swift` and the list.
 - [ ] **BL-CUT-8** Font size setting after the cut-over · `P3` `decision` · from RB-X1
-  - The v5 Settings had a Font size choice (`AppearanceStore.fontSize`); the Settings window of the frame has no control for it, so a stored value is still applied but cannot be changed. → Owner call: add the control to General, or drop the preference and its storage.
+  - The v5 Settings had a Font size choice (`AppearanceStore.fontSize`); the Settings page has no control for it, so a stored value is still applied but cannot be changed. → Owner call: add the control to General, or drop the preference and its storage.
 - [ ] **BL-CUT-5** One item list and one cell field on the wire · `P3` `M` `refactor` · from BL14
   - `loadout.rows` keeps both `cells` and `cliCells` and splits `~/.agents/skills` into `extraItems`. → Merge `extraItems` into `items` and drop the v5 field.
 - [ ] **BL-CUT-6** Retire the v5-only RPCs · `P3` `refactor` · from BL14

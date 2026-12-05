@@ -6,7 +6,7 @@ import SwiftUI
 /// its right panel, docked from 1100 pt and a sheet from the right below (mock S96); above them all the page's dialog
 /// (RD-R16).
 ///
-/// The app owns the `FrameModel` (`SpaceVibeApp`) and hands the same one to this window, Settings and the Journal; a
+/// The app owns the `FrameModel` (`SpaceVibeApp`) and hands the same one to this window and the Journal; a
 /// screenshot makes its own. The store reads at first appearance, on app activation and on ⌘R (`FrameCommands`). Each region
 /// hands its page's parts through `content`; a region not built yet is `FramePageContent.notBuilt`. The look is decided once
 /// here (`frameLookRoot`, AR8), the toasts of the write path show here (`FrameToastHost`), and so do every anchored popover
@@ -87,7 +87,6 @@ private struct FrameWindow: View {
     let sidebarValues: FrameSidebarValues?
     let content: AppFrame.PageContent
     @Environment(ToastCenter.self) private var toasts
-    @Environment(\.openWindow) private var openWindow
     @FocusedValue(\.frameRowActions) private var rowActions
     @FocusState private var focus: FrameFocusTarget?
     @State private var focusBeforeDialog: FrameFocusTarget?
@@ -111,7 +110,7 @@ private struct FrameWindow: View {
                              rail: layout.isRail, short: layout.isShort, isCollapsed: chrome.isSidebarHidden,
                              open: { model.router.open($0) }, search: { model.search.requestFocus() },
                              toggle: { chrome.toggleSidebar() },
-                             openSettings: { openWindow(id: SettingsWindowFrame.windowID) })
+                             openAgentSettings: { model.router.go(to: FrameRoute(page: .settings, selection: SettingsPane.clis.rawValue)) })
                     .frame(width: layout.sidebarWidth)
                 main(page: page, parts: parts, layout: layout, modal: modal)
                     .padding(.horizontal, layout.mainPadding)
