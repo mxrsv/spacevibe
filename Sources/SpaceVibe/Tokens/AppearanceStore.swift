@@ -48,7 +48,7 @@ final class AppearanceStore {
     }
 
     /// The look the owner picked (PT5). Glass shows only where the system draws it and Reduce Transparency is off
-    /// (`MaterialLook.decide`); Solid otherwise, whatever this holds. Glass until a choice is made, as before PT5.
+    /// (`MaterialLook.decide`); Solid otherwise, whatever this holds. Solid until a choice is made: it is the look the owner approved (PT5).
     var look: MaterialLook {
         didSet { if persists { defaults.set(look.rawValue, forKey: Self.lookKey) } }
     }
@@ -60,7 +60,7 @@ final class AppearanceStore {
         // `forced` is for screenshots. Setting a property in init does not fire didSet, so nothing is saved.
         theme = forced.map(ThemeSetting.init) ?? defaults.string(forKey: Self.defaultsKey).flatMap(ThemeSetting.init) ?? .dark
         fontSize = forced == nil ? defaults.string(forKey: Self.fontSizeKey).flatMap(FontSizeChoice.init) ?? .standard : .standard
-        look = forced == nil ? defaults.string(forKey: Self.lookKey).flatMap(MaterialLook.init) ?? .glass : .glass
+        look = forced == nil ? defaults.string(forKey: Self.lookKey).flatMap(MaterialLook.init) ?? .solid : .glass
         applyTheme()
         applyFontSize()
     }

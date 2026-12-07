@@ -315,7 +315,7 @@ struct SettingsWindowTests {
     func lookPersists() {
         let (defaults, name) = suite()
         defer { defaults.removePersistentDomain(forName: name) }
-        #expect(AppearanceStore(defaults: defaults).look == .glass, "Glass until a choice is made, as before PT5")
+        #expect(AppearanceStore(defaults: defaults).look == .solid, "Solid until a choice is made (PT5)")
         AppearanceStore(defaults: defaults).look = .solid
         #expect(defaults.string(forKey: AppearanceStore.lookKey) == "solid")
         #expect(AppearanceStore(defaults: defaults).look == .solid)

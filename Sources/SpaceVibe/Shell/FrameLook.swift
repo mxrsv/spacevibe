@@ -3,7 +3,7 @@ import SwiftUI
 extension MaterialLook {
     /// The owner's pick (`preferred`, Settings › General, PT5), but Glass only where the system material exists (macOS 26)
     /// and Reduce Transparency is off; Solid otherwise (DS-R8, RB-T0 (d)). Pure, so the rule is tested without either OS.
-    static func decide(preferred: MaterialLook = .glass, glassAvailable: Bool, reduceTransparency: Bool) -> MaterialLook {
+    static func decide(preferred: MaterialLook = .solid, glassAvailable: Bool, reduceTransparency: Bool) -> MaterialLook {
         preferred == .glass && glassAvailable && !reduceTransparency ? .glass : .solid
     }
 
@@ -36,7 +36,7 @@ private struct FrameLookRoot: ViewModifier {
     /// The only `#available` the frame has for its look.
     private var material: FrameMaterial {
         if #available(macOS 26, *) {
-            let look = forced ?? MaterialLook.decide(preferred: appearance?.look ?? .glass, glassAvailable: true,
+            let look = forced ?? MaterialLook.decide(preferred: appearance?.look ?? .solid, glassAvailable: true,
                                                      reduceTransparency: reduceTransparency)
             return look == .glass ? .glass(SystemGlassPainter()) : .solid
         }

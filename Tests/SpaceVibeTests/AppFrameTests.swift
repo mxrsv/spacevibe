@@ -234,7 +234,7 @@ struct AppFrameTests {
         (true, false, MaterialLook.glass), (true, true, .solid), (false, false, .solid), (false, true, .solid),
     ])
     func materialDecision(glassAvailable: Bool, reduceTransparency: Bool, look: MaterialLook) {
-        #expect(MaterialLook.decide(glassAvailable: glassAvailable, reduceTransparency: reduceTransparency) == look)
+        #expect(MaterialLook.decide(preferred: .glass, glassAvailable: glassAvailable, reduceTransparency: reduceTransparency) == look)
     }
 
     @Test("a view outside the frame root is Solid, and the skeleton is the same in both looks (PT5: only the sidebar's material differs)")
