@@ -1,4 +1,4 @@
-# SpaceVibe: redesign fixes before the owner's eye pass, build plan
+# Winch: redesign fixes before the owner's eye pass, build plan
 
 Started 2026-11-23. Status: built on branch `fix/redesign-eye-readiness` (BL4, BL1, BL3 committed, build-review run and its confirmed findings fixed; BL2 not changed, see its verdicts); waiting for the owner's eye and keyboard pass, then the merge.
 Spec: [redesign spec](../specs/2026-11-20-spacevibe-redesign.md) (RD26, RD29, RD36, RD39, RD40, RD41, RD44, RD46, RD-R16, RD-R17) and [design-system spec](../specs/2026-11-21-spacevibe-design-system.md) (DS-R5, DS-R8). This plan does not repeat the requirements.
@@ -96,7 +96,7 @@ The owner's eye and keyboard pass on the live app (below), then the merge to `ma
 - Not verified, and why: keyboard focus, scrolling by arrows, Space, the selection after Remove and Keep on the live list, the search field's clear button and Esc, the Journal toast, the context and Item menus, the tooltips. They need key presses or a pointer in a live window, which this session could not send. No shot draws the new table lines of 2 and 3 or a dead Hook with 7-day errors; their models are tested.
 - Open hypotheses from the build-review, each with its check: with Full Keyboard Access on, Space on a focused button inside a list (`Remove from…`) may tick the selected row instead of pressing the button, as on Inbox and Clean before this plan (Tab to the button, press Space); a click on the strip between the toolbar and the list may leave the focus on the page's wrapper, where the arrows do nothing (click there, press ↓); whether the list takes the focus when the window opens, before it is key (launch, press ↓).
 
-Owner's pass, on `build/SpaceVibe.app` from this branch with a synthetic home:
+Owner's pass, on `build/Winch.app` from this branch with a synthetic home:
 
 1. Launch and press ↓ at once; switch pages with the sidebar and with ⌘1–⌘8, then press ↓ at once: the selection moves each time.
 2. On Skills press ↓ until past the window's bottom: the list follows. Space ticks; `Clear Selection` clears.
@@ -109,6 +109,6 @@ Owner's pass, on `build/SpaceVibe.app` from this branch with a synthetic home:
 ## Handoff
 
 - 2026-11-23: BL4 `0be7e2c`, BL1 `dc5bb1a`, BL3 `fda52a5`, then the build-review fixes in the commit after this plan's, on `fix/redesign-eye-readiness`, not pushed, not merged. BL2: no change, verdicts above. Shots in `/tmp/sv-eye/before` and `/tmp/sv-eye/after`. Left: the owner's pass; then the merge, and the BL2 claims on a live Glass window.
-- 2026-11-24: still waiting for the owner's seven-step pass; not pushed, not merged. `build/SpaceVibe.app` of this worktree was opened on a synthetic home with `SPACEVIBE_REDESIGN=1` for that pass. Before the merge: (1) `main` moved on (the backlog is tracked now and ids are `BL-<DOMAIN>-<n>`; AGENTS.md rule B10 asks that a commit shipping a backlog item ticks it in `docs/BACKLOG.md` and names it with a `Backlog:` line), so merge `main` in, map BL4, BL1 and BL3 to the new ids and tick what shipped in the merge's own commit; (2) the [Skills and Subagents rework spec](../specs/2026-11-24-skills-subagents-rework.md) on `main` (decided 2026-11-24) redraws two of this plan's Skills changes, `Clear Selection` in the `N selected` head and the empty-filter sentence; the other changes stand. The link resolves once `main` is merged in.
+- 2026-11-24: still waiting for the owner's seven-step pass; not pushed, not merged. `build/Winch.app` of this worktree was opened on a synthetic home with `SPACEVIBE_REDESIGN=1` for that pass. Before the merge: (1) `main` moved on (the backlog is tracked now and ids are `BL-<DOMAIN>-<n>`; AGENTS.md rule B10 asks that a commit shipping a backlog item ticks it in `docs/BACKLOG.md` and names it with a `Backlog:` line), so merge `main` in, map BL4, BL1 and BL3 to the new ids and tick what shipped in the merge's own commit; (2) the [Skills and Subagents rework spec](../specs/2026-11-24-skills-subagents-rework.md) on `main` (decided 2026-11-24) redraws two of this plan's Skills changes, `Clear Selection` in the `N selected` head and the empty-filter sentence; the other changes stand. The link resolves once `main` is merged in.
 
 /goal On the live redesign app from `fix/redesign-eye-readiness`, the owner's seven-step pass finds the keyboard working after every page switch and closed dialog, each of the 15 named changes as described, and no region moved; `scripts/test.sh` shows only the 3 baseline issues; then the branch is merged to `main`.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the Go core, the `spacevibe` helper the app spawns (SV1), for the host architecture.
+# Builds the Go core, the `winch` helper the app spawns (SV1), for the host architecture.
 #
 #   scripts/build-core.sh <output-path> [version]
 #
@@ -17,5 +17,5 @@ case "${OUT}" in /*) ;; *) OUT="${PWD}/${OUT}" ;; esac
 mkdir -p "$(dirname "${OUT}")"
 echo "==> go build ${OUT} (version ${VERSION})"
 (cd core && CGO_ENABLED=0 GOARCH="$(go env GOHOSTARCH)" go build -trimpath \
-  -ldflags "-X spacevibe.dev/core/internal/identity.Version=${VERSION}" \
-  -o "${OUT}" ./cmd/spacevibe)
+  -ldflags "-X winch.spacevibe.dev/core/internal/identity.Version=${VERSION}" \
+  -o "${OUT}" ./cmd/winch)

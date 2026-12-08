@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# End-to-end collector/setup checks on the Go binary (`spacevibe statusline install|uninstall|undo|capture`), only synthetic
+# End-to-end collector/setup checks on the Go binary (`winch statusline install|uninstall|undo|capture`), only synthetic
 # homes; requires Python 3 for the test driver. H6 (plan): a shell started through os/exec keeps the default SIGPIPE
 # and Claude's process group.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-build="$(mktemp -d "${TMPDIR:-/tmp}/spacevibe-statusline-build.XXXXXX")"
+build="$(mktemp -d "${TMPDIR:-/tmp}/winch-statusline-build.XXXXXX")"
 trap 'rm -rf "${build}"' EXIT
-scripts/build-core.sh "${build}/spacevibe" >&2
-python3 - "${build}/spacevibe" <<'PY'
+scripts/build-core.sh "${build}/winch" >&2
+python3 - "${build}/winch" <<'PY'
 import json, os, pathlib, select, shlex, signal, subprocess, sys, tempfile, time
 
 binary = pathlib.Path(sys.argv[1]).resolve()
@@ -20,13 +20,13 @@ def home_env(root, data='.spacevibe'):
 def install(env):
     return subprocess.run([binary, 'statusline', 'install'], env=env, capture_output=True, text=True, check=True)
 
-with tempfile.TemporaryDirectory(prefix="spacevibe-statusline ' ") as scratch:
+with tempfile.TemporaryDirectory(prefix="winch-statusline ' ") as scratch:
     root = pathlib.Path(scratch).resolve()
     claude = root / '.claude'
     claude.mkdir()
     (claude / '.claude.json').write_text(json.dumps({'oauthAccount': {'accountUuid': 'synthetic'}}))
     env = home_env(root)
-    collector = root / '.spacevibe/bin/spacevibe'
+    collector = root / '.spacevibe/bin/winch'
     # Quotes in both the original command and paths exercise shell argument preservation.
     original = "cat; printf 'original-statusline\\n' >&2; exit 7"
     settings = claude / 'settings.json'
@@ -110,19 +110,19 @@ with tempfile.TemporaryDirectory(prefix="spacevibe-statusline ' ") as scratch:
     assert 'not enabled' in again.stdout and settings.read_text() == kept, again.stdout
 
 # G-fix.19: an old wrapper is replaced, never wrapped again, also when the data root moved.
-with tempfile.TemporaryDirectory(prefix="spacevibe-statusline-unwrap ") as scratch:
+with tempfile.TemporaryDirectory(prefix="winch-statusline-unwrap ") as scratch:
     root = pathlib.Path(scratch).resolve()
     (root / '.claude').mkdir()
     settings = root / '.claude/settings.json'
     mine = "printf 'it'\"'\"'s mine'"
     q = lambda text: "'" + text.replace("'", "'\\''") + "'"  # the POSIX quoting both collectors write
     legacy = f"{q('/Users/x/.reins/bin/reins-statusline')} --capture {q('/Users/x/.reins')} {q('/Users/x/.claude')} {q(mine)}"
-    for old in (legacy, f"{q('/old/data/bin/spacevibe')} statusline capture {q('/old/data')} {q('/old/claude')} {q(mine)}"):
+    for old in (legacy, f"{q('/old/data/bin/winch')} statusline capture {q('/old/data')} {q('/old/claude')} {q(mine)}"):
         settings.write_text(json.dumps({'statusLine': {'type': 'command', 'command': old}}))
         for data in ('.spacevibe', '.moved'):
             install(home_env(root, data))
             command = json.loads(settings.read_text())['statusLine']['command']
             assert command.count('statusline capture') + command.count('--capture') == 1, command
-            assert shlex.split(command)[0] == str(root / data / 'bin/spacevibe') and shlex.split(command)[-1] == mine, command
+            assert shlex.split(command)[0] == str(root / data / 'bin/winch') and shlex.split(command)[-1] == mine, command
 print('PASS: capture, exact streams/exit, size cap, last-error, early pipe close, group cancellation, default SIGPIPE (H6), idempotence, old-wrapper unwrap, Undo and conflict refusal, uninstall after a later edit')
 PY

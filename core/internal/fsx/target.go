@@ -7,8 +7,8 @@ import (
 	"os"
 	"syscall"
 
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/roots"
 )
 
 // NewFileMode is the mode of a file that does not exist yet.

@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-// holdFlock takes the cross-process lock the way another SpaceVibe process would: on its own open file description.
+// holdFlock takes the cross-process lock the way another Winch process would: on its own open file description.
 // It returns the release func (also run at cleanup).
 func holdFlock(t *testing.T, dataDir string) (release func()) {
 	t.Helper()
@@ -37,7 +37,7 @@ func holdFlock(t *testing.T, dataDir string) (release func()) {
 	return release
 }
 
-const lockSentence = "Could not lock the SpaceVibe data folder, so nothing was changed."
+const lockSentence = "Could not lock the Winch data folder, so nothing was changed."
 
 // A write queued behind another process's flock ends within the cancel, changes nothing, and the lock still works
 // once the other process lets go.

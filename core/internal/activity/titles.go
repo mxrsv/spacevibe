@@ -4,7 +4,7 @@ import (
 	"strings"
 	"unicode"
 
-	"spacevibe.dev/core/internal/textjs"
+	"winch.spacevibe.dev/core/internal/textjs"
 )
 
 // Session titles (SessionTitles.swift): pure helpers over text. Swift compared Strings by canonical equivalence and

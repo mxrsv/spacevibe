@@ -10,11 +10,11 @@ import (
 	"strings"
 	"time"
 
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/ojson"
-	"spacevibe.dev/core/internal/proc"
-	"spacevibe.dev/core/internal/roots"
-	"spacevibe.dev/core/internal/textjs"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/ojson"
+	"winch.spacevibe.dev/core/internal/proc"
+	"winch.spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/textjs"
 )
 
 // ActivityStop.swift: ends one running session (SIGTERM). It cannot be undone: the current turn stops, finished

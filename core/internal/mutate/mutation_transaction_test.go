@@ -8,11 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/inventory"
-	"spacevibe.dev/core/internal/ojson"
-	"spacevibe.dev/core/internal/roots"
-	"spacevibe.dev/core/internal/usage"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/inventory"
+	"winch.spacevibe.dev/core/internal/ojson"
+	"winch.spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/usage"
 )
 
 // MutationTransactionTests.swift. The Swift "rule" operation used RulesStore.changeVerdict, which the rules package

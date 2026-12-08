@@ -53,7 +53,7 @@ Frozen and historical records were removed from the tree on 2026-11-22 and live 
 A new spec, in `docs/specs/YYYY-MM-DD-<slug>.md`:
 
 ```markdown
-# SpaceVibe: <topic>
+# Winch: <topic>
 
 Date: YYYY-MM-DD
 Status: <draft | decided | built | frozen>, YYYY-MM-DD. <What is and is not built or accepted; for a frozen spec, what replaced it.>
@@ -71,7 +71,7 @@ Parent: <PRODUCT.md job or parent spec>. Plan: <link, once one exists>.
 A new plan, in `docs/plans/YYYY-MM-DD-<slug>.md`:
 
 ```markdown
-# SpaceVibe: <topic>, build plan
+# Winch: <topic>, build plan
 
 Started YYYY-MM-DD. Status: <in progress | waiting for … | historical: completed YYYY-MM-DD, commits …>.
 Spec: <link> (<IDs>). This plan does not repeat the requirements.

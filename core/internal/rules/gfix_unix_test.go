@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"spacevibe.dev/core/internal/inventory"
+	"winch.spacevibe.dev/core/internal/inventory"
 )
 
 // G-fix.1 and G-fix.18. A macOS privacy denial is simulated with chmod 000 on a folder: a stat below it fails with

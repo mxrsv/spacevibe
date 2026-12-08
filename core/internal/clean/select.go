@@ -10,10 +10,10 @@ import (
 	"strings"
 	"time"
 
-	"spacevibe.dev/core/internal/activity"
-	"spacevibe.dev/core/internal/fsx"
-	"spacevibe.dev/core/internal/logs"
-	"spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/activity"
+	"winch.spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/logs"
+	"winch.spacevibe.dev/core/internal/roots"
 )
 
 // The paths a move takes, found the same way by clean.scan and by clean.move, so the sizes the scan shows are the

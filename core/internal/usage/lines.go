@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"spacevibe.dev/core/internal/hashes"
-	"spacevibe.dev/core/internal/ojson"
-	"spacevibe.dev/core/internal/textjs"
+	"winch.spacevibe.dev/core/internal/hashes"
+	"winch.spacevibe.dev/core/internal/ojson"
+	"winch.spacevibe.dev/core/internal/textjs"
 )
 
 // fileRecord is what one log file yields, and the only thing the cache keeps of it: names, days, hook

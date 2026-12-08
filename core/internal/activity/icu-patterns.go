@@ -6,7 +6,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"spacevibe.dev/core/internal/textjs"
+	"winch.spacevibe.dev/core/internal/textjs"
 )
 
 // The patterns of ActivityFold.swift and SessionTitles.swift ran on ICU (NSRegularExpression). Go's RE2 differs in

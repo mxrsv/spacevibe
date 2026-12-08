@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"spacevibe.dev/core/internal/proc"
+	"winch.spacevibe.dev/core/internal/proc"
 )
 
 // G-fix.10 (SE L1, SF 13, SF 14): Stop reads the process identity with the pid and again right before the signal,

@@ -5,7 +5,7 @@ import (
 	"errors"
 	"io"
 
-	"spacevibe.dev/core/internal/textjs"
+	"winch.spacevibe.dev/core/internal/textjs"
 )
 
 // The probe of a read that starts inside a Codex rollout reads little: the first two lines, then a timestamp prefix at a

@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"spacevibe.dev/core/internal/config"
-	"spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/config"
+	"winch.spacevibe.dev/core/internal/coreerr"
 )
 
 type labelled struct{ label, path string }

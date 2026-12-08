@@ -2,7 +2,7 @@ import { ArrowRight } from "lucide-react";
 
 import { ButtonLink } from "./button-link";
 import { ANNOUNCE, HEADER, NAV, SITE } from "./content";
-import { SpaceVibeMark } from "./spacevibe-mark";
+import { WinchMark } from "./winch-mark";
 
 /**
  * L31: a thin announcement bar, then a 64px sticky header: the brand, the four band links grouped in one outlined
@@ -33,7 +33,7 @@ export function SiteHeader() {
       <header className="sticky top-0 z-20 border-b border-edge bg-glass-header backdrop-blur-[16px]">
         <div className="shell grid h-16 grid-cols-[auto_auto] items-center justify-between gap-3 lg:grid-cols-[1fr_auto_1fr]">
           <a href="#top" className="inline-flex min-h-6 items-center gap-2.5 justify-self-start text-sec font-medium tracking-[-0.01em] text-ink-0 no-underline" aria-label={SITE.brand}>
-            <SpaceVibeMark className="size-[22px] shrink-0" />
+            <WinchMark className="size-[22px] shrink-0" />
             <span aria-hidden="true" translate="no">
               {SITE.brand}
             </span>

@@ -8,7 +8,7 @@ import (
 	"syscall"
 	"testing"
 
-	"spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/coreerr"
 )
 
 func TestMoveCrossDeviceFailureLeavesSourceAndNoPartialCopy(t *testing.T) {

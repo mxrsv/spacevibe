@@ -8,14 +8,14 @@ import (
 	"slices"
 	"strings"
 
-	"spacevibe.dev/core/internal/fsx"
-	"spacevibe.dev/core/internal/ojson"
-	"spacevibe.dev/core/internal/roots"
-	"spacevibe.dev/core/internal/textjs"
-	"spacevibe.dev/core/internal/toml"
+	"winch.spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/ojson"
+	"winch.spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/textjs"
+	"winch.spacevibe.dev/core/internal/toml"
 )
 
-// Project discovery. Claude Code keeps no list of projects, so SpaceVibe looks where a path is already recorded:
+// Project discovery. Claude Code keeps no list of projects, so Winch looks where a path is already recorded:
 //   - the cwd in the head of the newest session logs of each folder under claude/projects (the folder name is a
 //     lossy encoding of the path and cannot be decoded), and
 //   - the [projects."<path>"] tables of Codex config.toml.

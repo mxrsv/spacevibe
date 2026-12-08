@@ -6,11 +6,11 @@ import (
 	"testing"
 	"time"
 
-	"spacevibe.dev/core/internal/activity"
-	"spacevibe.dev/core/internal/config"
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/proc"
-	"spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/activity"
+	"winch.spacevibe.dev/core/internal/config"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/proc"
+	"winch.spacevibe.dev/core/internal/roots"
 )
 
 // After Close no watcher starts, and the refusal is a fixed error: the handler must never return (nil, nil), which

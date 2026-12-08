@@ -8,9 +8,9 @@ import (
 	"sync"
 	"testing"
 
-	"spacevibe.dev/core/internal/config"
-	"spacevibe.dev/core/internal/proc"
-	"spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/config"
+	"winch.spacevibe.dev/core/internal/proc"
+	"winch.spacevibe.dev/core/internal/roots"
 )
 
 // Two Swift tests the coverage ledger found without a Go port.

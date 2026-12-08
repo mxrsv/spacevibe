@@ -1,9 +1,9 @@
-# SpaceVibe: Settings
+# Winch: Settings
 
 Date: 2026-11-04
 Status: built, 2026-11-04 (`9ba6917`, `3088300`); the owner's eye approval is open (plan S10). Changed since: the Language card is dropped (D69) and the screen moved to the v5 components with its layout kept (D70); Settings > Limits and the widget switch in Appearance come from the [limit reset countdown](2026-11-19-limit-reset-countdown.md) and [session glance widget](2026-11-19-session-glance-widget.md) specs.
 Intent confirmed by the owner on 2026-11-04 (interview in chat); mock combination **Rail A + Content 2** chosen the
-same day. Parent spec: [SpaceVibe](2026-11-02-spacevibe.md). Execution: [plan](../plans/2026-11-04-spacevibe-settings.md).
+same day. Parent spec: [Winch](2026-11-02-spacevibe.md). Execution: [plan](../plans/2026-11-04-spacevibe-settings.md).
 Mock, outside git: `~/scratch/spacevibe-reins/settings/index.html` (synthetic data; rail A "Thanh công cụ", content 2
 "Xem trước").
 
@@ -15,14 +15,14 @@ Mock, outside git: `~/scratch/spacevibe-reins/settings/index.html` (synthetic da
   real state.
 - Constraint: screens compose components and tokens only; no network request beyond Sparkle's (AGENTS.md S-R5). That
   the interface stays English only is inferred, not decided (see "Inferred, not decided").
-- Out of scope: Account (owner, 2026-11-04: "bỏ qua Account, làm sau"; a SpaceVibe login would reverse "No account" and
+- Out of scope: Account (owner, 2026-11-04: "bỏ qua Account, làm sau"; a Winch login would reverse "No account" and
   S-R5), translation and a Vietnamese interface, accent colour, density, installing an update without a click, a beta
   channel, a separate macOS Settings window.
 
 ## Interface
 
-- **Placement.** Settings takes the whole SpaceVibe window: the sidebar, top bar and tab are hidden while it shows, and stay
-  mounted so a tab keeps its filters. It opens from `SpaceVibe > Settings…` (`⌘,`), a gear button in the sidebar footer next
+- **Placement.** Settings takes the whole Winch window: the sidebar, top bar and tab are hidden while it shows, and stay
+  mounted so a tab keeps its filters. It opens from `Winch > Settings…` (`⌘,`), a gear button in the sidebar footer next
   to the theme toggle, and the `⌘K` palette. It closes with `Esc` (while the palette is closed), the back button at the
   top left, or anything that selects a tab or Limits (`⌘1`…`⌘3`, a palette entry; Limits is `⌘3`, D70).
 - **Rail (mock A).** A horizontal rail at the top, centred: one tab per section, its icon above its name, the chosen one
@@ -30,17 +30,17 @@ Mock, outside git: `~/scratch/spacevibe-reins/settings/index.html` (synthetic da
   `Esc Back to <page>`.
 - **Content (mock 2).** One centred column of cards on the well, 720 pt wide.
 - **Appearance.**
-  - Theme: three tiles, System, Light and Dark, each a small SpaceVibe window painted in that theme (System is half
+  - Theme: three tiles, System, Light and Dark, each a small Winch window painted in that theme (System is half
     dark, half light). The chosen tile takes the `selection` fill.
   - Font size: Small, Default, Large in a segmented control in the card header, over two Loadout rows that show the
     size.
   - Language: no card while English is the only language (dropped 2026-11-15, D69 in `2026-11-06-spacevibe-linear-identity-decisions.md`).
 - **Update.**
-  - A lead card: the SpaceVibe mark, "SpaceVibe <version>" and "Build <build>", a status tag with the time of the last check,
+  - A lead card: the Winch mark, "Winch <version>" and "Build <build>", a status tag with the time of the last check,
     and one button.
   - A row with the switch "Check for updates automatically" and "Once a day. Installing always takes a click."
   - States: no check finished since launch (time of the last check only, `Check Now`); checking (`Checking…`, button
-    off); up to date (`Up to date` tag, `Check Now`); an update found (`SpaceVibe <version> is available`, `View Update` in
+    off); up to date (`Up to date` tag, `Check Now`); an update found (`Winch <version> is available`, `View Update` in
     place of `Check Now`); the check failed (`Check failed` warn tag, `Check Now`; not in the mock, added for a feed that
     cannot be reached); unavailable (the reason from `UpdateController`, such as "This build has no update source.
     Install a release build to receive updates.", button and switch off).

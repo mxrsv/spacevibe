@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"spacevibe.dev/core/internal/usage"
+	"winch.spacevibe.dev/core/internal/usage"
 )
 
 // loadout.rows is new in the Go core (it replaces Inventory.read + attachUsage + filterCounts in the shell),

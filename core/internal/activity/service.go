@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"spacevibe.dev/core/internal/proc"
-	"spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/proc"
+	"winch.spacevibe.dev/core/internal/roots"
 )
 
 // WatchInterval is how often a subscription polls when `activity.subscribe` names no interval

@@ -6,9 +6,9 @@ import (
 	"encoding/json"
 	"time"
 
-	"spacevibe.dev/core/internal/activity"
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/rpc"
+	"winch.spacevibe.dev/core/internal/activity"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/rpc"
 )
 
 // errClosed answers a subscribe that arrives after Close; never (nil, nil), which would read as a null result.

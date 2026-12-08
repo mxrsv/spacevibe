@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"spacevibe.dev/core/internal/config"
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/config"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/roots"
 )
 
 func testRoots(t *testing.T) (config.Config, roots.Roots) {

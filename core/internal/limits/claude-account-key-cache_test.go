@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"spacevibe.dev/core/internal/hashes"
+	"winch.spacevibe.dev/core/internal/hashes"
 )
 
 // The status line collector is a new process per refresh. CachedAccountKey keeps the key it computed in

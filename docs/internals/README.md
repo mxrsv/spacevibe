@@ -4,7 +4,7 @@ Reference pages for the engine (the Go core): where each subsystem's facts come 
 
 | Subsystem | Page | Source |
 | --- | --- | --- |
-| Shell and core split, data flow, fixtures and goldens, Swift-to-Go traps | [overview.md](overview.md) | `core/`, `Sources/SpaceVibe` |
+| Shell and core split, data flow, fixtures and goldens, Swift-to-Go traps | [overview.md](overview.md) | `core/`, `Sources/Winch` |
 | Stdio protocol between the shell and the core: framing, lifecycle, errors, every method and its JSON | [core-protocol.md](core-protocol.md) | `core/internal/rpc`, `core/internal/goldentest` |
 | Skills, subagents and hooks installed for both CLIs, and their usage cells | [inventory.md](inventory.md) | `core/internal/inventory`, `core/internal/roots`, `core/internal/hashes` |
 | Usage scan: which skills, subagents and hooks ran, the scan cache, and the price table behind cost estimates | [usage.md](usage.md) | `core/internal/usage`, `core/internal/logs`, `core/internal/pricing` |
@@ -13,11 +13,11 @@ Reference pages for the engine (the Go core): where each subsystem's facts come 
 | Activity: sessions running now, their titles, failed commands and open tool calls, and Stop | [activity.md](activity.md) | `core/internal/activity`, `core/internal/proc`, `core/internal/textjs`, `core/internal/redact` |
 | Rules: the permission entries of Claude Code's settings, the capability grid, and the read-only summary of Codex permissions | [rules.md](rules.md) | `core/internal/rules` |
 | Clean: session logs by age, the cache allowlist and its evidence, the move to the macOS Trash, its Undo, and the usage archive that keeps a moved log's counts | [clean.md](clean.md) | `core/internal/clean`, `core/internal/mutate` (system-trash), `core/internal/usage` (archive) |
-| Shell data flow of the redesign frame: the one store, the pure derivations, the write path and the route | [shell-data-flow.md](shell-data-flow.md) | `Sources/SpaceVibe/Shell` |
+| Shell data flow of the redesign frame: the one store, the pure derivations, the write path and the route | [shell-data-flow.md](shell-data-flow.md) | `Sources/Winch/Shell` |
 
 A new subsystem gets its page and its row in this table in the same change.
 
-Packages with no page of their own: `core/cmd/spacevibe` (the entry point; its methods are in [core-protocol.md](core-protocol.md)), [`cliregistry`](../../core/internal/cliregistry/registry.go) (the CLI ids, their fixed order and what each supports; `clis.registry` in [core-protocol.md](core-protocol.md), its cells in [inventory.md](inventory.md#cli-cells)), [`config`](../../core/internal/config/config.go) (the only place the core reads the environment), [`coreerr`](../../core/internal/coreerr/coreerr.go) (errors whose message is safe to show, see [core-protocol.md](core-protocol.md)) and [`identity`](../../core/internal/identity/identity.go) (the product's names, one constant each).
+Packages with no page of their own: `core/cmd/winch` (the entry point; its methods are in [core-protocol.md](core-protocol.md)), [`cliregistry`](../../core/internal/cliregistry/registry.go) (the CLI ids, their fixed order and what each supports; `clis.registry` in [core-protocol.md](core-protocol.md), its cells in [inventory.md](inventory.md#cli-cells)), [`config`](../../core/internal/config/config.go) (the only place the core reads the environment), [`coreerr`](../../core/internal/coreerr/coreerr.go) (errors whose message is safe to show, see [core-protocol.md](core-protocol.md)) and [`identity`](../../core/internal/identity/identity.go) (the product's names, one constant each).
 
 ## Maintain a page
 

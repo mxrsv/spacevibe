@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"spacevibe.dev/core/internal/config"
-	"spacevibe.dev/core/internal/fsx"
-	"spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/config"
+	"winch.spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/roots"
 )
 
 // envJournalWriter makes the test binary a journal writer for the two-process test (see two_process_test.go):

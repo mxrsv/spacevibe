@@ -15,7 +15,7 @@
 # checkout has other sessions' edits; a dirty tree is still refused so nothing is forgotten. Output goes to
 # build/distribution/v<version>-<sha7>/ (gitignored).
 # the repository name the owner settled on 2026-11-21 (SV ledger, D-1); shipped copies read this URL (B9)
-GITHUB_REPO="mxrsv/spacevibe"
+GITHUB_REPO="mxrsv/winch"
 
 set -euo pipefail
 
@@ -30,7 +30,7 @@ case "${MODE}" in
 esac
 if [[ $# -ne 1 ]]; then usage >&2; exit 2; fi
 
-APP_NAME="SpaceVibe"
+APP_NAME="Winch"
 SIGNING_IDENTITY="${SPACEVIBE_SIGNING_IDENTITY:-Developer ID Application: VAN BINH TRAN (DJDD3T8LH7)}"
 NOTARY_PROFILE="${SPACEVIBE_NOTARY_PROFILE:-}"
 
@@ -49,7 +49,7 @@ if [[ -n "$(git status --porcelain=v1)" ]]; then
 fi
 
 REVISION="$(git rev-parse HEAD)"
-WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/spacevibe-release.XXXXXX")"
+WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/winch-release.XXXXXX")"
 trap 'rm -rf "${WORK_DIR}"' EXIT
 SOURCE_DIR="${WORK_DIR}/source"
 STAGING_DIR="${WORK_DIR}/image"
@@ -134,6 +134,6 @@ Publish, in this order (each step is outward-facing; do not script it away):
   1. git tag ${TAG} ${REVISION:0:7} && git push origin main ${TAG}
   2. gh release create ${TAG} "${DMG}" "${OUTPUT_DIR}/appcast.xml" --title "${APP_NAME} ${VERSION}" --notes-file <notes.md>
      The asset must keep the name appcast.xml: installed copies read ${UPDATE_FEED_URL}
-  3. Download the DMG from the release page on another Mac, open it and launch SpaceVibe once before announcing.
+  3. Download the DMG from the release page on another Mac, open it and launch Winch once before announcing.
 STEPS
 fi

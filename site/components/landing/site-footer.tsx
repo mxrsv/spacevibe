@@ -1,5 +1,5 @@
 import { FOOTER, FOOTER_COLUMNS } from "./content";
-import { SpaceVibeMark } from "./spacevibe-mark";
+import { WinchMark } from "./winch-mark";
 
 /** The reference's footer: the brand and its disclaimer on the left, then columns of links; one line under them. */
 export function SiteFooter() {
@@ -9,7 +9,7 @@ export function SiteFooter() {
       <div className="shell grid gap-x-12 gap-y-12 md:grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))]">
         <div className="grid max-w-[360px] content-start gap-5">
           <span translate="no" className="inline-flex items-center gap-2.5 text-sec font-medium text-ink-0">
-            <SpaceVibeMark className="size-[22px]" />
+            <WinchMark className="size-[22px]" />
             {FOOTER.brand}
           </span>
           <p className="text-sec text-ink-2">{FOOTER.disclaimer}</p>

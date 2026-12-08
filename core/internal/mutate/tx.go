@@ -3,8 +3,8 @@ package mutate
 import (
 	"context"
 
-	"spacevibe.dev/core/internal/fsx"
-	"spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/roots"
 )
 
 // Tx is the handle of a held write lock. It exists only inside WithLock, and its methods assume the lock

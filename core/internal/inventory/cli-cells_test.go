@@ -8,9 +8,9 @@ import (
 	"reflect"
 	"testing"
 
-	"spacevibe.dev/core/internal/cliregistry"
-	"spacevibe.dev/core/internal/goldentest"
-	"spacevibe.dev/core/internal/usage"
+	"winch.spacevibe.dev/core/internal/cliregistry"
+	"winch.spacevibe.dev/core/internal/goldentest"
+	"winch.spacevibe.dev/core/internal/usage"
 )
 
 // updateCLICells rewrites golden/cli-cells.json, a new golden of the redesign build (RB-E1). The frozen

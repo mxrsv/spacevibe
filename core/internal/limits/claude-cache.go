@@ -3,10 +3,10 @@ package limits
 import (
 	"strings"
 
-	"spacevibe.dev/core/internal/fsx"
-	"spacevibe.dev/core/internal/ojson"
-	"spacevibe.dev/core/internal/roots"
-	"spacevibe.dev/core/internal/textjs"
+	"winch.spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/ojson"
+	"winch.spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/textjs"
 )
 
 // Claude Code's own usage cache, `cachedUsageUtilization` in its global state file (spec, Limits). The format is

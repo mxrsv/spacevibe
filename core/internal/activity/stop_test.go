@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/proc"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/proc"
 )
 
 // Ported from the retired Swift core tests' ActivityStopTests.swift and ActivitySafetyTests.swift. stop goes through a fake

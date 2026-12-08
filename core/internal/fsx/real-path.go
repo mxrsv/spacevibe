@@ -3,7 +3,7 @@ package fsx
 import (
 	"path/filepath"
 
-	"spacevibe.dev/core/internal/textjs"
+	"winch.spacevibe.dev/core/internal/textjs"
 )
 
 // RealPath is the path with symlinks followed, or the normalized path when it does not exist.

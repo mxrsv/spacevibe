@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"spacevibe.dev/core/internal/inventory"
+	"winch.spacevibe.dev/core/internal/inventory"
 )
 
 // installCodex makes the folder a copy to Codex needs; a copy never creates it (GW5).

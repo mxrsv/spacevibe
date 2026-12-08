@@ -7,7 +7,7 @@ import (
 	"syscall"
 	"testing"
 
-	"spacevibe.dev/core/internal/inventory"
+	"winch.spacevibe.dev/core/internal/inventory"
 )
 
 // G-fix.5: a skill that holds a FIFO is refused instead of hanging on it.

@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"spacevibe.dev/core/internal/inventory"
-	"spacevibe.dev/core/internal/ojson"
-	"spacevibe.dev/core/internal/textjs"
-	"spacevibe.dev/core/internal/usage"
+	"winch.spacevibe.dev/core/internal/inventory"
+	"winch.spacevibe.dev/core/internal/ojson"
+	"winch.spacevibe.dev/core/internal/textjs"
+	"winch.spacevibe.dev/core/internal/usage"
 )
 
 // The tests below run on a private copy of the fixture HOME (newCopy), like MutateTests.swift.
@@ -221,7 +221,7 @@ func TestCopyHook(t *testing.T) {
 		t.Errorf("message %q", m)
 	}
 	_, err = CopyToOther(h.r, claudeHook.ID)
-	if m := wantErr(t, err, 400); m != "SpaceVibe does not copy hooks into Codex." {
+	if m := wantErr(t, err, 400); m != "Winch does not copy hooks into Codex." {
 		t.Errorf("message %q", m)
 	}
 	if e := must(CopyToOther(h.r, stop.ID)); e.Label != "Added Stop hook to Claude Code" {

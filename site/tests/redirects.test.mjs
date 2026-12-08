@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const { redirects } = JSON.parse(readFileSync(join(root, "vercel.json"), "utf8"));
 
-const SITE_HOSTS = new Set(["spacevibe.dev", "www.spacevibe.dev"]);
+const SITE_HOSTS = new Set(["winch.spacevibe.dev", "www.spacevibe.dev"]);
 const LIVE_TARGET = "https://active.spacevibe.dev";
 const KYANT = "https://kyant.dev";
 

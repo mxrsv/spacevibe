@@ -5,15 +5,15 @@
 //
 // Ported from the retired Swift core's Inventory*.swift (InventoryReader, InventoryTypes, InventoryFileIO,
 // InventoryProjects, InventoryHash, InventoryScriptPaths, InventoryUsageAttach, InventoryFilterCounts) and
-// Frontmatter.swift, plus the pure helpers of Sources/SpaceVibe/Loadout/LoadoutRows.swift (LoadoutData.build,
+// Frontmatter.swift, plus the pure helpers of Sources/Winch/Loadout/LoadoutRows.swift (LoadoutData.build,
 // the per-row filter flags). The usage side lives in internal/usage, which this package imports.
 package inventory
 
 import (
 	"encoding/json"
 
-	"spacevibe.dev/core/internal/hashes"
-	"spacevibe.dev/core/internal/usage"
+	"winch.spacevibe.dev/core/internal/hashes"
+	"winch.spacevibe.dev/core/internal/usage"
 )
 
 // CLI is claude or codex.
@@ -202,7 +202,7 @@ type Item struct {
 	// is Path with every link followed (readers-map.go). Set by loadout.rows only; "" otherwise.
 	Folder   string `json:"folder,omitempty"`
 	RealPath string `json:"realPath,omitempty"`
-	// FirstSeen is when the item was added as far as SpaceVibe knows: the first time its id was seen
+	// FirstSeen is when the item was added as far as Winch knows: the first time its id was seen
 	// (first-seen.go), else its file's modification time; ISO 8601 UTC. Set by loadout.rows only; nil when neither
 	// is known (then omitted).
 	FirstSeen *string `json:"firstSeen,omitempty"`

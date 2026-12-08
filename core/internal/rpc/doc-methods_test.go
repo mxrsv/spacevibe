@@ -8,11 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"spacevibe.dev/core/internal/config"
-	"spacevibe.dev/core/internal/proc"
-	"spacevibe.dev/core/internal/roots"
-	"spacevibe.dev/core/internal/rpc"
-	"spacevibe.dev/core/internal/rpc/methods"
+	"winch.spacevibe.dev/core/internal/config"
+	"winch.spacevibe.dev/core/internal/proc"
+	"winch.spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/rpc"
+	"winch.spacevibe.dev/core/internal/rpc/methods"
 )
 
 const protocolDoc = "../../../docs/internals/core-protocol.md"

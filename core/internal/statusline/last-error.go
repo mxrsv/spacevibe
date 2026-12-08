@@ -4,10 +4,10 @@ import (
 	"os"
 	"path/filepath"
 
-	"spacevibe.dev/core/internal/config"
-	"spacevibe.dev/core/internal/fsx"
-	"spacevibe.dev/core/internal/limits"
-	"spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/config"
+	"winch.spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/limits"
+	"winch.spacevibe.dev/core/internal/roots"
 )
 
 // Reasons are the fixed codes recorded in <data>/claude-limits/last-error when a capture fails (G-fix.19). The

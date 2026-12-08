@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"spacevibe.dev/core/internal/config"
-	"spacevibe.dev/core/internal/limits"
+	"winch.spacevibe.dev/core/internal/config"
+	"winch.spacevibe.dev/core/internal/limits"
 )
 
 const (

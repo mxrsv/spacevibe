@@ -8,9 +8,9 @@ import (
 	"strings"
 	"sync"
 
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/logs"
-	"spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/logs"
+	"winch.spacevibe.dev/core/internal/roots"
 )
 
 const (

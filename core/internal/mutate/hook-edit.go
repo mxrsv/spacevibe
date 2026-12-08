@@ -4,8 +4,8 @@ import (
 	"math"
 	"strconv"
 
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/ojson"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/ojson"
 )
 
 // The two pure edits on a hook file, withHook and withoutHook of Node mutate, done on an ojson.Document so the file

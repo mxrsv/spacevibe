@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"spacevibe.dev/core/internal/inventory"
-	"spacevibe.dev/core/internal/ojson"
-	"spacevibe.dev/core/internal/usage"
+	"winch.spacevibe.dev/core/internal/inventory"
+	"winch.spacevibe.dev/core/internal/ojson"
+	"winch.spacevibe.dev/core/internal/usage"
 )
 
 // WriteGuardTests.swift. The three tests that go through RulesStore (a project .claude that is a link, a settings file

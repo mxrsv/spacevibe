@@ -1,8 +1,8 @@
 package activity
 
 import (
-	"spacevibe.dev/core/internal/logs"
-	"spacevibe.dev/core/internal/textjs"
+	"winch.spacevibe.dev/core/internal/logs"
+	"winch.spacevibe.dev/core/internal/textjs"
 )
 
 type failureEvent struct {

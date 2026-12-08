@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Writes the app's icons as SwiftUI path code into Sources/SpaceVibe/Components, from two icon packages: Phosphor in its Iconify
+// Writes the app's icons as SwiftUI path code into Sources/Winch/Components, from two icon packages: Phosphor in its Iconify
 // JSON form and lucide-static's `icon-nodes.json`. No SVG is shipped or parsed at run time (spec
 // docs/specs/2026-11-03-spacevibe-design-language.md, v3 "Icons"; v5 spec V5-R9, V5-R12; port spec
 // docs/specs/2026-12-05-dark-mock-to-swiftui.md PT8, PT-R6).
@@ -18,7 +18,7 @@
 //
 // Phosphor glyphs become one or two filled layers in their 24 x 24 box (scaled down from the 256 grid): the solid layer and, for
 // the duotone set, the lighter one. Lucide glyphs are outlines on the 24 grid: every element is a stroked line, drawn by
-// SpaceVibeIcon and FrameGlyph at the mock's stroke 1.7 with round caps and joins, so the stroke scales with the icon as the
+// WinchIcon and FrameGlyph at the mock's stroke 1.7 with round caps and joins, so the stroke scales with the icon as the
 // mock's SVG does. All take one colour in the app. Every path is reduced to absolute move, line, cubic and close: H and V become
 // lines, Q, T and S become cubics, and arcs are split into cubics of at most 90 degrees. Numbers are rounded to 3 decimals,
 // glyphs are sorted by name, so a rerun on the same input writes the same files. Each file's header names the package version,
@@ -28,7 +28,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const OUT_DIR = join(REPO, 'Sources/SpaceVibe/Components');
+const OUT_DIR = join(REPO, 'Sources/Winch/Components');
 
 // MARK: SVG body
 
@@ -459,7 +459,7 @@ const SOURCES = [
     glyphs: CONTENT_GLYPHS, out: 'ContentIconData.swift', type: 'ContentGlyph', light: true, sourceOpacity: 0.2, layerOpacity: 0.25, outline: 8,
     credit: 'Phosphor Icons, Copyright (c) 2023 Phosphor Icons, MIT (https://github.com/phosphor-icons/core/blob/main/LICENSE).\n// Changed from the original: the SVG path data is rewritten as absolute move, line and cubic commands and scaled from the 256 grid to 24.',
     doc: ['The sidebar and content glyphs, from Phosphor Duotone, scaled from its 256 grid to a 24 x 24 box. Each has a solid layer and a lighter',
-      'one (`SpaceVibeIcon` draws them in one colour, the lighter at `layerOpacity`, both with the kit\'s thin outline `outlineWidth`).'],
+      'one (`WinchIcon` draws them in one colour, the lighter at `layerOpacity`, both with the kit\'s thin outline `outlineWidth`).'],
   },
   {
     key: 'phosphor-bold', label: 'Phosphor', prefix: 'ph', pkg: '@iconify-json/ph', license: 'MIT', box: 256, suffix: '-bold',
@@ -634,7 +634,7 @@ export function frameSource() {
   out.push('/// named after it (`.listFilter`, `.chevronRight`). It never returns a v5 Phosphor glyph.');
   out.push('enum FrameIcon: CaseIterable, Sendable {');
   for (const e of entries) out.push(`    /// ${cap(e.meaning)} (Lucide \`${e.icon}\`).`, `    case ${e.name}`);
-  out.push('', '    /// The glyph `SpaceVibeIcon` and `FrameGlyph` draw for this icon.');
+  out.push('', '    /// The glyph `WinchIcon` and `FrameGlyph` draw for this icon.');
   out.push('    var glyph: LucideGlyph {', '        switch self {');
   for (const e of entries) out.push(`        case .${e.name}: .${lucide.get(e.icon).name}`);
   out.push('        }', '    }', '}', '');

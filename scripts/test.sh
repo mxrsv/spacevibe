@@ -33,7 +33,7 @@ fi
 export SPACEVIBE_TEST=1
 # Go first: vet and test the core, then build the binary Swift tests spawn.
 (cd core && go vet ./... && go test -count=1 ./...)
-export SPACEVIBE_CORE_BINARY="${PWD}/.build/spacevibe-core/spacevibe"
+export SPACEVIBE_CORE_BINARY="${PWD}/.build/winch-core/winch"
 scripts/build-core.sh "${SPACEVIBE_CORE_BINARY}"
 # The frozen goldens (SV5) must be byte-identical to the committed hashes.
 (cd core/testdata/fixtures && shasum -a 256 -c --quiet SHA256SUMS)

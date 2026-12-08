@@ -4,7 +4,7 @@ import type { BandId } from "./content";
 export type IconKey = BandId;
 
 /**
- * SpaceVibe's own page icons, style Bold (RD23), one per screen the page draws, shared by the band headers and the hero.
+ * Winch's own page icons, style Bold (RD23), one per screen the page draws, shared by the band headers and the hero.
  * The shapes are the entries of the app's `Resources/PageIcons.json` (deleted with PT8, 2026-12-05; the app now draws
  * Lucide), same key as the band id: drawn on a
  * 256 grid, each line stroked at 24 with round caps and joins, each dot `[cx, cy, r]` filled. The view box is the

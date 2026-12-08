@@ -13,9 +13,9 @@ import (
 
 	"github.com/klauspost/compress/zstd"
 
-	"spacevibe.dev/core/internal/activity"
-	"spacevibe.dev/core/internal/mutate"
-	"spacevibe.dev/core/internal/usage"
+	"winch.spacevibe.dev/core/internal/activity"
+	"winch.spacevibe.dev/core/internal/mutate"
+	"winch.spacevibe.dev/core/internal/usage"
 )
 
 // Regression tests for the RB-E7 build-review findings (H1, M1 to M4, L1 to L5).

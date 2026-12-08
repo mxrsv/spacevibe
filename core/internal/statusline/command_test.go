@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"spacevibe.dev/core/internal/limits"
+	"winch.spacevibe.dev/core/internal/limits"
 )
 
 // streams are the files standing in for Claude's stdout and stderr. Like the real ones they are *os.File, so the
@@ -75,7 +75,7 @@ func TestCaptureCommandOversizedInputIsForwardedNotKept(t *testing.T) {
 	if code != 7 || stdout != string(huge) {
 		t.Fatalf("exit %d, stdout %d bytes", code, len(stdout))
 	}
-	if stderr != "spacevibe: "+captureFailed+"\n" {
+	if stderr != "winch: "+captureFailed+"\n" {
 		t.Fatalf("stderr = %q", stderr)
 	}
 	if h.text(".spacevibe/claude-limits/synthetic-session.json") != before {

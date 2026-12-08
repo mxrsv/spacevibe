@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"spacevibe.dev/core/internal/textjs"
+	"winch.spacevibe.dev/core/internal/textjs"
 )
 
 // ICU (NSRegularExpression) and Go differ on three things these patterns touch: \s is the Unicode

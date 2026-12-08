@@ -10,10 +10,10 @@ import (
 	"strings"
 	"time"
 
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/fsx"
-	"spacevibe.dev/core/internal/ojson"
-	"spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/ojson"
+	"winch.spacevibe.dev/core/internal/roots"
 )
 
 // The app's own trash under the data root (JournalTrash.swift). Removed files and the old bytes of edited files
@@ -38,7 +38,7 @@ func trashDir(r roots.Roots) string { return filepath.Join(r.Data, "trash") }
 
 func ensureDataFolders(r roots.Roots) error {
 	if err := fsx.MkdirAll(trashDir(r), 0o700); err != nil {
-		return fail("Could not create the SpaceVibe data folder "+r.Data+".", coreerr.StatusInternalFailure)
+		return fail("Could not create the Winch data folder "+r.Data+".", coreerr.StatusInternalFailure)
 	}
 	return nil
 }
@@ -57,11 +57,11 @@ func stampedName() (string, bool) {
 func slot(r roots.Roots, name string) (string, error) {
 	stamped, ok := stampedName()
 	if !ok {
-		return "", fail("Could not create the SpaceVibe trash folder.", coreerr.StatusInternalFailure)
+		return "", fail("Could not create the Winch trash folder.", coreerr.StatusInternalFailure)
 	}
 	folder := filepath.Join(trashDir(r), stamped)
 	if err := fsx.MkdirAll(folder, 0o700); err != nil {
-		return "", fail("Could not create the SpaceVibe trash folder.", coreerr.StatusInternalFailure)
+		return "", fail("Could not create the Winch trash folder.", coreerr.StatusInternalFailure)
 	}
 	return filepath.Join(folder, filepath.Base(name)), nil
 }

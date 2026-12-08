@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strings"
 
-	"spacevibe.dev/core/internal/fsx"
-	"spacevibe.dev/core/internal/textjs"
+	"winch.spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/textjs"
 )
 
 // rules/*.rules of Codex: counts of prefix_rule(...) per decision, never the patterns.

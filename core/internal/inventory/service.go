@@ -5,9 +5,9 @@ import (
 	"sync"
 	"time"
 
-	"spacevibe.dev/core/internal/cliregistry"
-	"spacevibe.dev/core/internal/roots"
-	"spacevibe.dev/core/internal/usage"
+	"winch.spacevibe.dev/core/internal/cliregistry"
+	"winch.spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/usage"
 )
 
 // UsageState is where loadout.rows finds the usage state of the process. *usage.Scanner implements it.

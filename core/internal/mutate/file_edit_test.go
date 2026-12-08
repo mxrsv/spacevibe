@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/ojson"
-	"spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/ojson"
+	"winch.spacevibe.dev/core/internal/roots"
 )
 
 // Stands in for a secret value in settings: it must never show up in an error, a label or the journal.

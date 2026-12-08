@@ -1,4 +1,4 @@
-# SpaceVibe: design system for the redesign
+# Winch: design system for the redesign
 
 Date: 2026-11-21
 Status: decided, 2026-11-21. The owner approved the specimen and the round-6 mock ("ok cần prompt để build"); nothing in `Sources/` yet.
@@ -20,7 +20,7 @@ Before the redesign is built, one design system exists: every value a screen may
 | DS1 | The redesign gets a design system before any screen is built. | "chuẩn bị build phần giao diện mới này thì phải có design-system ấy" (2026-11-21) | DS-R1 to DS-R12 |
 | DS2 | Three gaps found when the tokens were ported (RB-S1) close as recommended: the inspector is 336 wide on Skills, Subagents and Inbox and 308 on every other page, as the mock draws it; the 12 pt `quiet` role takes weight 500 on small buttons, sidebar group heads and inspector section heads, as the mock draws it; a pair whose value misses the ratio this spec promises gets the smallest value change that meets it, hue kept, and icons and other non-text marks are measured at 3:1 (WCAG 1.4.11), text at 4.5:1. | "Nhận hết" (2026-11-21, on the three recommendations) | DS-R1, DS-R2, DS-R3 |
 
-Carried, not re-decided here: RD6 (SF Pro Rounded for figures only, "chỉ sử dụng font rounded cho số liệu"), RD9 (Graphite surfaces, no hue cast), RD10 (severity once per group), RD23 (600 for sidebar labels only, SpaceVibe's own page icons), RD29 and D57 (focus is a 3 pt bar, never a ring), RD37 and RD38 (Phosphor Bold content glyphs, Fill state glyphs), D12 (no gradients), RD-R3 to RD-R9 and RD-R16 of the redesign spec.
+Carried, not re-decided here: RD6 (SF Pro Rounded for figures only, "chỉ sử dụng font rounded cho số liệu"), RD9 (Graphite surfaces, no hue cast), RD10 (severity once per group), RD23 (600 for sidebar labels only, Winch's own page icons), RD29 and D57 (focus is a 3 pt bar, never a ring), RD37 and RD38 (Phosphor Bold content glyphs, Fill state glyphs), D12 (no gradients), RD-R3 to RD-R9 and RD-R16 of the redesign spec.
 
 ## Requirements
 
@@ -67,7 +67,7 @@ Carried, not re-decided here: RD6 (SF Pro Rounded for figures only, "chỉ sử 
 - **DS-R3. Space.** Steps 2, 4, 6, 8, 10, 12, 16, 20, 24. Layout metrics, named: content clears the toolbar by 68 (Glass) or 64 (Solid) and the title bar by 36; an empty state starts 72 down; the inspector is 336 wide on Skills, Subagents and Inbox and 308 on every other page (DS2). Frame metrics, read from the mock's `style.css` when the frame was built (RB-S3, `FrameRole`): sidebar 240 (Glass) / 224 (Solid) wide, items 32 / 30 high with corner 10 / 6; toolbar 60 / 52 high, its primary slot 196 wide; traffic-light clearance 52; help popover 300 wide; Settings window 660 wide with a body at least 380 high and pane tabs at least 74 wide. Nothing else in a screen is a number.
 - **DS-R4. Radius.** Steps 4, 6, 8, 10, 14, 18 and capsule. By look: window 26 / 12, sidebar 18 / 0 (with an 8 inset in Glass), group 14 / 10, controls capsule / 6, popovers 14 / 10. Meters, ticks and dots are capsules.
 - **DS-R5. Sizes.** Controls 32 regular, 26 small, 20 mini; a checkbox, toggle or logo toggle sits in a 28 hit cell; no hit target under 24. Rows 48 in tables (60 when a row's logo toggles wrap to a second line, from 7 CLIs), 44 in lists. Segmented controls come in two sizes only: regular 32 (inner 28) and small 26 (inner 22). Meters: 4 in rows, 6 for the hero and Limits, 3 for progress; the pace tick is 2.
-- **DS-R6. Icons.** Sizes 12, 14, 16, 20, 40; CLI logos 16 and 20. Content glyphs Phosphor Bold, state glyphs Phosphor Fill, page icons SpaceVibe's own set (RD23, RD37). Icons are never boxed.
+- **DS-R6. Icons.** Sizes 12, 14, 16, 20, 40; CLI logos 16 and 20. Content glyphs Phosphor Bold, state glyphs Phosphor Fill, page icons Winch's own set (RD23, RD37). Icons are never boxed.
 - **DS-R7. Opacity.** Disabled .42, dim .55 (an off logo), ghost .35 (Not supported). No other opacity in a screen.
 - **DS-R8. Depth and material.** Glass is the system material (`glassEffect`) on the sidebar, toolbar controls and the overlay layer (toast, menu, popover) on macOS 26; Solid on macOS 15 and with Reduce Transparency. The sidebar's Glass carries `sidebarSurface` at 0.6 (`ColorRoleValues.sidebarGlassTintShare`, picked by the owner's eye 2026-11-23 from 0, 0.35, 0.6, 0.85), because plain Glass over a coloured desktop left its labels unreadable. Menus, alerts, popovers and the window take the system's own shadow; in-content popovers in Solid use one `float` shadow. The mock's white sheens and edge fades only imitate the material and are not ported (D12).
 - **DS-R9. Motion.** The switch knob, a 1 pt tile lift on hover and a press scale; no loops, no shimmer, no scroll-bound effects. Reduce Motion removes the lift and the scale.
@@ -84,7 +84,7 @@ Carried, not re-decided here: RD6 (SF Pro Rounded for figures only, "chỉ sử 
   | Destructive button | regular 32 and small 26, red tint only | normal, disabled | adapt `ActionButtonStyle` |
   | Segmented control | regular 32, small 26 | selected, hover, focus bar | adapt `SegmentedControl` |
   | Checkbox | 28 hit cell | on, off, disabled, mixed | new |
-  | Switch | system size | on, off, disabled | adapt `SpaceVibeSwitch` |
+  | Switch | system size | on, off, disabled | adapt `WinchSwitch` |
   | Search field | regular 32 | normal, focused (bar) | new |
   | Chip | mini 20; mono variant | normal | new (`FilterChip` is retired) |
   | Row | table 48, list 44 | plain, hover, selected, focus bar, disabled | adapt `ListRow` |
@@ -98,7 +98,7 @@ Carried, not re-decided here: RD6 (SF Pro Rounded for figures only, "chỉ sử 
   | Inspector | trailing 308 / 336; an overlay below 1100 pt that covers the list and repeats the selected row's actions at its top | open, closed, overlay | adapt `DetailPane` |
 
 - **DS-R11. Usage rules.** One primary action per surface. Destructive actions use the red tint, never a solid red fill. Colour goes on state, data and the category tone, never on a control or a surface (FE4). The selected part of a bar is data (`data-bar`), not `primary`. A card uses at most two text styles besides its figure (FE3). Overlay surfaces are graphite; no blue cast.
-- **DS-R12. One source in the build.** RB-S1 ports DS-R1 to DS-R9 into `Sources/SpaceVibe/Tokens` by role name (never by nearest value: the category tones swap against today's Palette), with Increase Contrast values; `StyleBoundaryTests` also fails on `.opacity(`, `.tracking(`, `.kerning(` and frame sizes with a literal in a screen folder. The gallery shows the same specimen as the mock's page.
+- **DS-R12. One source in the build.** RB-S1 ports DS-R1 to DS-R9 into `Sources/Winch/Tokens` by role name (never by nearest value: the category tones swap against today's Palette), with Increase Contrast values; `StyleBoundaryTests` also fails on `.opacity(`, `.tracking(`, `.kerning(` and frame sizes with a literal in a screen folder. The gallery shows the same specimen as the mock's page.
 
 ## Acceptance
 

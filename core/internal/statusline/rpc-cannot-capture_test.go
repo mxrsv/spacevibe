@@ -5,12 +5,12 @@ import (
 	"strings"
 	"testing"
 
-	"spacevibe.dev/core/internal/rpc"
+	"winch.spacevibe.dev/core/internal/rpc"
 )
 
 // rpc_cannot_capture (plan G2.6, D-3): capture runs a recorded shell command, so the app must have no way to start
 // it. Claude is the only caller; the RPC method list has no statusline method and no way to capture. The shipped
-// binary registers a subset of rpc.AllMethods (cmd/spacevibe TestContract/handshake_ok checks that), so the list is
+// binary registers a subset of rpc.AllMethods (cmd/winch TestContract/handshake_ok checks that), so the list is
 // the whole surface. The wiring step can move this case into TestContract.
 func TestRPCCannotCapture(t *testing.T) {
 	t.Run("rpc_cannot_capture", func(t *testing.T) {

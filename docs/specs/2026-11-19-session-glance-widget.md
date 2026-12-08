@@ -1,4 +1,4 @@
-# SpaceVibe: Session glance widget
+# Winch: Session glance widget
 
 Date: 2026-11-19
 Status: decided. Decisions settled in the intent interview and grilling, 2026-11-19; the owner picked the direction on the [mock](#mock) the same day (GW20). Plan: [2026-11-19-session-glance-widget](../plans/2026-11-19-session-glance-widget.md).
@@ -6,7 +6,7 @@ Parent: [PRODUCT.md](../../PRODUCT.md) job 4 (Watch: sessions running). Reads th
 
 ## Intent
 
-- **Outcome:** a tiny widget that floats over every app and shows, per live Claude Code and Codex session, what state it is in, so the owner can glance at it without opening SpaceVibe.
+- **Outcome:** a tiny widget that floats over every app and shows, per live Claude Code and Codex session, what state it is in, so the owner can glance at it without opening Winch.
 - **User:** the owner, running several sessions in parallel while working in a browser or editor.
 - **Success:** with 2-3 real sessions running and another app in front, the widget changes a session's icon within one poll (20 s, GW23) of the state change, or at once when the pointer reaches the widget, and a click brings forward the app that hosts the session. The owner checks it by eye against the mock.
 - **Constraint:** the widget reads only the existing `ActivityReport` (`activity.subscribe`), plus `limits.read` for the countdown (GW21). It adds no request (S-R5) and starts no process (S-R4). It never takes focus, and outside its own frame it never blocks clicks.
@@ -20,7 +20,7 @@ Parent: [PRODUCT.md](../../PRODUCT.md) job 4 (Watch: sessions running). Reads th
 | GW3 | One state icon per session, with the CLI logo (Claude or Codex). | "mỗi session và thêm logo agent vào" |
 | GW4 | Hover opens a short list in place. Each row shows the CLI logo, title, state and running tool. | "Mở danh sách tại chỗ" |
 | GW5 | A click on a session brings forward the app that hosts it (iTerm, Ghostty, VS Code, Deck…). No exact tab, no Automation permission. | "tôi muốn mở app mà agent đang chạy trên app đó", then "Đưa app lên trước" |
-| GW6 | When no host app is found (tmux, ssh, dead parent), the click opens SpaceVibe's Activity at that session. | "Mở Activity đúng session" |
+| GW6 | When no host app is found (tmux, ssh, dead parent), the click opens Winch's Activity at that session. | "Mở Activity đúng session" |
 | GW7 | The icon set follows Orca, for both the state groups and the glyphs ([Orca reference](#orca-reference)). | "dùng bộ icon giống orca", then "Cả trạng thái lẫn hình icon" |
 | GW8 | Done means `idle` with a log write in the last 10 minutes. After that the session reads as idle. | "Xong = vừa rảnh trong 10 phút" |
 | GW9 | An `unmeasurable` session keeps a faint grey icon. Hover gives the reason. | "Icon xám mờ" |
@@ -43,7 +43,7 @@ Parent: [PRODUCT.md](../../PRODUCT.md) job 4 (Watch: sessions running). Reads th
 
 Scouted from `stablyai/orca` at `bee13305` (2026-11-18, MIT): `src/renderer/src/components/agent/status/AgentStateDot.tsx`, `AgentWorkingSpinner.tsx`, `AgentQuestionIcon.tsx`, and the tokens in `src/renderer/src/assets/main.css`.
 
-| Orca state | Glyph | Colour | SpaceVibe source |
+| Orca state | Glyph | Colour | Winch source |
 | --- | --- | --- | --- |
 | Working | A ring with its top quarter open, rotating. Under reduced motion the ring is closed and still | `--agent-working` = yellow-500 | `running` |
 | Waiting / needs attention | Speech bubble with a question mark (lucide `MessageCircleQuestion`) | `--agent-question` = orange-500 dark, orange-600 light | `waiting` |
@@ -64,9 +64,9 @@ Orca keeps the agent's brand icon separate from the state glyph, so the two sit 
   - Glyphs (GW19, GW20): Phosphor Bold. Working `circle-notch-bold` (rotating), waiting `chat-circle-dots-bold`, done `check-circle-bold`, unmeasurable `circle-dashed-bold`, idle a small filled dot. The app's other Phosphor glyphs are Duotone, so these form their own generated set with its `IconPolicyTests` entry.
   - Colours (GW19, GW20, GW22): three state tokens in `Palette` (`sessionWorking`, `sessionWaiting`, `sessionDone`): working `#E1B236` dark / `#9C7802` light, waiting `#EB871B` / `#AF6005` (dark nudged from the mock's `#EC861E` to hue 60, which kept it over 20° from Claude's clay), done `#6FBE94` / `#27885D` (GW22, raised from the muted `#C4A867` / `#8F7638`, `#C48654` / `#A16129`, `#7BA98F` / `#4A7D62`). Waiting first moved from the mock's `#C98260` / `#A65C3A` because it sat 6-7° of hue from Claude's clay, beside the Claude logo, and failed `HuePolicyTests` (20° minimum); only the hue changed.
 - **GW-R3. Count and order (GW12).** Up to 6 entries are shown, ordered waiting, running, done, unmeasurable, idle, then by newest write. Any more show as one `+N`. The widget never grows past the size of 6 entries plus `+N`.
-- **GW-R4. Empty (GW11).** With no live session the widget shows the SpaceVibe mark in a faint tone. Hover says there is no session.
+- **GW-R4. Empty (GW11).** With no live session the widget shows the Winch mark in a faint tone. Hover says there is no session.
 - **GW-R5. Hover list (GW4, GW14, GW21).** Hover opens the list in place, toward the screen centre; hovering the countdown pill opens the same list, which ends with the Limits group of LC-R6. Each row shows the CLI logo, the title, the state glyph and label, and the running tool (`currentTool`) when there is one. The list lists every live session, scrolls past a fixed height, and closes when the pointer leaves or Esc is pressed.
-- **GW-R6. Click (GW5, GW6).** Clicking an entry or a row activates the GUI app that is the nearest ancestor of the session's pid. With no such app, the click brings SpaceVibe forward on Activity with that session selected. A click never sends a signal and never starts a process.
+- **GW-R6. Click (GW5, GW6).** Clicking an entry or a row activates the GUI app that is the nearest ancestor of the session's pid. With no such app, the click brings Winch forward on Activity with that session selected. A click never sends a signal and never starts a process.
 - **GW-R7. Placement (GW13, GW14, GW15, GW16).**
   - Dragging the widget shows the 8 drop slots of every connected screen. Releasing snaps it to the nearest slot.
   - The slot (screen and position) is remembered across launches.
@@ -105,7 +105,7 @@ Orca keeps the agent's brand icon separate from the state glyph, so the two sit 
 - **Dashed-circle shape for `unmeasurable`**, from Orca, in the grey of GW9. Source: agent's reconciliation of GW7 and GW9.
 - **A disconnected screen** sends the widget to the same slot on the main screen. Source: agent's choice.
 - **Host app lookup.** The shell walks parent pids in process with `sysctl(KERN_PROC_PID)` and stops at the first pid that `NSRunningApplication` knows as a regular app. This starts no process (S-R4). Source: agent's choice.
-- **Faint mark** = the SpaceVibe mark from `Resources/AppIcon.svg`. Source: agent's choice.
+- **Faint mark** = the Winch mark from `Resources/AppIcon.svg`. Source: agent's choice.
 
 ## Mock
 

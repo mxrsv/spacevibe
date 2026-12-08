@@ -7,13 +7,13 @@ import (
 	"slices"
 	"strings"
 
-	"spacevibe.dev/core/internal/config"
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/fsx"
-	"spacevibe.dev/core/internal/hashes"
-	"spacevibe.dev/core/internal/ojson"
-	"spacevibe.dev/core/internal/roots"
-	"spacevibe.dev/core/internal/textjs"
+	"winch.spacevibe.dev/core/internal/config"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/hashes"
+	"winch.spacevibe.dev/core/internal/ojson"
+	"winch.spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/textjs"
 )
 
 // Claude invokes the separate collector; this package only reads the private, bounded snapshots it leaves, one

@@ -10,13 +10,13 @@ import (
 	"sync"
 	"time"
 
-	"spacevibe.dev/core/internal/activity"
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/fsx"
-	"spacevibe.dev/core/internal/inventory"
-	"spacevibe.dev/core/internal/mutate"
-	"spacevibe.dev/core/internal/roots"
-	"spacevibe.dev/core/internal/usage"
+	"winch.spacevibe.dev/core/internal/activity"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/inventory"
+	"winch.spacevibe.dev/core/internal/mutate"
+	"winch.spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/usage"
 )
 
 // progressEvery is how many paths go between two clean/progress notifications (one more is sent at the end).

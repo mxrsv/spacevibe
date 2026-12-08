@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/roots"
 )
 
 // tempHome is a throwaway HOME. Its path has its links resolved (macOS /var is a link). Tests never touch the real
@@ -88,7 +88,7 @@ func exists(p string) bool {
 	return err == nil
 }
 
-// strayTemp lists any .tmp file in the folders (every .tmp counts, not only SpaceVibe's own).
+// strayTemp lists any .tmp file in the folders (every .tmp counts, not only Winch's own).
 func strayTemp(folders ...string) []string {
 	var out []string
 	for _, f := range folders {

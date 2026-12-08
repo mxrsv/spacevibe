@@ -2,10 +2,10 @@
 // a separate binary). Ported from the retired Swift core's StatuslineSetup.swift, its status-line collector and
 // the write side of the retired Swift core's LimitsClaudeStatusline.swift; internal/limits has the read side.
 //
-//	spacevibe statusline install
-//	spacevibe statusline uninstall
-//	spacevibe statusline undo <journal-id>
-//	spacevibe statusline capture <data> <claudeRoot> <original>
+//	winch statusline install
+//	winch statusline uninstall
+//	winch statusline undo <journal-id>
+//	winch statusline capture <data> <claudeRoot> <original>
 //
 // install is explicit setup: it wraps the status line command in Claude's settings so Claude runs capture, which
 // runs the original command unchanged and keeps a bounded snapshot of the rate limits. Claude starts capture; the app
@@ -17,10 +17,10 @@ import (
 	"fmt"
 	"io"
 
-	"spacevibe.dev/core/internal/identity"
+	"winch.spacevibe.dev/core/internal/identity"
 )
 
-// Subcommand names, as typed after "spacevibe statusline".
+// Subcommand names, as typed after "winch statusline".
 const (
 	cmdInstall   = "install"
 	cmdUninstall = "uninstall"
@@ -28,7 +28,7 @@ const (
 	cmdCapture   = "capture"
 )
 
-// Run is `spacevibe statusline <args>`. stdin, stdout and stderr should be the process files: capture hands stdout
+// Run is `winch statusline <args>`. stdin, stdout and stderr should be the process files: capture hands stdout
 // and stderr to the original command as they are, so it prints exactly where it would without the wrapper.
 // It returns the process exit status.
 func Run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {

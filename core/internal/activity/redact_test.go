@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"spacevibe.dev/core/internal/hashes"
+	"winch.spacevibe.dev/core/internal/hashes"
 )
 
 // A credential typed in a command or echoed in its error never reaches the wire, while the failure key and the hook

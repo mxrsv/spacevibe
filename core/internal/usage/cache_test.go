@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/fsx"
 )
 
 // swiftCache is usage-cache.json as the Swift engine's UsageScanCache.save wrote it (JSONEncoder, no

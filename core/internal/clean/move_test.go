@@ -14,10 +14,10 @@ import (
 	"strings"
 	"testing"
 
-	"spacevibe.dev/core/internal/activity"
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/mutate"
-	"spacevibe.dev/core/internal/usage"
+	"winch.spacevibe.dev/core/internal/activity"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/mutate"
+	"winch.spacevibe.dev/core/internal/usage"
 )
 
 func statusOf(err error) int {
@@ -131,7 +131,7 @@ func TestMoveLogsKeepsMemoryAndSQLite(t *testing.T) {
 		t.Errorf("logs left after the move: %+v", left.CLIs)
 	}
 	items := h.trashItems()
-	if len(items) != 1 || !strings.HasPrefix(items[0], "SpaceVibe Clean ") || res.Trash == nil || *res.Trash != filepath.Join(h.r.Trash, items[0]) {
+	if len(items) != 1 || !strings.HasPrefix(items[0], "Winch Clean ") || res.Trash == nil || *res.Trash != filepath.Join(h.r.Trash, items[0]) {
 		t.Fatalf("trash %v, result %v", items, res.Trash)
 	}
 	if _, err := os.Lstat(filepath.Join(*res.Trash, "claude/projects/-work-spacevibe-api/session-010.jsonl")); err != nil {

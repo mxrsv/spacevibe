@@ -7,14 +7,14 @@ import (
 	"slices"
 	"strings"
 
-	"spacevibe.dev/core/internal/cliregistry"
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/fsx"
-	"spacevibe.dev/core/internal/hashes"
-	"spacevibe.dev/core/internal/inventory"
-	"spacevibe.dev/core/internal/roots"
-	"spacevibe.dev/core/internal/textjs"
-	"spacevibe.dev/core/internal/usage"
+	"winch.spacevibe.dev/core/internal/cliregistry"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/hashes"
+	"winch.spacevibe.dev/core/internal/inventory"
+	"winch.spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/textjs"
+	"winch.spacevibe.dev/core/internal/usage"
 )
 
 // Per-CLI copy and remove of one Skill or Subagent (RB-E3, spec RD14 and RD-R11): the logo toggles and the per-CLI
@@ -77,7 +77,7 @@ func (tx *Tx) copyTo(id string, targetIDs []string) (CopyToResult, error) {
 		return CopyToResult{}, requireRemovable(false, item.Scope)
 	}
 	if !item.Removable {
-		return CopyToResult{}, fail("This one belongs to a plugin, so SpaceVibe does not copy it. Install the plugin in the other CLI instead.", coreerr.StatusForbidden)
+		return CopyToResult{}, fail("This one belongs to a plugin, so Winch does not copy it. Install the plugin in the other CLI instead.", coreerr.StatusForbidden)
 	}
 	targets, err := writableCLIs(targetIDs)
 	if err != nil {
@@ -142,9 +142,9 @@ func copyName(item inventory.Item) (string, error) {
 	}
 	if err := validName(name); err != nil {
 		if item.Kind == inventory.KindSkill {
-			return "", fail("The skill folder \""+name+"\" has a name SpaceVibe cannot use as a file name, so nothing was copied. Rename the folder in "+label(item.CLI)+" first.", coreerr.StatusConflict)
+			return "", fail("The skill folder \""+name+"\" has a name Winch cannot use as a file name, so nothing was copied. Rename the folder in "+label(item.CLI)+" first.", coreerr.StatusConflict)
 		}
-		return "", fail("The "+string(item.Kind)+" \""+item.Name+"\" has a name SpaceVibe cannot use as a file name, so nothing was copied. Rename it in "+label(item.CLI)+" first.", coreerr.StatusConflict)
+		return "", fail("The "+string(item.Kind)+" \""+item.Name+"\" has a name Winch cannot use as a file name, so nothing was copied. Rename it in "+label(item.CLI)+" first.", coreerr.StatusConflict)
 	}
 	return name, nil
 }

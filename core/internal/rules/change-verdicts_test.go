@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"spacevibe.dev/core/internal/ojson"
+	"winch.spacevibe.dev/core/internal/ojson"
 )
 
 // 250 allow rules plus one that stays: the call moves 250 in one write and one Undo puts every byte back.

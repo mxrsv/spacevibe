@@ -1,4 +1,4 @@
-# SpaceVibe: Settings
+# Winch: Settings
 
 Spec: [2026-11-04-spacevibe-settings.md](../specs/2026-11-04-spacevibe-settings.md) (ST1 to ST7).
 Mock: `~/scratch/spacevibe-reins/settings/index.html`, combination A2.
@@ -8,16 +8,16 @@ Started 2026-11-04. Status, checked 2026-11-20: active, one task open (S10, the 
 ## Approach
 
 ```
-Sources/SpaceVibe/Tokens/   TypeScale (the Font size step), SpaceVibeType roles read it, AppearanceStore gains theme + font size
-Sources/SpaceVibe/Components/  RailTab, ThemeTile, SpaceVibeSwitch, SpaceVibeMark, Chevron .left, HintBar without the fixed keys
-Sources/SpaceVibe/Settings/  SettingsScreen, AppearanceSettings, UpdateSettings, SettingsWording, SettingsShots
-Sources/SpaceVibe/Shell/     open/close Settings, ⌘, , gear button, palette entry
-Sources/SpaceVibe/App/       UpdateController: observable status, background probe, automatic-check switch
+Sources/Winch/Tokens/   TypeScale (the Font size step), WinchType roles read it, AppearanceStore gains theme + font size
+Sources/Winch/Components/  RailTab, ThemeTile, WinchSwitch, WinchMark, Chevron .left, HintBar without the fixed keys
+Sources/Winch/Settings/  SettingsScreen, AppearanceSettings, UpdateSettings, SettingsWording, SettingsShots
+Sources/Winch/Shell/     open/close Settings, ⌘, , gear button, palette entry
+Sources/Winch/App/       UpdateController: observable status, background probe, automatic-check switch
 ```
 
-- **Type scale.** `TypeScale.shared.step` is `@Observable`; every `SpaceVibeType` role is a computed static that reads it and
+- **Type scale.** `TypeScale.shared.step` is `@Observable`; every `WinchType` role is a computed static that reads it and
   returns a cached role. A view body that uses a role then re-renders when the step changes, through `.spacevibeText` and the
-  `Text`-returning form alike, and frames that read `SpaceVibeType.x.lineBox` follow. Text-holding widths in `Metrics` read
+  `Text`-returning form alike, and frames that read `WinchType.x.lineBox` follow. Text-holding widths in `Metrics` read
   `TypeScale.width(_:at:)`.
 - **Theme.** The live store sets `NSApp.appearance` (nil for System) instead of `.preferredColorScheme`, which on macOS
   does not return to the system appearance once it has been set.
@@ -30,7 +30,7 @@ Sources/SpaceVibe/App/       UpdateController: observable status, background pro
 - [x] S2. `TypeScale`, roles as computed statics, `FontSizeChoice`; tests (ST3).
 - [x] S3. `ThemeSetting` and font size in `AppearanceStore`, `NSApp.appearance`, the toggle and palette entry; tests (ST2).
 - [x] S4. Six Solar glyphs (settings, palette, monitor, text, globe, update) through `generate-icons.mjs`.
-- [x] S5. Components: `RailTab`, `ThemeTile`, `SpaceVibeSwitch`, `SpaceVibeMark`, `Chevron(.left)`, `HintBar` without fixed keys;
+- [x] S5. Components: `RailTab`, `ThemeTile`, `WinchSwitch`, `WinchMark`, `Chevron(.left)`, `HintBar` without fixed keys;
       gallery specimens (ST6).
 - [x] S6. `UpdateController` status, probe, switch; tests (ST4).
 - [x] S7. Shell: open and close, `⌘,`, gear, palette, `Esc`; the Settings screen (ST1, ST5).
@@ -42,7 +42,7 @@ Sources/SpaceVibe/App/       UpdateController: observable status, background pro
 ## Verification
 
 `scripts/test.sh` (N > 0 passed), `scripts/build-app.sh` (`minos 15.0`), `SPACEVIBE_SHOT_SCREEN=settings
-scripts/dev-fixture.sh --shots <dir>`, `scripts/test-update.sh` when no SpaceVibe is running.
+scripts/dev-fixture.sh --shots <dir>`, `scripts/test-update.sh` when no Winch is running.
 
 ## Handoff
 
@@ -52,7 +52,7 @@ Verified:
 - `scripts/test.sh`: `Test run with 403 tests in 43 suites passed`. The first run failed 58 golden and fixture checks
   because the shared `/private/tmp/spacevibe-fixture-home` had 18 of its 222 files with a matching stamp; deleting it and
   rerunning rebuilt it and everything passed (not caused by this change; see the trap below).
-- `scripts/build-app.sh`: signed `build/SpaceVibe.app`, `vtool` prints `minos 15.0`.
+- `scripts/build-app.sh`: signed `build/Winch.app`, `vtool` prints `minos 15.0`.
 - `SPACEVIBE_SHOT_SCREEN=settings scripts/dev-fixture.sh --shots <dir>`: 26 PNGs (both themes: Appearance, System chosen,
   Large, six Update states, the palette over Settings, and the demo shell's Loadout, Activity and Rules tabs at Large,
   not the screens read from the fixture) and the checks "Settings opens on Appearance", "the palette opens over
@@ -67,7 +67,7 @@ Verified:
 Not verified here (no Screen Recording or keystroke permission for this session):
 - In a live window: System following macOS, the theme tiles' colours, the back button's line with the window buttons,
   `⌘,` and `Esc`.
-- `scripts/test-update.sh`: the owner's `/Applications/SpaceVibe.app` was running, and the script needs no SpaceVibe running. So
+- `scripts/test-update.sh`: the owner's `/Applications/Winch.app` was running, and the script needs no Winch running. So
   the `Check Now` round trip against a real feed has no end-to-end check.
 - Font size changing a live window without a relaunch: every shot renders fresh with the step already set.
 - The real Loadout, Rules and Activity screens (fixture runs) at Large.
@@ -81,4 +81,4 @@ Trap found: the shared fixture keeps the fixture's old modification times, so a 
 
 Remaining: S10, the owner's eye approval of the shots and of the live window.
 
-/goal Build SpaceVibe Settings per docs/specs/2026-11-04-spacevibe-settings.md: ST1–ST6 verified with scripts/test.sh, build-app.sh and the settings shots, then ST7 eye approval from the owner.
+/goal Build Winch Settings per docs/specs/2026-11-04-spacevibe-settings.md: ST1–ST6 verified with scripts/test.sh, build-app.sh and the settings shots, then ST7 eye approval from the owner.

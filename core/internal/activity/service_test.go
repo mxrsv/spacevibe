@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"spacevibe.dev/core/internal/proc"
+	"winch.spacevibe.dev/core/internal/proc"
 )
 
 func TestServiceStopTakesNoPid(t *testing.T) {

@@ -12,10 +12,10 @@ import (
 	"strings"
 	"testing"
 
-	"spacevibe.dev/core/internal/config"
-	"spacevibe.dev/core/internal/goldentest"
-	"spacevibe.dev/core/internal/proc"
-	"spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/config"
+	"winch.spacevibe.dev/core/internal/goldentest"
+	"winch.spacevibe.dev/core/internal/proc"
+	"winch.spacevibe.dev/core/internal/roots"
 )
 
 // The frozen goldens activity.json and activity-proc.json (SV5), compared through the projection "activity-oracle":

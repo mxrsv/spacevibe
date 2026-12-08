@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"spacevibe.dev/core/internal/config"
-	"spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/config"
+	"winch.spacevibe.dev/core/internal/roots"
 )
 
 // tempHome is a throwaway HOME. Its path has its symlinks resolved (macOS /var is a link). Tests never touch

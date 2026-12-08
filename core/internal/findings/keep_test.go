@@ -9,11 +9,11 @@ import (
 	"strings"
 	"testing"
 
-	"spacevibe.dev/core/internal/config"
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/fsx"
-	"spacevibe.dev/core/internal/mutate"
-	"spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/config"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/mutate"
+	"winch.spacevibe.dev/core/internal/roots"
 )
 
 // TestMain arms the real-home write guard: every test here writes only under t.TempDir() (S-R1).

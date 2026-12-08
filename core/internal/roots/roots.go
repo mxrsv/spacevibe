@@ -1,4 +1,4 @@
-// Package roots finds the folders of the CLIs SpaceVibe reads and SpaceVibe's own data folder, and refuses
+// Package roots finds the folders of the CLIs Winch reads and Winch's own data folder, and refuses
 // any of them under the real home when SPACEVIBE_TEST=1 (AC3).
 // Ported from the retired Swift core's Roots.swift and FileEdit.refuseRealHomeUnderTest
 // (Node inventory roots(), git b58269d).
@@ -8,11 +8,11 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"spacevibe.dev/core/internal/config"
-	"spacevibe.dev/core/internal/identity"
+	"winch.spacevibe.dev/core/internal/config"
+	"winch.spacevibe.dev/core/internal/identity"
 )
 
-// CLIRoots are the folders of one CLI that SpaceVibe reads.
+// CLIRoots are the folders of one CLI that Winch reads.
 type CLIRoots struct {
 	Root   string
 	Skills string
@@ -23,11 +23,11 @@ type CLIRoots struct {
 	Logs string
 }
 
-// Roots is where the config, the logs and SpaceVibe's own data live.
+// Roots is where the config, the logs and Winch's own data live.
 type Roots struct {
 	Claude CLIRoots
 	Codex  CLIRoots
-	// Data is SpaceVibe's own data: journal, trash, caches.
+	// Data is Winch's own data: journal, trash, caches.
 	Data string
 	// ClaudeState is Claude Code's global state file: .claude.json in CLAUDE_CONFIG_DIR when that is
 	// set, otherwise in HOME beside .claude. Limits reads its usage cache and nothing else from it.
@@ -50,7 +50,7 @@ const TestTrashName = "test-trash"
 
 // UnderRealHomeError means SPACEVIBE_TEST=1 and a root sits under the real home.
 type UnderRealHomeError struct {
-	// Label is claude, codex, spacevibe, "claude state", gemini, "agents skills" or trash.
+	// Label is claude, codex, winch, "claude state", gemini, "agents skills" or trash.
 	Label string
 	// Path is the offending root, as configured.
 	Path string
@@ -82,7 +82,7 @@ func Resolve(cfg config.Config, realHome string) (Roots, error) {
 	if cfg.Test {
 		trash = filepath.Join(dataRoot, TestTrashName)
 		err := assertNotUnderRealHome(realHome, []labelled{
-			{"claude", claudeRoot}, {"codex", codexRoot}, {"spacevibe", dataRoot},
+			{"claude", claudeRoot}, {"codex", codexRoot}, {"winch", dataRoot},
 			{"claude state", claudeState}, {"gemini", geminiRoot}, {"agents skills", agentsSkills}, {"trash", trash},
 		})
 		if err != nil {

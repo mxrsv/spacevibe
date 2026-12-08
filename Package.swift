@@ -7,23 +7,23 @@ import PackageDescription
 // `.macOS(.v15)` here is what makes the shipped binary report `minos 15.0`, and
 // `LSMinimumSystemVersion` in Resources/Info.plist must stay in step with it.
 let package = Package(
-    name: "SpaceVibe",
+    name: "Winch",
     platforms: [.macOS(.v15)],
     dependencies: [
-        // Linked by the app target only. The engine is the Go helper `Contents/Helpers/spacevibe`, not a Swift target.
+        // Linked by the app target only. The engine is the Go helper `Contents/Helpers/winch`, not a Swift target.
         .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.0"),
     ],
     targets: [
         .executableTarget(
-            name: "SpaceVibe",
+            name: "Winch",
             dependencies: [.product(name: "Sparkle", package: "Sparkle")],
             swiftSettings: [.swiftLanguageMode(.v5)],
             // scripts/build-app.sh copies Sparkle.framework to Contents/Frameworks.
             linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]
         ),
         .testTarget(
-            name: "SpaceVibeTests",
-            dependencies: ["SpaceVibe"],
+            name: "WinchTests",
+            dependencies: ["Winch"],
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
     ]

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds, assembles and signs `SpaceVibe.app` into build/.
+# Builds, assembles and signs `Winch.app` into build/.
 #
 #   scripts/build-app.sh                 development build: Developer ID when present, else ad-hoc; no timestamp; compiled
 #                                        with SPACEVIBE_DEVELOPMENT_TOOLS, so gallery and screenshot entry points work
@@ -29,8 +29,8 @@ case "${1:-}" in
 esac
 if [[ $# -gt 1 ]]; then echo "Too many build arguments" >&2; exit 2; fi
 
-APP_NAME="SpaceVibe"
-EXECUTABLE_NAME="SpaceVibe"
+APP_NAME="Winch"
+EXECUTABLE_NAME="Winch"
 BUILD_DIR="${SPACEVIBE_BUNDLE_DIR:-build}"
 APP_BUNDLE="${BUILD_DIR}/${APP_NAME}.app"
 SIGNING_IDENTITY="${SPACEVIBE_SIGNING_IDENTITY:-Developer ID Application: VAN BINH TRAN (DJDD3T8LH7)}"
@@ -57,9 +57,9 @@ rm -rf "${APP_BUNDLE}"
 mkdir -p "${APP_BUNDLE}/Contents/MacOS" "${APP_BUNDLE}/Contents/Resources" "${APP_BUNDLE}/Contents/Frameworks" "${APP_BUNDLE}/Contents/Helpers"
 cp "${BINARY}" "${APP_BUNDLE}/Contents/MacOS/${EXECUTABLE_NAME}"
 cp Resources/Info.plist "${APP_BUNDLE}/Contents/Info.plist"
-# The Go core, in Helpers/ and not MacOS/: `spacevibe` and the app's executable would collide on a case-insensitive volume.
+# The Go core, in Helpers/ and not MacOS/: `winch` and the app's executable would collide on a case-insensitive volume.
 APP_VERSION="$(plutil -extract CFBundleShortVersionString raw "${APP_BUNDLE}/Contents/Info.plist")"
-scripts/build-core.sh "${APP_BUNDLE}/Contents/Helpers/spacevibe" "${APP_VERSION}"
+scripts/build-core.sh "${APP_BUNDLE}/Contents/Helpers/winch" "${APP_VERSION}"
 if [[ -n "${UPDATE_FEED_URL}" ]]; then
   plutil -insert SUFeedURL -string "${UPDATE_FEED_URL}" "${APP_BUNDLE}/Contents/Info.plist"
   echo "    update feed: ${UPDATE_FEED_URL}"
@@ -79,7 +79,7 @@ cp Resources/Brand/*.svg "${APP_BUNDLE}/Contents/Resources/Brand/"
 printf 'APPL????' > "${APP_BUNDLE}/Contents/PkgInfo"
 # The app icon, rendered from the mark on every build so the artwork has one source. Resources and frameworks are
 # copied here, before codesign: anything added to a signed bundle invalidates the signature.
-ICON_WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/spacevibe-icon.XXXXXX")"
+ICON_WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/winch-icon.XXXXXX")"
 trap 'rm -rf "${ICON_WORK_DIR}"' EXIT
 swift scripts/build-icon.swift Resources/AppIcon.svg "${ICON_WORK_DIR}/AppIcon.iconset"
 iconutil -c icns "${ICON_WORK_DIR}/AppIcon.iconset" -o "${APP_BUNDLE}/Contents/Resources/AppIcon.icns"
@@ -88,7 +88,7 @@ echo "==> deployment target"
 # Guards the -10825 failure: a binary built for a newer macOS than the host will not launch.
 vtool -show-build-version "${APP_BUNDLE}/Contents/MacOS/${EXECUTABLE_NAME}" | sed -n '2,6p'
 echo "    helper:"
-vtool -show-build-version "${APP_BUNDLE}/Contents/Helpers/spacevibe" | sed -n '2,6p'
+vtool -show-build-version "${APP_BUNDLE}/Contents/Helpers/winch" | sed -n '2,6p'
 
 echo "==> codesign"
 if security find-identity -v -p codesigning | grep -qF "\"${SIGNING_IDENTITY}\""; then
@@ -111,7 +111,7 @@ for component in \
   "${SPARKLE_FRAMEWORK}"; do
   codesign --force --preserve-metadata=identifier,entitlements "${SIGN_ARGS[@]}" "${component}"
 done
-codesign --force "${SIGN_ARGS[@]}" "${APP_BUNDLE}/Contents/Helpers/spacevibe"
+codesign --force "${SIGN_ARGS[@]}" "${APP_BUNDLE}/Contents/Helpers/winch"
 codesign --force "${SIGN_ARGS[@]}" "${APP_BUNDLE}"
 codesign --verify --deep --strict --verbose=2 "${APP_BUNDLE}"
 

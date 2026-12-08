@@ -5,13 +5,13 @@ import (
 	"os"
 	"slices"
 
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/fsx"
-	"spacevibe.dev/core/internal/inventory"
-	"spacevibe.dev/core/internal/ojson"
-	"spacevibe.dev/core/internal/roots"
-	"spacevibe.dev/core/internal/textjs"
-	"spacevibe.dev/core/internal/usage"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/inventory"
+	"winch.spacevibe.dev/core/internal/ojson"
+	"winch.spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/textjs"
+	"winch.spacevibe.dev/core/internal/usage"
 )
 
 // Hook writes and their undo (MutateHooks.swift). A hook op keeps the shape the Node core writes (type, file, event,

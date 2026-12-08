@@ -4,13 +4,13 @@ import (
 	"os"
 	"path/filepath"
 
-	"spacevibe.dev/core/internal/config"
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/fsx"
-	"spacevibe.dev/core/internal/identity"
-	"spacevibe.dev/core/internal/mutate"
-	"spacevibe.dev/core/internal/ojson"
-	"spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/config"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/identity"
+	"winch.spacevibe.dev/core/internal/mutate"
+	"winch.spacevibe.dev/core/internal/ojson"
+	"winch.spacevibe.dev/core/internal/roots"
 )
 
 // binDir is the managed folder under the data root that holds the installed copy of this executable.
@@ -22,7 +22,7 @@ const (
 	UninstallLabel = "Disable Claude limit capture"
 )
 
-// Executable is where install puts the copy of the executable that Claude runs: <data>/bin/spacevibe.
+// Executable is where install puts the copy of the executable that Claude runs: <data>/bin/winch.
 func Executable(r roots.Roots) string { return filepath.Join(r.Data, binDir, identity.Name) }
 
 // WrapperCommand is the status line command that runs the original through capture. Every argument is one POSIX
@@ -32,7 +32,7 @@ func WrapperCommand(r roots.Roots, original string) string {
 }
 
 // Install is explicit setup (StatuslineSetup.install): it copies binary, the running executable with its links
-// resolved, to <data>/bin/spacevibe (a fresh copy on every call, so a reinstall refreshes it) and edits Claude's
+// resolved, to <data>/bin/winch (a fresh copy on every call, so a reinstall refreshes it) and edits Claude's
 // settings.json so statusLine.command runs the original command through capture. Every other settings member is
 // kept. The entry is nil when the settings already carry this exact wrapper (a no-op); otherwise Undo restores the
 // settings through the journal, with its conflict checks protecting later edits. Nothing is written when the
@@ -97,7 +97,7 @@ func editSettings(r roots.Roots) (*mutate.Entry, error) {
 // Uninstall takes capture out of Claude's settings.json in one journaled edit: statusLine.command goes back to the
 // command the user had before install (every wrapper unwrapped), or statusLine is removed when that command was empty.
 // Every other settings member is kept, so it works after any later edit; Undo-by-id does not (its conflict checks refuse
-// a changed file). The entry is nil, and nothing is written, when the settings carry no SpaceVibe wrapper. The installed
+// a changed file). The entry is nil, and nothing is written, when the settings carry no Winch wrapper. The installed
 // copy of the executable is kept.
 func Uninstall(r roots.Roots) (*mutate.Entry, error) {
 	return mutate.EditJSON(r, r.Claude.HookFile, UninstallLabel, nil, func(doc *ojson.Document) (*ojson.Document, error) {

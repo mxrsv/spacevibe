@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"spacevibe.dev/core/internal/activity"
-	"spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/activity"
+	"winch.spacevibe.dev/core/internal/fsx"
 )
 
 func allocated(t *testing.T, path string) int64 {

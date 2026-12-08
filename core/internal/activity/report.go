@@ -14,7 +14,7 @@ package activity
 import (
 	"math"
 
-	"spacevibe.dev/core/internal/pricing"
+	"winch.spacevibe.dev/core/internal/pricing"
 )
 
 // CLI is one of the two command line tools whose logs are read.

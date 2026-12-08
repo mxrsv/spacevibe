@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/goldentest"
-	"spacevibe.dev/core/internal/limits"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/goldentest"
+	"winch.spacevibe.dev/core/internal/limits"
 )
 
 // input is LimitsStatuslineTests.input: a status line payload with fields that must never be stored.

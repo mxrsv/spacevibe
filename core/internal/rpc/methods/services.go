@@ -7,17 +7,17 @@ import (
 	"sync"
 	"time"
 
-	"spacevibe.dev/core/internal/activity"
-	"spacevibe.dev/core/internal/clean"
-	"spacevibe.dev/core/internal/config"
-	"spacevibe.dev/core/internal/findings"
-	"spacevibe.dev/core/internal/inventory"
-	"spacevibe.dev/core/internal/mutate"
-	"spacevibe.dev/core/internal/proc"
-	"spacevibe.dev/core/internal/roots"
-	"spacevibe.dev/core/internal/rpc"
-	"spacevibe.dev/core/internal/rules"
-	"spacevibe.dev/core/internal/usage"
+	"winch.spacevibe.dev/core/internal/activity"
+	"winch.spacevibe.dev/core/internal/clean"
+	"winch.spacevibe.dev/core/internal/config"
+	"winch.spacevibe.dev/core/internal/findings"
+	"winch.spacevibe.dev/core/internal/inventory"
+	"winch.spacevibe.dev/core/internal/mutate"
+	"winch.spacevibe.dev/core/internal/proc"
+	"winch.spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/rpc"
+	"winch.spacevibe.dev/core/internal/rules"
+	"winch.spacevibe.dev/core/internal/usage"
 )
 
 // Services are the domain services of one process, built once. The inventory and rules services share one

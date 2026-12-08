@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/fsx"
 )
 
 // A rules write cancelled while another process holds the data folder's flock returns within the cancel, changes

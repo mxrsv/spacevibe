@@ -6,11 +6,11 @@ import (
 	"os"
 	"slices"
 
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/fsx"
-	"spacevibe.dev/core/internal/hashes"
-	"spacevibe.dev/core/internal/ojson"
-	"spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/hashes"
+	"winch.spacevibe.dev/core/internal/ojson"
+	"winch.spacevibe.dev/core/internal/roots"
 )
 
 // undoable are the op kinds Undo can reverse. The two hook kinds are written by this package (see hooks.go).
@@ -319,7 +319,7 @@ func (tx *Tx) undoFileEdit(op Op) (putBack, error) {
 	}
 	err = fsx.AtomicWrite(file, old, mode, fsx.AtomicWriteOptions{BeforeRename: func() error {
 		if !fsx.UnchangedSince(file, now) {
-			return fail(file+" changed while SpaceVibe was undoing, so it was left alone.", coreerr.StatusConflict)
+			return fail(file+" changed while Winch was undoing, so it was left alone.", coreerr.StatusConflict)
 		}
 		return nil
 	}})

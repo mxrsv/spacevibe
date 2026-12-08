@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/coreerr"
 )
 
 // JSON-RPC error codes (docs/internals/core-protocol.md, "Errors").

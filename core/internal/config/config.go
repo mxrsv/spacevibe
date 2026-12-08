@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"spacevibe.dev/core/internal/identity"
+	"winch.spacevibe.dev/core/internal/identity"
 )
 
 const (

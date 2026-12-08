@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"spacevibe.dev/core/internal/config"
-	"spacevibe.dev/core/internal/proc"
-	"spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/config"
+	"winch.spacevibe.dev/core/internal/proc"
+	"winch.spacevibe.dev/core/internal/roots"
 )
 
 // Helpers shared by the Activity tests, ported from the top of ActivityTests.swift. Every log, status file and lock

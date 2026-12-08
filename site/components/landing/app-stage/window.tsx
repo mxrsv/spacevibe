@@ -39,7 +39,7 @@ function Side() {
             <path d="M19.5 7.5c2 3.5-1 9-6 11.5" />
           </svg>
         </span>
-        <span className="brand-name">SpaceVibe</span>
+        <span className="brand-name">Winch</span>
         <span className="brand-toggle">
           <Icon name="panel" size={16} />
         </span>

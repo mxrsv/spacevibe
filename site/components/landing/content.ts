@@ -5,16 +5,16 @@
  * real users. `site/tests/landing-facts.test.mjs` checks that every band has a drawing and a line per CLI.
  */
 
-// The same `mxrsv/spacevibe` as GITHUB_REPO in scripts/release.sh (settled by the owner on 2026-11-21,
+// The same `mxrsv/winch` as GITHUB_REPO in scripts/release.sh (settled by the owner on 2026-11-21,
 // SV ledger D-1). Change both together.
-export const GITHUB_URL = "https://github.com/mxrsv/spacevibe";
+export const GITHUB_URL = "https://github.com/mxrsv/winch";
 export const DOWNLOAD_URL = `${GITHUB_URL}/releases/latest`;
 export const WATCH_URL = `${GITHUB_URL}/releases`;
 
 export const SITE = {
-  brand: "SpaceVibe",
-  url: "https://spacevibe.dev",
-  title: "SpaceVibe — see what your coding agents carry",
+  brand: "Winch",
+  url: "https://winch.spacevibe.dev",
+  title: "Winch — see what your coding agents carry",
   description:
     "A local Mac app that shows every skill, subagent and hook Claude Code and Codex carry, how often each ran, what each may do, and what it cost. Nothing leaves the machine.",
   // The first viewport at 1200 x 630 without the announcement bar and the header, saved from the built page (headless Chrome, header and bar removed, 1200 wide); retake it when the hero changes.
@@ -22,7 +22,7 @@ export const SITE = {
     src: "/og.jpg",
     width: 1200,
     height: 630,
-    alt: "SpaceVibe: See what your coding agents carry. Under the headline, the Download for macOS button and GitHub, the line \"Free, macOS 15 or later, Apple silicon\", Claude Code and Codex under \"Works with\", and the top of the Skills list drawn in a window, between icon tiles for skills, subagents and hooks.",
+    alt: "Winch: See what your coding agents carry. Under the headline, the Download for macOS button and GitHub, the line \"Free, macOS 15 or later, Apple silicon\", Claude Code and Codex under \"Works with\", and the top of the Skills list drawn in a window, between icon tiles for skills, subagents and hooks.",
   },
 } as const;
 
@@ -209,16 +209,16 @@ export const FAQ = {
     },
     {
       q: "How do updates work?",
-      a: "SpaceVibe checks once a day and installing takes a click. The check can be turned off in Settings.",
+      a: "Winch checks once a day and installing takes a click. The check can be turned off in Settings.",
     },
   ],
 } as const;
 
 export const FOOTER = {
   /** Goes with the CLI marks in the hero: naming a product is not a claim of a tie to its maker. */
-  disclaimer: "SpaceVibe is not affiliated with the makers of the agents it shows. Claude\u00A0Code, Codex, Gemini\u00A0CLI, Cursor and OpenCode are trademarks of their owners.",
-  brand: "SpaceVibe",
-  by: "SpaceVibe",
+  disclaimer: "Winch is not affiliated with the makers of the agents it shows. Claude\u00A0Code, Codex, Gemini\u00A0CLI, Cursor and OpenCode are trademarks of their owners.",
+  brand: "Winch",
+  by: "Winch",
 } as const;
 
 /** The bar above the header (L31). It repeats the left card of the ending on purpose. */
@@ -231,7 +231,7 @@ export const ANNOUNCE = {
 export const FOOTER_COLUMNS = [
   { title: "Screens", links: NAV },
   {
-    title: "SpaceVibe",
+    title: "Winch",
     links: [
       { href: DOWNLOAD_URL, label: "Download for macOS" },
       { href: WATCH_URL, label: "Watch releases" },
@@ -242,14 +242,14 @@ export const FOOTER_COLUMNS = [
 ] as const;
 
 /** The one dim line under the hero heading (L25): the first clause of the old lede; the manifesto says the rest. */
-export const HERO_LINE = "SpaceVibe counts, from your own session logs, how often every skill, subagent and hook ran.";
+export const HERO_LINE = "Winch counts, from your own session logs, how often every skill, subagent and hook ran.";
 
 /**
  * The hero's window (L41) for a reader who does not see it. Its counts are the window's own (`WINDOW_FACTS` in
  * app-stage/data.ts); the facts test keeps them equal.
  */
 export const HERO_WINDOW_LABEL =
-  "Design preview of the whole SpaceVibe window on the Skills page: the sidebar with every page, four tiles (14 skills installed, 9 in use, 4 never used, 3 worth adding), the ranked list of 14 skills, and beside it the 4 skills never used, two of them with Keep and Remove, and the 3 skills worth adding, each with Add to.";
+  "Design preview of the whole Winch window on the Skills page: the sidebar with every page, four tiles (14 skills installed, 9 in use, 4 never used, 3 worth adding), the ranked list of 14 skills, and beside it the 4 skills never used, two of them with Keep and Remove, and the 3 skills worth adding, each with Add to.";
 
 /** The caption of every frame that shows a render of the unshipped look (L7, LP-R5 wording). */
 export const PREVIEW_CAPTION = "Design preview · not in the current download";

@@ -1,8 +1,8 @@
 package rules
 
 import (
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/ojson"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/ojson"
 )
 
 // The "permissions" block of one Claude Code settings file: shape checks and the edit that adds or removes rules.

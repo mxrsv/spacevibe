@@ -5,7 +5,7 @@ import (
 	"context"
 	"testing"
 
-	"spacevibe.dev/core/internal/mutate"
+	"winch.spacevibe.dev/core/internal/mutate"
 )
 
 // RB-E4: rules.removeMany removes the picked rules of one scope in one edit, one journal entry, one Undo.

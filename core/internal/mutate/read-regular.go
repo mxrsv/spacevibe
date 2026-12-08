@@ -4,7 +4,7 @@ import (
 	"errors"
 	"io"
 
-	"spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/fsx"
 )
 
 var errTooLarge = errors.New("file too large")

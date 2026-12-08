@@ -6,8 +6,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"spacevibe.dev/core/internal/ojson"
-	"spacevibe.dev/core/internal/textjs"
+	"winch.spacevibe.dev/core/internal/ojson"
+	"winch.spacevibe.dev/core/internal/textjs"
 )
 
 // ParseFrontmatter reads the "---" header of a SKILL.md or an agent .md file. Flat "key: value" lines only,

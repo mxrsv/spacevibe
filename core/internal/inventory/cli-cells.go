@@ -5,8 +5,8 @@ import (
 	"slices"
 	"time"
 
-	"spacevibe.dev/core/internal/cliregistry"
-	"spacevibe.dev/core/internal/usage"
+	"winch.spacevibe.dev/core/internal/cliregistry"
+	"winch.spacevibe.dev/core/internal/usage"
 )
 
 // CLICell states: the cells of the `cliCells` map that loadout.rows puts on every item and hook, one per
@@ -19,7 +19,7 @@ const (
 	CLICellCounted = "counted"
 	// CLICellScanning: installed, and the usage scan of this process has not finished yet.
 	CLICellScanning = "scanning"
-	// CLICellUnmeasurable: installed (loaded), but the CLI keeps no log SpaceVibe can count it from. Never 0.
+	// CLICellUnmeasurable: installed (loaded), but the CLI keeps no log Winch can count it from. Never 0.
 	CLICellUnmeasurable = "unmeasurable"
 	// CLICellMissing: the CLI has the concept and its folder was read; the item is not installed there.
 	CLICellMissing = "missing"
@@ -36,7 +36,7 @@ const (
 	// Cells report the same sentence as a pending reason.
 	NoLogsScanned = "No logs scanned for this CLI yet"
 	// NoCountableLog is why an installed item of a CLI whose registry entry has no logs is unmeasurable.
-	NoCountableLog = "This CLI keeps no log SpaceVibe can count"
+	NoCountableLog = "This CLI keeps no log Winch can count"
 )
 
 // CLICell is one CLI's cell for one row. Which members are set depends on State: see MarshalJSON.

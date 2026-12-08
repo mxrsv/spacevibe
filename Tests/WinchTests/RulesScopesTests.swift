@@ -1,0 +1,81 @@
+import Foundation
+import Testing
+@testable import Winch
+
+@Suite("Rules scopes and wording")
+struct RulesScopesTests {
+    // MARK: projects
+
+    @Test("a project shows its folder name, and parent/name when another project has the same folder name")
+    func projectNames() {
+        let projects = RulesScopes.projects(from: ["/work/a/app", "/work/b/app", "/work/web"])
+        #expect(projects == [
+            RulesProject(dir: "/work/a/app", name: "a/app"),
+            RulesProject(dir: "/work/b/app", name: "b/app"),
+            RulesProject(dir: "/work/web", name: "web"),
+        ])
+    }
+
+    // MARK: title
+
+    private let projects = [RulesProject(dir: "/work/a/app", name: "a/app"), RulesProject(dir: "/work/web", name: "web")]
+
+    @Test("Global reads Global whichever file the selection names")
+    func titleGlobal() {
+        #expect(RulesScopes.title(for: .global, projects: projects) == "Global")
+        #expect(RulesScopes.title(for: RulesSelection(dir: nil, file: .local), projects: projects) == "Global")
+    }
+
+    @Test("a discovered project reads its display name, marked shared or local")
+    func titleKnownProject() {
+        #expect(RulesScopes.title(for: RulesSelection(dir: "/work/a/app"), projects: projects) == "a/app (shared)")
+        #expect(RulesScopes.title(for: RulesSelection(dir: "/work/a/app", file: .local), projects: projects) == "a/app (local)")
+    }
+
+    @Test("a folder that is no longer discovered falls back to its folder name")
+    func titleUnknownProject() {
+        #expect(RulesScopes.title(for: RulesSelection(dir: "/work/gone/old-thing"), projects: projects) == "old-thing (shared)")
+        #expect(RulesScopes.title(for: RulesSelection(dir: "/work/gone/old-thing", file: .local), projects: []) == "old-thing (local)")
+    }
+
+    // MARK: The Claude Code line on the Codex page
+
+    private func cell(_ capability: CoreCapability, _ state: CoreCapabilityState) -> CoreCapabilityCell {
+        CoreCapabilityCell(capability: capability, label: capability.rawValue, state: state, editable: state != .mixed, rules: [])
+    }
+
+    // MARK: Snapshot and notices
+
+    private func dto(scope: CoreRuleScope = .local, dir: String? = "/work/web", globalNotReadable: Bool = false) -> CoreRulesSnapshot {
+        CoreRulesSnapshot(
+            projectDirs: ["/work/web"], globalRuleCount: 2, scope: scope, dir: dir, fileLabel: ".claude/settings.local.json", exists: true,
+            problems: [], rules: [], grid: [cell(.run, .ask), cell(.edit, .mixed)], codex: Self.codex(), notReadable: false,
+            globalNotReadable: globalNotReadable
+        )
+    }
+
+    private static func codex(model: CoreCodexModel = .legacy, warnings: [String] = []) -> CoreCodexPermissions {
+        CoreCodexPermissions(
+            present: true, model: model, unrestricted: false, warnings: warnings, approvalPolicy: nil, sandboxMode: nil, sandboxWorkspaceWrite: nil,
+            defaultPermissions: nil, approvalsReviewer: nil, profiles: [], projects: [],
+            rules: CoreCodexRulesSummary(files: 0, allow: 0, prompt: 0, forbidden: 0, other: 0, unreadable: 0, folderNotReadable: false),
+            notReadable: false, skippedLines: 0
+        )
+    }
+
+    @Test("a snapshot keeps the scope the core read, and a grid is editable only for a plain cell in a file that parses and can be read")
+    func snapshotFromDTO() {
+        let snapshot = RulesSnapshot(dto())
+        #expect(snapshot.selection == RulesSelection(dir: "/work/web", file: .local))
+        #expect(snapshot.selection.scope == .local("/work/web"))
+        #expect(snapshot.title == "web (local)")
+        #expect(snapshot.projects == [RulesProject(dir: "/work/web", name: "web")])
+        #expect(snapshot.isEditable(cell(.run, .ask)) && !snapshot.isEditable(cell(.edit, .mixed)))
+        #expect(RulesSnapshot(dto(scope: .global, dir: nil)).selection == .global)
+
+        var unreadable = dto()
+        unreadable.notReadable = true
+        #expect(!RulesSnapshot(unreadable).isEditable(cell(.run, .ask)))
+    }
+
+}

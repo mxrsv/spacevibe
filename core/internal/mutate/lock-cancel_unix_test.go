@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"spacevibe.dev/core/internal/fsx"
-	"spacevibe.dev/core/internal/inventory"
+	"winch.spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/inventory"
 )
 
 // A write cancelled while another process holds the data folder's flock (not another goroutine of ours) returns

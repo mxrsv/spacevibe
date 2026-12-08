@@ -6,9 +6,9 @@ import (
 	"strconv"
 	"strings"
 
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/mutate"
-	"spacevibe.dev/core/internal/ojson"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/mutate"
+	"winch.spacevibe.dev/core/internal/ojson"
 )
 
 // rules.removeMany (RB-E4, spec RD-R4 and RD-A6): the ticked rules of one scope removed in one edit of its settings file,

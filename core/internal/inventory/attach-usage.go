@@ -5,10 +5,10 @@ import (
 	"slices"
 	"time"
 
-	"spacevibe.dev/core/internal/cliregistry"
-	"spacevibe.dev/core/internal/fsx"
-	"spacevibe.dev/core/internal/hashes"
-	"spacevibe.dev/core/internal/usage"
+	"winch.spacevibe.dev/core/internal/cliregistry"
+	"winch.spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/hashes"
+	"winch.spacevibe.dev/core/internal/usage"
 )
 
 // Usage cells for the Matrix:
@@ -25,7 +25,7 @@ import (
 const pendingGraceMs = 24 * 3600 * 1000
 
 // pendingReason is a HEURISTIC, not a fact: the age of an item is unknowable, so "added" is the first time
-// SpaceVibe saw its id (first-seen.go) or, without that store, the mtime of its file (SKILL.md, the agent file,
+// Winch saw its id (first-seen.go) or, without that store, the mtime of its file (SKILL.md, the agent file,
 // or the settings file that holds the hook; any edit of that file moves it). An item with zero runs is pending instead of "never ran" when
 //  1. its CLI has no scanned logs at all, or
 //  2. it changed within the last 24 hours, or

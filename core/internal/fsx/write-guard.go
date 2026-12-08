@@ -3,9 +3,9 @@ package fsx
 import (
 	"sync/atomic"
 
-	"spacevibe.dev/core/internal/config"
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/config"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/roots"
 )
 
 // The write guard (G-fix.2). Every primitive in this package that changes the disk (AtomicWrite,

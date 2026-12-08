@@ -1,10 +1,10 @@
 # Contributing
 
-Thanks for helping with SpaceVibe. The code is [GPL-3.0-only](LICENSE); the SpaceVibe name and icon
+Thanks for helping with Winch. The code is [GPL-3.0-only](LICENSE); the Winch name and icon
 are covered by the [trademark policy](TRADEMARK.md). By opening a pull request you agree that your
 contribution is licensed under the same terms.
 
-SpaceVibe is pre-release and built by one maintainer. Before a large change, open an issue or a
+Winch is pre-release and built by one maintainer. Before a large change, open an issue or a
 discussion first: the interface follows recorded decisions ([docs map](docs/README.md)), and a pull
 request that goes against one cannot be merged however good the code is.
 
@@ -34,7 +34,7 @@ They are stated in full in [AGENTS.md](AGENTS.md); these are the ones contributo
 - **The app executes nothing and calls nothing** (S-R4, S-R5): no new process, signal, listener or
   network request.
 - **Screens compose shared components and tokens.** A font, colour, radius or spacing literal in a
-  screen folder fails [`StyleBoundaryTests`](Tests/SpaceVibeTests/StyleBoundaryTests.swift); the
+  screen folder fails [`StyleBoundaryTests`](Tests/WinchTests/StyleBoundaryTests.swift); the
   rules are in the [design language](docs/DESIGN-LANGUAGE.md).
 - **Words have one meaning.** Labels, comments and docs use the terms in [GLOSSARY.md](GLOSSARY.md).
 - **A change to documented behavior updates its page in the same pull request.** The
@@ -56,6 +56,6 @@ Code, comments and tests are English.
 
 ## Reporting
 
-- A bug or an idea: [open an issue](https://github.com/mxrsv/spacevibe/issues/new/choose).
-- A question: [Discussions](https://github.com/mxrsv/spacevibe/discussions).
+- A bug or an idea: [open an issue](https://github.com/mxrsv/winch/issues/new/choose).
+- A question: [Discussions](https://github.com/mxrsv/winch/discussions).
 - A security problem: privately, as the [security policy](SECURITY.md) describes.

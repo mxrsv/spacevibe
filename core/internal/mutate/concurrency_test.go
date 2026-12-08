@@ -12,8 +12,8 @@ import (
 	"sync"
 	"testing"
 
-	"spacevibe.dev/core/internal/fsx"
-	"spacevibe.dev/core/internal/ojson"
+	"winch.spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/ojson"
 )
 
 // WriteConcurrencyTests.swift: the app runs every write and every Undo on its own thread. These drive the engine the

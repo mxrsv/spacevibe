@@ -1,4 +1,4 @@
-# SpaceVibe: session glance widget, build plan
+# Winch: session glance widget, build plan
 
 Started 2026-11-19. Status: built; waiting for the owner's runtime checks and eye approval. The owner approved the plan on 2026-11-19 ("ok duyệt plan, làm luôn đi") and asked for parallel Opus subagents. Baseline `ab61a3f`.
 Spec: [2026-11-19-session-glance-widget](../specs/2026-11-19-session-glance-widget.md) (GW1 to GW21, GW-R1 to GW-R11). This plan does not repeat the requirements; each task names the IDs it serves.
@@ -25,7 +25,7 @@ Mock: `~/scratch/spacevibe-reins/session-glance-widget.html`, pruned to the GW20
 | GL-T6 | `Glance/GlanceFeed.swift`: owns the widget sink while the switch is on, re-subscribes when the core restarts, and leaves when the switch turns off. | GW-R1, GW-R10 | A test with the fixture core sees the snapshot, and no poll runs after the switch turns off |
 | GL-T7 | `Glance/GlancePanel.swift` and `GlanceView.swift`: the panel, the collapsed row or column, the hover list (opens toward the centre, scrolls past a fixed height, closes on Esc or when the pointer leaves), the empty mark, and the rotating ring that stops under Reduce Motion and while hidden. The panel is never key, and clicks outside its frame pass through. | GW-R2–GW-R5, GW-R8, GW-R11 | Headless shots of every mock preset, and `StyleBoundaryTests` passes |
 | GL-T8 | Drag: while dragging, an overlay window per screen shows its 8 slots. On release the widget snaps to the nearest slot, and the slot is saved. | GW-R7, GW13 | Manual check on two screens. Placement logic is covered by GL-T4 |
-| GL-T9 | App lifecycle and Settings. An `NSApplicationDelegateAdaptor` keeps the app alive when the main `Window` closes (a lone `Window` scene quits by default), and a Dock click reopens the window. Settings gets one `SpaceVibeSwitch`, on by default, stored under a `UserDefaults` key in the `dev.spacevibe.app` domain. | GW-R9, GW-R10, GW17, GW18 | `SettingsTests` covers the default and the toggle. Manual check: close the window and the widget stays |
+| GL-T9 | App lifecycle and Settings. An `NSApplicationDelegateAdaptor` keeps the app alive when the main `Window` closes (a lone `Window` scene quits by default), and a Dock click reopens the window. Settings gets one `WinchSwitch`, on by default, stored under a `UserDefaults` key in the `dev.spacevibe.winch` domain. | GW-R9, GW-R10, GW17, GW18 | `SettingsTests` covers the default and the toggle. Manual check: close the window and the widget stays |
 | GL-T10 | Launch modes: `SPACEVIBE_TEST=1` and fixture shot runs never show the live panel. `SPACEVIBE_SHOT_SCREEN=glance` renders the view headless from synthetic reports. | S-R1, S-R2 | `LaunchModeTests` covers it, and the shots come from the fixture only |
 | GL-T13 | Countdown pill (its own small view beside the widget, opening the same popover) and the popover's pinned Limits group, after the [limit-reset-countdown](../specs/2026-11-19-limit-reset-countdown.md) page work lands (LC8). The mock already draws it (LC10). Reuse that work's window selection and clock text; add a 60 s `limits.read` to `GlanceFeed`, stopped by the switch. | GW21, LC10, LC-R5 to LC-R8 | Widget shots of each LC-R5/LC-R6 case beside the mock, and no read with the switch off |
 | GL-T11 | Docs: a "Glance widget" section in [activity.md](../internals/activity.md) covering the second sink, the panel that is never key, and the in-process host walk (S-R4). Add the `glance` shot screen to `DESIGN-LANGUAGE.md`. Update `README.md` where it lists features (D12; the repo has no `CHANGELOG.md`). | D9, D12 | `docs-anchors.sh` passes |
@@ -47,7 +47,7 @@ Order: GL-T1, GL-T2 and GL-T3 to GL-T5 are independent. GL-T6 needs GL-T3. GL-T7
 2026-11-19: spec decided (GW1 to GW20), mock pruned to the pick, plan written..
 
 2026-11-19, wave 1 (5 Opus agents, run in parallel):
-- GL-T1 is in `c5d0316`. The `StateGlyph` cases are `circleNotch`, `chatCircleDots`, `checkCircle` and `circleDashed`. They are drawn with `SpaceVibeIcon(state:)`.
+- GL-T1 is in `c5d0316`. The `StateGlyph` cases are `circleNotch`, `chatCircleDots`, `checkCircle` and `circleDashed`. They are drawn with `WinchIcon(state:)`.
 - GL-T2 is in `9812659`. It adds `sessionWorking`, `sessionWaiting` and `sessionDone`. Waiting moved off the mock's value because it failed the 20° hue gap from Claude's clay. The spec's GW-R2 now holds the built values.
 - GL-T3 to GL-T5 are in `8e5db09`. They add `GlanceEntries`, `GlanceSlots` (margin `Space.s12`, list gap `Space.s6`) and `HostAppResolver` (`sysctl` walk, cooperative activation).
 - `scripts/test.sh` passed with 532 tests in 56 suites.
@@ -55,7 +55,7 @@ Order: GL-T1, GL-T2 and GL-T3 to GL-T5 are independent. GL-T6 needs GL-T3. GL-T7
 Waves 2 to 4 and the fixes, 2026-11-19 (Opus agents, one main-session fix):
 - **Commits:**
   - GL-T6 `8f5e6c5`, GL-T9 `f25d1bb`, GL-T7 `c85548a`, GL-T10 `8d64dc2`, GL-T8 `fa4053b`, GL-T11 `8c2e82d`, GL-T13 `104468e`.
-  - List polish (`SpaceVibeScrollView`, cap 320 so a seventh row peeks) `0359bd1`.
+  - List polish (`WinchScrollView`, cap 320 so a seventh row peeks) `0359bd1`.
 - **Reviews:**
   - `code-reviewer` on `ab61a3f..104468e`: WARNING (1 HIGH, 1 MEDIUM, 2 LOW).
   - `build-review` (W24): 3 confirmed defects, plus hypotheses and the runtime checks below.
@@ -76,4 +76,4 @@ Waves 2 to 4 and the fixes, 2026-11-19 (Opus agents, one main-session fix):
 
 2026-11-20: pushed `main` at `1320e6f` (owner: "ok push"), after `scripts/test.sh` passed with 604 tests in 65 suites. The push includes the other session's GW22 colour change and the Limits countdown page. Still open: the owner's runtime checks listed above, the yes on the Esc departure, and eye approval. The plan stays open until those are recorded.
 
-/goal Build the SpaceVibe session glance widget per docs/plans/2026-11-19-session-glance-widget.md: GL-T1 to GL-T12 done, scripts/test.sh passes with N > 0, every acceptance row in docs/specs/2026-11-19-session-glance-widget.md checked in the owner's runtime with real sessions, build-review passed, owner eye approval recorded.
+/goal Build the Winch session glance widget per docs/plans/2026-11-19-session-glance-widget.md: GL-T1 to GL-T12 done, scripts/test.sh passes with N > 0, every acceptance row in docs/specs/2026-11-19-session-glance-widget.md checked in the owner's runtime with real sessions, build-review passed, owner eye approval recorded.

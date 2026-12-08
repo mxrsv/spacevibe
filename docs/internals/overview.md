@@ -6,13 +6,13 @@ Requirements: [spec](../specs/2026-11-02-spacevibe.md) and [decision ledger](../
 
 ## Shell and core
 
-- **The core is the engine; the shell is only UI.** The Go binary `spacevibe` ([`core/`](../../core)) reads the CLIs' files, counts usage, watches sessions and makes every write. The SwiftUI app draws state and asks for changes. The shell reaches the core only through one `CoreClient` that spawns it as a child with argv `["rpc"]` and speaks JSON-RPC 2.0 over stdio (SV3, SV4). Nothing in the UI links engine code: the app target has no engine target beside it ([Package.swift](../../Package.swift)).
+- **The core is the engine; the shell is only UI.** The Go binary `winch` ([`core/`](../../core)) reads the CLIs' files, counts usage, watches sessions and makes every write. The SwiftUI app draws state and asks for changes. The shell reaches the core only through one `CoreClient` that spawns it as a child with argv `["rpc"]` and speaks JSON-RPC 2.0 over stdio (SV3, SV4). Nothing in the UI links engine code: the app target has no engine target beside it ([Package.swift](../../Package.swift)).
 - **Why a child process, not a library.** A second shell for Windows and Linux is committed (SV2), and the same engine must serve it. A stdio child also keeps the shell free of any listener: the core opens no socket (S-R5).
 - **Names come from the core.** The product name, version, env prefix and data folder are one constant each in [`internal/identity`](../../core/internal/identity/identity.go). The shell reads them from `initialize` and hard-codes only the helper's path inside the bundle (SV12).
 
 ## Data flow
 
-1. The shell spawns `spacevibe rpc` and sends `initialize`. A protocol-version mismatch is refused and the shell shows a fixed startup-problem text.
+1. The shell spawns `winch rpc` and sends `initialize`. A protocol-version mismatch is refused and the shell shows a fixed startup-problem text.
 2. The shell asks for data: `clis.registry`, `inventory.read`, `loadout.rows`, `rules.snapshot`, `limits.read`, `activity.read`, `journal.history`. One store reads every source for the whole frame and re-reads only what a write touched ([shell-data-flow.md](shell-data-flow.md)). The core reads the disk synchronously and answers with plain DTOs; unreadable files become `problems`, never an empty result.
 3. Usage is the slow read. `usage.scan` streams `usage/progress`, and the core keeps its result so `loadout.rows` can attach counts without the shell sending them back.
 4. Activity is a subscription: one full report, then a full report only when it changed (resync, never deltas).
@@ -26,7 +26,7 @@ Requirements: [spec](../specs/2026-11-02-spacevibe.md) and [decision ledger](../
 | Frozen goldens | [`core/testdata/fixtures/golden/`](../../core/testdata/fixtures/golden), listed with their hashes in [`SHA256SUMS`](../../core/testdata/fixtures/SHA256SUMS) |
 | Synthetic homes the goldens ran on | [`core/testdata/fixtures/`](../../core/testdata/fixtures): `home`, `activity-home`, `rules-home`, `zst` |
 | Materializer, canonical writer, diff, leak guard, freeze check | [`core/internal/goldentest`](../../core/internal/goldentest); rules in [core-protocol.md](core-protocol.md#canonical-golden-writer) |
-| Recorded request and response transcripts | [`core/testdata/rpc/*.jsonl`](../../core/testdata/rpc), recorded and compared by the contract tests in `core/cmd/spacevibe`; the Swift `CoreTypesTests` decode every response into its DTO |
+| Recorded request and response transcripts | [`core/testdata/rpc/*.jsonl`](../../core/testdata/rpc), recorded and compared by the contract tests in `core/cmd/winch`; the Swift `CoreTypesTests` decode every response into its DTO |
 
 The materialized home sits at the fixed path `/private/tmp/spacevibe-fixture-home`, and the fixture keeps its own `.spacevibe` folder. Hook and project ids in the goldens are hashes of absolute paths under that root, and the Node generator that wrote them is gone. Moving the root or the folder therefore changes every such id. It was done once, on 2026-11-22: with the Go core green at the old root, each id was recomputed at the new root by `TestGoldenInventoryHookAndProjectIDs`, substituted in the goldens, and `manifest.json` (digest) and `SHA256SUMS` were refreshed; the golden diff held ids only. Parity means canonical bytes of a named projection, not the Node bytes; each package's `golden_test.go` builds its projection and compares it through the [canonical writer](core-protocol.md#canonical-golden-writer).
 

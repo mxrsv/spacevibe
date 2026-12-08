@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"strings"
 
-	"spacevibe.dev/core/internal/fsx"
-	"spacevibe.dev/core/internal/logs"
+	"winch.spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/logs"
 )
 
 // CacheFileName is the scan cache inside the data folder.

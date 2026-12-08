@@ -10,9 +10,9 @@ import (
 	"os"
 	"time"
 
-	"spacevibe.dev/core/internal/config"
-	"spacevibe.dev/core/internal/fsx"
-	"spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/config"
+	"winch.spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/roots"
 )
 
 // CLI names a CLI Limits reports on. Gemini CLI appears on this surface only (spec, Limits).

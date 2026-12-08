@@ -17,7 +17,7 @@ function Chip({ chip }: { readonly chip: ChipKey }) {
  */
 export function Manifesto() {
   return (
-    <section aria-label="How SpaceVibe works" className="band">
+    <section aria-label="How Winch works" className="band">
       <div className="shell grid justify-items-center gap-9 text-center">
         <p className="inline-flex items-center rounded-full border border-edge-strong bg-glass px-3.5 py-1 text-label uppercase text-ink-1" data-slide>
           {MANIFESTO.label}

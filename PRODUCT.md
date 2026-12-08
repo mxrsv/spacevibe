@@ -1,4 +1,4 @@
-# SpaceVibe
+# Winch
 
 Register: product
 
@@ -25,7 +25,7 @@ Generic AI dashboards, neon on black, gradients, decorative card grids of icon +
 - Nothing is executed: a hook is shown and written, never run by the app.
 
 ## UX principles
-Rules under the look. The global ones are the owner's FE-rules (`~/.claude/rules/frontend.md` and the skill `kyant-ui-rules`); where a line below or the [design language](docs/DESIGN-LANGUAGE.md) differs from them, this repo wins. SpaceVibe's own lines:
+Rules under the look. The global ones are the owner's FE-rules (`~/.claude/rules/frontend.md` and the skill `kyant-ui-rules`); where a line below or the [design language](docs/DESIGN-LANGUAGE.md) differs from them, this repo wins. Winch's own lines:
 - **Jobs, in priority order; a higher one wins a conflict.** 1. Clean up: find what is never used and remove it. 2. Balance the two CLIs: add what one lacks. 3. Control: which hook fires on which event, which permission is open. 4. Watch: usage left, sessions running.
 - **Vocabulary, one word one meaning.** The terms are fixed in [GLOSSARY.md](GLOSSARY.md); never a generic "item" in a label.
 - **Colour, one meaning** (FE-C2, FE-C4). Green, amber and red are reserved for state (fine, needs attention, danger). Category colours (Skills, Subagents, Hooks, Rules), CLI identity (Claude clay, Codex mono) and the accent (blue) use other hue families and never reuse a state colour.
@@ -33,7 +33,7 @@ Rules under the look. The global ones are the owner's FE-rules (`~/.claude/rules
 - **Flow: detection and action sit together** (FE-I1, FE-I4). A problem shown in a row (never ran, dead) offers its fix in the same row within one hover or click (the warning popover with `Remove`). Every write has Undo; `Stop` in Activity is the one write without undo and names the pid and the consequence in a confirmation.
 
 ## Accessibility and constraints
-Keyboard navigation, visible focus, WCAG AA, reduced motion. Works offline, no account, no telemetry. Writes go only to the parts of Claude Code's and Codex's configuration the app manages (skills, subagents, hooks, Claude Code's permission rules and its status line entry; [where each write lands](docs/internals/mutations.md#where-each-write-lands)), plus the app's own data folder. Clean is the one exception (CL2): it moves old session logs and allowlisted caches of Claude Code and Codex to the macOS Trash, never while that CLI's sessions hold them, and Undo moves them back ([what moves where](docs/internals/clean.md#what-moves-where)); nothing is deleted. MCP servers, the model, `CLAUDE.md` and `AGENTS.md` are never written; each write to agent configuration keeps a restorable copy. Plugin-owned items and managed settings are read-only. Secret values in settings are never read into the UI or logged; in the commands SpaceVibe shows, recognisable credentials are masked.
+Keyboard navigation, visible focus, WCAG AA, reduced motion. Works offline, no account, no telemetry. Writes go only to the parts of Claude Code's and Codex's configuration the app manages (skills, subagents, hooks, Claude Code's permission rules and its status line entry; [where each write lands](docs/internals/mutations.md#where-each-write-lands)), plus the app's own data folder. Clean is the one exception (CL2): it moves old session logs and allowlisted caches of Claude Code and Codex to the macOS Trash, never while that CLI's sessions hold them, and Undo moves them back ([what moves where](docs/internals/clean.md#what-moves-where)); nothing is deleted. MCP servers, the model, `CLAUDE.md` and `AGENTS.md` are never written; each write to agent configuration keeps a restorable copy. Plugin-owned items and managed settings are read-only. Secret values in settings are never read into the UI or logged; in the commands Winch shows, recognisable credentials are masked.
 
 ## Distribution
-Public site and downloads: `spacevibe.dev` (the page is built in `site/`). The app is a native macOS app (Swift and SwiftUI) that opens no network listener. Its only network requests check for and download updates, once a day and without asking unless turned off in Settings; installing takes a click. No user data passes through the site.
+Public site and downloads: `winch.spacevibe.dev` (the page is built in `site/`). The app is a native macOS app (Swift and SwiftUI) that opens no network listener. Its only network requests check for and download updates, once a day and without asking unless turned off in Settings; installing takes a click. No user data passes through the site.

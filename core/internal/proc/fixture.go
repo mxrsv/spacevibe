@@ -10,8 +10,8 @@ import (
 	"sync"
 	"time"
 
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/identity"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/identity"
 )
 
 // EnvProcFixture names the env var that points at a fixture process list (read by the caller through

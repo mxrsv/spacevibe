@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/coreerr"
 )
 
 // appendLine is the read-modify-write every writer test races on: read the file, add a line, write

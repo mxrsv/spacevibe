@@ -1,4 +1,4 @@
-module spacevibe.dev/core
+module winch.spacevibe.dev/core
 
 go 1.26.10
 

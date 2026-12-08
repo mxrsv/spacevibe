@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"spacevibe.dev/core/internal/config"
-	"spacevibe.dev/core/internal/goldentest"
+	"winch.spacevibe.dev/core/internal/config"
+	"winch.spacevibe.dev/core/internal/goldentest"
 )
 
 // updateRulesWide rewrites golden/rules-wide.json, a new golden of the redesign build (RB-E6). The frozen rules.json

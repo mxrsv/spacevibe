@@ -5,8 +5,8 @@ import (
 	"strconv"
 	"strings"
 
-	"spacevibe.dev/core/internal/ojson"
-	"spacevibe.dev/core/internal/textjs"
+	"winch.spacevibe.dev/core/internal/ojson"
+	"winch.spacevibe.dev/core/internal/textjs"
 )
 
 func codexTokensOf(u jv) codexTokens {

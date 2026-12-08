@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 
-	"spacevibe.dev/core/internal/redact"
+	"winch.spacevibe.dev/core/internal/redact"
 )
 
 var errBadCell = errors.New("the usage cell has an unknown shape")

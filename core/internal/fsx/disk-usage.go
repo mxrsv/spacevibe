@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/coreerr"
 )
 
 // Disk usage for Clean (CL-R6). A size is what the disk gives back once the file is gone: allocated blocks, the number

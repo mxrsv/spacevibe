@@ -1,7 +1,7 @@
 package mutate
 
 import (
-	"spacevibe.dev/core/internal/ojson"
+	"winch.spacevibe.dev/core/internal/ojson"
 )
 
 // Op is one recorded change. It is held as raw JSON so a journal written by the Node core or the Swift

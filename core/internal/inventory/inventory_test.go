@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"spacevibe.dev/core/internal/config"
-	"spacevibe.dev/core/internal/hashes"
-	"spacevibe.dev/core/internal/roots"
-	"spacevibe.dev/core/internal/usage"
+	"winch.spacevibe.dev/core/internal/config"
+	"winch.spacevibe.dev/core/internal/hashes"
+	"winch.spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/usage"
 )
 
 // Swift: InventoryTests.swift "sha is the first 12 hex digits of SHA-1 (known vector)" and "bare drops the

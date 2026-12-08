@@ -4,8 +4,8 @@ import (
 	"math"
 	"strconv"
 
-	"spacevibe.dev/core/internal/redact"
-	"spacevibe.dev/core/internal/textjs"
+	"winch.spacevibe.dev/core/internal/redact"
+	"winch.spacevibe.dev/core/internal/textjs"
 )
 
 func itoa(n int) string { return strconv.Itoa(n) }

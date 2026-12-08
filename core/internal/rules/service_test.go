@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/inventory"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/inventory"
 )
 
 // The RPC surface: params are checked, the settings-file path never reaches a message, and the project list is the one

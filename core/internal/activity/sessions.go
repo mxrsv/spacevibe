@@ -7,10 +7,10 @@ import (
 	"sort"
 	"strconv"
 
-	"spacevibe.dev/core/internal/logs"
-	"spacevibe.dev/core/internal/proc"
-	"spacevibe.dev/core/internal/roots"
-	"spacevibe.dev/core/internal/textjs"
+	"winch.spacevibe.dev/core/internal/logs"
+	"winch.spacevibe.dev/core/internal/proc"
+	"winch.spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/textjs"
 )
 
 // The session rows of Activity.swift: Claude status files checked against the process table, and the Codex threads

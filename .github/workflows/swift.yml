@@ -62,7 +62,7 @@ jobs:
           for variant in typical edge; do
             SPACEVIBE_FIXTURE_LIMITS=$variant SPACEVIBE_SHOT_SCREEN=limits scripts/dev-fixture.sh --shots "$RUNNER_TEMP/shots/limits-$variant"
           done
-          if [ -d Sources/SpaceVibe/TokenUsage ]; then
+          if [ -d Sources/Winch/TokenUsage ]; then
             SPACEVIBE_SHOT_SCREEN=tokens scripts/dev-fixture.sh --shots "$RUNNER_TEMP/shots/tokens"
           fi
 

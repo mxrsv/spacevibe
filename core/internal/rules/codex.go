@@ -6,11 +6,11 @@ import (
 	"slices"
 	"strconv"
 
-	"spacevibe.dev/core/internal/fsx"
-	"spacevibe.dev/core/internal/redact"
-	"spacevibe.dev/core/internal/roots"
-	"spacevibe.dev/core/internal/textjs"
-	"spacevibe.dev/core/internal/toml"
+	"winch.spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/redact"
+	"winch.spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/textjs"
+	"winch.spacevibe.dev/core/internal/toml"
 )
 
 // How Codex's permissions are configured, read-only (RulesCodexPermissions.swift). Only the keys named here are read;

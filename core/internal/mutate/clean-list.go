@@ -10,11 +10,11 @@ import (
 	"strings"
 	"time"
 
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/fsx"
-	"spacevibe.dev/core/internal/ojson"
-	"spacevibe.dev/core/internal/roots"
-	"spacevibe.dev/core/internal/usage"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/ojson"
+	"winch.spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/usage"
 )
 
 // The list of one Clean move, <data>/clean/<slot>.json beside its staging folder <data>/clean/<slot> (M4): which paths
@@ -190,7 +190,7 @@ func (tx *Tx) recoverClean() {
 // list at all. A list that exists but is refused (unreadable, or naming a root that is not its CLI's now) leaves the
 // folder alone: its files are never put under a root they may not have come from; clean.scan reports the folder
 // (StrandedStaging). A staged path whose place is taken again goes on into the Trash, which is what the user asked for,
-// as its own "SpaceVibe Clean <date>" folder with no Undo.
+// as its own "Winch Clean <date>" folder with no Undo.
 func (tx *Tx) restoreStaging(staging string) {
 	type item struct{ cli, rel string }
 	var todo []item
@@ -237,7 +237,7 @@ func (tx *Tx) restoreStaging(staging string) {
 }
 
 // trashLeftovers renames what is left of a staging folder (paths whose place was taken again) into the Trash, under a
-// free "SpaceVibe Clean <date>" name, in the same <cli>/<rel> layout. Best effort: a refusal leaves the folder for the
+// free "Winch Clean <date>" name, in the same <cli>/<rel> layout. Best effort: a refusal leaves the folder for the
 // next write and for clean.scan's problem line.
 func (tx *Tx) trashLeftovers(staging string) {
 	if tx.ensureSystemTrash() != nil {
@@ -271,7 +271,7 @@ func StrandedStaging(r roots.Roots) []string {
 			continue
 		}
 		if _, err := tx.readCleanList(list); err != nil {
-			out = append(out, staging+" holds files of an interrupted Clean move whose list cannot be trusted, so SpaceVibe left them there. Put them back by hand.")
+			out = append(out, staging+" holds files of an interrupted Clean move whose list cannot be trusted, so Winch left them there. Put them back by hand.")
 		}
 	}
 	return out

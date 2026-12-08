@@ -10,11 +10,11 @@ import (
 	"sort"
 	"strings"
 
-	"spacevibe.dev/core/internal/fsx"
-	"spacevibe.dev/core/internal/logs"
-	"spacevibe.dev/core/internal/ojson"
-	"spacevibe.dev/core/internal/roots"
-	"spacevibe.dev/core/internal/textjs"
+	"winch.spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/logs"
+	"winch.spacevibe.dev/core/internal/ojson"
+	"winch.spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/textjs"
 )
 
 // Log discovery (Activity.swift listLogs and its helpers).

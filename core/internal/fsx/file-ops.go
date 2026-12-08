@@ -9,7 +9,7 @@ import (
 	"runtime"
 	"syscall"
 
-	"spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/coreerr"
 )
 
 // The small write primitives besides AtomicWrite. Each one asks the write guard first (see
@@ -72,7 +72,7 @@ func RemoveFile(path string) error {
 }
 
 // RemoveTree deletes path and everything under it (links inside are removed, not followed). It
-// refuses a relative path, a filesystem root and a missing path is not an error. Meant for SpaceVibe's
+// refuses a relative path, a filesystem root and a missing path is not an error. Meant for Winch's
 // own scratch such as an abandoned backup folder, never for user content (that goes to the trash).
 func RemoveTree(path string) error {
 	if err := checkWrite(path); err != nil {

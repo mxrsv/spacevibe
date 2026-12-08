@@ -7,11 +7,11 @@ import (
 	"sync"
 	"time"
 
-	"spacevibe.dev/core/internal/logs"
-	"spacevibe.dev/core/internal/pricing"
-	"spacevibe.dev/core/internal/proc"
-	"spacevibe.dev/core/internal/roots"
-	"spacevibe.dev/core/internal/textjs"
+	"winch.spacevibe.dev/core/internal/logs"
+	"winch.spacevibe.dev/core/internal/pricing"
+	"winch.spacevibe.dev/core/internal/proc"
+	"winch.spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/textjs"
 )
 
 const (

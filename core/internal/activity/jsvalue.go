@@ -4,7 +4,7 @@ import (
 	"math"
 	"strconv"
 
-	"spacevibe.dev/core/internal/ojson"
+	"winch.spacevibe.dev/core/internal/ojson"
 )
 
 // jv is a JSON value read the way the Swift fold read it: a missing key and JSON null are the same (what `??`

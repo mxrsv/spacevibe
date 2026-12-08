@@ -4,8 +4,8 @@ import (
 	"os"
 	"testing"
 
-	"spacevibe.dev/core/internal/config"
-	"spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/config"
+	"winch.spacevibe.dev/core/internal/fsx"
 )
 
 // TestMain arms the real-home write guard for the whole package: every test writes only under t.TempDir().

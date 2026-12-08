@@ -5,8 +5,8 @@ import (
 	"strings"
 	"unicode"
 
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/textjs"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/textjs"
 )
 
 // MaxRuleLength is the longest rule text, in UTF-16 units.

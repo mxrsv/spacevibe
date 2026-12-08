@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"spacevibe.dev/core/internal/usage"
+	"winch.spacevibe.dev/core/internal/usage"
 )
 
 // hookLine is one Claude hook attachment on a day; failed makes it a hook error.

@@ -3,9 +3,9 @@ package rules
 import (
 	"strings"
 
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/mutate"
-	"spacevibe.dev/core/internal/ojson"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/mutate"
+	"winch.spacevibe.dev/core/internal/ojson"
 )
 
 // Writing a grid cell: replace the cell's rules in ONE settings file with canonical ones.

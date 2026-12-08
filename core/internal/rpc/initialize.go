@@ -5,7 +5,7 @@ import (
 	"context"
 	"encoding/json"
 
-	"spacevibe.dev/core/internal/identity"
+	"winch.spacevibe.dev/core/internal/identity"
 )
 
 type nameVersion struct {

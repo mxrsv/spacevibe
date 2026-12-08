@@ -8,10 +8,10 @@ import (
 	"os"
 	"slices"
 
-	"spacevibe.dev/core/internal/logs"
-	"spacevibe.dev/core/internal/ojson"
-	"spacevibe.dev/core/internal/roots"
-	"spacevibe.dev/core/internal/textjs"
+	"winch.spacevibe.dev/core/internal/logs"
+	"winch.spacevibe.dev/core/internal/ojson"
+	"winch.spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/textjs"
 )
 
 // Codex writes its rate limits into every `token_count` event of a rollout (spec, Limits). The newest such event

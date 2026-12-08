@@ -4,12 +4,12 @@ How one committed revision becomes a signed, notarized DMG with a signed update 
 
 Nothing here publishes anything. [`release.sh`](../../scripts/release.sh) stops after writing the artifacts and prints the tag, the push and `gh release create`, which the owner runs by hand.
 
-## Before the first SpaceVibe release
+## Before the first Winch release
 
 These are one-time steps. Until all three are done, `release.sh` refuses; delete this section when they are.
 
-1. **Create the new update key.** `Resources/Info.plist` still carries the key of the old Sparkle account `dev.spacevibe.reins`, which belongs to the deprecated v0.1.0 and is never used for the new bundle. The owner creates the new pair once, with `.build/artifacts/sparkle/Sparkle/bin/generate_keys --account dev.spacevibe.app`, pastes the printed public key into `SUPublicEDKey` in [Info.plist](../../Resources/Info.plist), and backs the private half up at once with `generate_keys --account dev.spacevibe.app -x <file>` into the password manager. Agents never run `generate_keys`: it writes the Keychain.
-2. **Flip the signing account.** Set `SIGNING_ACCOUNT` in [`generate-update-feed.sh`](../../scripts/generate-update-feed.sh) and `SPARKLE_ACCOUNT` in [`test-update.sh`](../../scripts/test-update.sh) to `dev.spacevibe.app`. Then delete the `DEPRECATED_UPDATE_KEY` constant and the check against it in [`check-update-key.sh`](../../scripts/check-update-key.sh).
+1. **Create the new update key.** `Resources/Info.plist` still carries the key of the old Sparkle account `dev.spacevibe.reins`, which belongs to the deprecated v0.1.0 and is never used for the new bundle. The owner creates the new pair once, with `.build/artifacts/sparkle/Sparkle/bin/generate_keys --account dev.spacevibe.winch`, pastes the printed public key into `SUPublicEDKey` in [Info.plist](../../Resources/Info.plist), and backs the private half up at once with `generate_keys --account dev.spacevibe.winch -x <file>` into the password manager. Agents never run `generate_keys`: it writes the Keychain.
+2. **Flip the signing account.** Set `SIGNING_ACCOUNT` in [`generate-update-feed.sh`](../../scripts/generate-update-feed.sh) and `SPARKLE_ACCOUNT` in [`test-update.sh`](../../scripts/test-update.sh) to `dev.spacevibe.winch`. Then delete the `DEPRECATED_UPDATE_KEY` constant and the check against it in [`check-update-key.sh`](../../scripts/check-update-key.sh).
 3. **Raise both version keys.** Info.plist holds `CFBundleShortVersionString` 0.1.0 and `CFBundleVersion` 1, the values the `v0.1.0` tag was cut from. `release.sh` derives the tag from the version and stops at "Tag v0.1.0 already exists" until the version is raised, and it refuses a build number that is not above the last tag's.
 
 ## Preconditions for every release
@@ -33,7 +33,7 @@ These are one-time steps. Until all three are done, `release.sh` refuses; delete
 
 ## The update feed and the repository
 
-Shipped copies read the feed at `https://github.com/mxrsv/spacevibe/releases/latest/download/appcast.xml`. `GITHUB_REPO` in [`release.sh`](../../scripts/release.sh) is the one constant behind that URL. The owner settled the repository name on 2026-11-21 and the repository was renamed that day ([SV ledger](../specs/2026-11-07-core-port-and-spacevibe-identity-decisions.md#owner-answer-on-the-repo-name-2026-11-21)).
+Shipped copies read the feed at `https://github.com/mxrsv/winch/releases/latest/download/appcast.xml`. `GITHUB_REPO` in [`release.sh`](../../scripts/release.sh) is the one constant behind that URL. The owner settled the repository name on 2026-11-21 and the repository was renamed that day ([SV ledger](../specs/2026-11-07-core-port-and-spacevibe-identity-decisions.md#owner-answer-on-the-repo-name-2026-11-21)).
 
 - Every GitHub release carries the DMG plus an asset named exactly `appcast.xml`.
 - The repository must stay public under the name baked into shipped copies, or installed copies stop updating.
@@ -42,13 +42,13 @@ Shipped copies read the feed at `https://github.com/mxrsv/spacevibe/releases/lat
 
 ## The update signing key
 
-The private half of `SUPublicEDKey` lives in the owner's login Keychain under the Sparkle account `dev.spacevibe.app`.
+The private half of `SUPublicEDKey` lives in the owner's login Keychain under the Sparkle account `dev.spacevibe.winch`.
 
 - **Never regenerate the key once a release has shipped.** Installed copies verify every update against the public key they were built with and would refuse every later update.
-- **Moving to another machine:** export with `generate_keys --account dev.spacevibe.app -x <file>` and import with `-f <file>`.
+- **Moving to another machine:** export with `generate_keys --account dev.spacevibe.winch -x <file>` and import with `-f <file>`.
 - **No build with the deprecated key may ship.** That is the reason `check-update-key.sh` runs first.
-- `Sparkle` is linked by the `SpaceVibe` target only, and [`build-app.sh`](../../scripts/build-app.sh) signs Sparkle's helpers inside out before the app.
+- `Sparkle` is linked by the `Winch` target only, and [`build-app.sh`](../../scripts/build-app.sh) signs Sparkle's helpers inside out before the app.
 
 ## Testing the update path
 
-[`scripts/test-update.sh`](../../scripts/test-update.sh) runs the whole path through a feed on 127.0.0.1: an update with a wrong signature is refused, one with the right signature installs. It needs the Developer ID identity and no running SpaceVibe.
+[`scripts/test-update.sh`](../../scripts/test-update.sh) runs the whole path through a feed on 127.0.0.1: an update with a wrong signature is refused, one with the right signature installs. It needs the Developer ID identity and no running Winch.

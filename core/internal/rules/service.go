@@ -6,10 +6,10 @@ import (
 	"strings"
 	"sync"
 
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/inventory"
-	"spacevibe.dev/core/internal/mutate"
-	"spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/inventory"
+	"winch.spacevibe.dev/core/internal/mutate"
+	"winch.spacevibe.dev/core/internal/roots"
 )
 
 // Service holds the eight rules.* RPC methods: snapshot, preview, setCapability, add, remove, changeVerdict, changeVerdicts and check

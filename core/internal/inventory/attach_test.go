@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"spacevibe.dev/core/internal/usage"
+	"winch.spacevibe.dev/core/internal/usage"
 )
 
 // cellsFixture is the home of the Swift InventoryTests "usage cells" suite.

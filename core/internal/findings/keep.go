@@ -1,6 +1,6 @@
 // Package findings stores the user's Keep list: the Inbox findings the user chose to keep, so they leave the count
 // and stay kept across restarts (spec RD26, "Inferred, not decided": Keep is stored). The ids are the shell's
-// (Sources/SpaceVibe/Shell/Findings.swift); the core checks their length and characters and never reads meaning
+// (Sources/Winch/Shell/Findings.swift); the core checks their length and characters and never reads meaning
 // into them. The list lives in <data>/kept-findings.json; every change is one journaled file edit, so journal.undo
 // restores the list as it was.
 package findings
@@ -18,10 +18,10 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/fsx"
-	"spacevibe.dev/core/internal/mutate"
-	"spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/mutate"
+	"winch.spacevibe.dev/core/internal/roots"
 )
 
 const (
@@ -47,9 +47,9 @@ const (
 	badIDMessage     = "A finding id must be 1 to 1024 bytes of text with no control characters."
 	alreadyKept      = "That finding is already kept."
 	notKept          = "That finding is not kept."
-	unreadableSuffix = " could not be read as SpaceVibe's Keep list, so nothing was changed."
-	linkSuffix       = " is a link, so SpaceVibe left it alone."
-	unreadableOnRead = " could not be read as SpaceVibe's Keep list."
+	unreadableSuffix = " could not be read as Winch's Keep list, so nothing was changed."
+	linkSuffix       = " is a link, so Winch left it alone."
+	unreadableOnRead = " could not be read as Winch's Keep list."
 )
 
 // keptStore is the file: {"version":1,"kept":[ids, oldest first]}.

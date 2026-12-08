@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"testing"
 
-	"spacevibe.dev/core/internal/goldentest"
+	"winch.spacevibe.dev/core/internal/goldentest"
 )
 
 func TestFrontmatter(t *testing.T) {

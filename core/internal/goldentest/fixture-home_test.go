@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"spacevibe.dev/core/internal/config"
-	"spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/config"
+	"winch.spacevibe.dev/core/internal/roots"
 )
 
 func requireDarwin(t *testing.T) {

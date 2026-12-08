@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"spacevibe.dev/core/internal/inventory"
-	"spacevibe.dev/core/internal/mutate"
+	"winch.spacevibe.dev/core/internal/inventory"
+	"winch.spacevibe.dev/core/internal/mutate"
 )
 
 // neverRan is a counted zero in every CLI that counts it.

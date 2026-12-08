@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 	"testing"
 
-	"spacevibe.dev/core/internal/config"
-	"spacevibe.dev/core/internal/goldentest"
-	"spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/config"
+	"winch.spacevibe.dev/core/internal/goldentest"
+	"winch.spacevibe.dev/core/internal/roots"
 )
 
 // jsonTree is v as the generic tree the canonical writer takes (numbers stay json.Number).

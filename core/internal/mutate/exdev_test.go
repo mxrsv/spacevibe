@@ -7,7 +7,7 @@ import (
 	"syscall"
 	"testing"
 
-	"spacevibe.dev/core/internal/inventory"
+	"winch.spacevibe.dev/core/internal/inventory"
 )
 
 // exdev fails every rename like a move across volumes does.

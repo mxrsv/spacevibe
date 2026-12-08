@@ -1,4 +1,4 @@
-# SpaceVibe: Skills and Subagents rework, and the base rules it brings
+# Winch: Skills and Subagents rework, and the base rules it brings
 
 Date: 2026-11-24
 Status: decided, 2026-11-24. The owner approved the mock as a whole ("ok approve tất cả") and the five choices its review left open ("nhận hết"). Nothing is built; the app still draws the round-6 pages of the redesign spec.
@@ -63,7 +63,7 @@ Parent: [app-wide redesign spec](2026-11-20-spacevibe-redesign.md) and its [desi
   - **Facts:** who added it, each folder with its own Show in Finder and who reads it when more than one CLI does, and when it was added.
   - A used item's `Remove…` sits under the blocks, neutral.
 - **SK-R8. Words (SK11).** `Unused`, `Used`, `Last used`; `Select N to Remove`; `Remove Selected` and `Remove N Selected…`; `Installed in`; `Added by`; `Folder`. The glossary's `Never ran` becomes `Unused` on every surface in the same build (Inbox, Clean, Hooks, the site), so one word keeps one meaning.
-- **SK-R9. Icons (SK12).** Skills: a slash in a square. Subagents: a tree. Both are drawn in SpaceVibe's own Bold set (RD23). Category icons are neutral on the sidebar, in rows and in the inspector title.
+- **SK-R9. Icons (SK12).** Skills: a slash in a square. Subagents: a tree. Both are drawn in Winch's own Bold set (RD23). Category icons are neutral on the sidebar, in rows and in the inspector title.
 - **SK-R10. Sidebar (SK12).** The sidebar toggle sits inside the sidebar. A page's count carries a severity glyph under the rule of its page's first Tag: on Skills and Subagents, amber only when something is suggested for removal.
 
 ## Acceptance
@@ -104,7 +104,7 @@ Each line comes from the mock or from an agent's choice; none has an owner decis
 - **One zone while scanning,** which becomes two when the counts arrive: the page changes shape once (RD-R13 asks that it never does). Source: the mock-review fix.
 - **The selection bar's surface** (group ground, hairline, the float shadow, the look's radius) and that it covers the trailing end of the row under the toolbar while the list is scrolled. Source: agent's choice.
 - **The pre-ticked sheet** applies only while the ticks are exactly those of `Select N to Remove`. Source: agent's choice within SK14.
-- **In the inspector the Unused Tag is paired with the Added chip.** Added is when SpaceVibe first saw the item, not how long it went unused. Source: the mock.
+- **In the inspector the Unused Tag is paired with the Added chip.** Added is when Winch first saw the item, not how long it went unused. Source: the mock.
 - **Other list pages** (Inbox, Hooks, Rules, Activity) take a zone with a Tag in place of their hero when they are redrawn. Source: SK2 as the mock reads it; not drawn.
 - **Inbox's item inspector** draws the same CLI block as Skills today, so it takes the rows with a switch too. Source: one shared block; not drawn.
 - **Two icons** (the slash and the tree) are Phosphor or hand-drawn stand-ins in the mock and are redrawn in the own set. Source: RD23.

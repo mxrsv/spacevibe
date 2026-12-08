@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"spacevibe.dev/core/internal/usage"
+	"winch.spacevibe.dev/core/internal/usage"
 )
 
 const addedReason = "Added in the last 24 hours"

@@ -1,5 +1,5 @@
 name: Bug
-description: SpaceVibe showed something wrong, failed, or changed something it should not have.
+description: Winch showed something wrong, failed, or changed something it should not have.
 title: "Bug: "
 labels: [bug]
 body:
@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Remove real skill, project and path names you prefer not to share. If the app wrote outside
-        its own area, ran something or showed a secret, [report it privately](https://github.com/mxrsv/spacevibe/security/advisories/new) instead.
+        its own area, ran something or showed a secret, [report it privately](https://github.com/mxrsv/winch/security/advisories/new) instead.
   - type: textarea
     id: what-happened
     attributes:
@@ -43,7 +43,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: SpaceVibe version or commit
+      label: Winch version or commit
       description: From the About panel, or the commit you built from.
     validations:
       required: true

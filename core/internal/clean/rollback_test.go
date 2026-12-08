@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"spacevibe.dev/core/internal/usage"
+	"winch.spacevibe.dev/core/internal/usage"
 )
 
 // A later op of the same Undo fails (the archive cannot be read): the files already put back return to the Trash

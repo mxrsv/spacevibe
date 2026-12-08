@@ -4,8 +4,8 @@ import (
 	"context"
 	"slices"
 
-	"spacevibe.dev/core/internal/cliregistry"
-	"spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/cliregistry"
+	"winch.spacevibe.dev/core/internal/roots"
 )
 
 // Members is what the per-CLI write methods (loadout.copyTo, loadout.removeFrom, loadout.removeMany; RB-E3, RB-E4) look

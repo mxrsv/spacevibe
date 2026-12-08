@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"spacevibe.dev/core/internal/mutate"
-	"spacevibe.dev/core/internal/ojson"
+	"winch.spacevibe.dev/core/internal/mutate"
+	"winch.spacevibe.dev/core/internal/ojson"
 )
 
 func (h tempHome) install(binary string) *mutate.Entry {
@@ -63,7 +63,7 @@ func TestInstallPreservesAndUndoes(t *testing.T) {
 	if want := WrapperCommand(h.roots(), "printf 'hello'"); command != want {
 		t.Errorf("command = %s\nwant      %s", command, want)
 	}
-	if !strings.HasPrefix(command, Quote(h.path(".spacevibe/bin/spacevibe"))+" statusline capture "+Quote(h.path(".spacevibe"))+" "+Quote(h.path(".claude"))+" ") {
+	if !strings.HasPrefix(command, Quote(h.path(".spacevibe/bin/winch"))+" statusline capture "+Quote(h.path(".spacevibe"))+" "+Quote(h.path(".claude"))+" ") {
 		t.Errorf("wrapper prefix: %s", command)
 	}
 	if again := h.install(binary); again != nil {
@@ -83,22 +83,22 @@ func TestInstallCopiesTheExecutable(t *testing.T) {
 	binary := h.write("binary", "first build")
 	h.install(binary)
 	dest := Executable(h.roots())
-	if dest != h.path(".spacevibe/bin/spacevibe") {
+	if dest != h.path(".spacevibe/bin/winch") {
 		t.Fatalf("Executable = %s", dest)
 	}
-	if h.text(".spacevibe/bin/spacevibe") != "first build" || h.mode(".spacevibe/bin") != 0o700 || h.mode(".spacevibe/bin/spacevibe") != 0o700 {
-		t.Fatalf("copy %q, folder %o, file %o", h.text(".spacevibe/bin/spacevibe"), h.mode(".spacevibe/bin"), h.mode(".spacevibe/bin/spacevibe"))
+	if h.text(".spacevibe/bin/winch") != "first build" || h.mode(".spacevibe/bin") != 0o700 || h.mode(".spacevibe/bin/winch") != 0o700 {
+		t.Fatalf("copy %q, folder %o, file %o", h.text(".spacevibe/bin/winch"), h.mode(".spacevibe/bin"), h.mode(".spacevibe/bin/winch"))
 	}
 	// A reinstall refreshes the copy even when the settings are already right.
 	h.write("binary", "second build")
 	if entry := h.install(binary); entry != nil {
 		t.Fatalf("entry = %+v", entry)
 	}
-	if h.text(".spacevibe/bin/spacevibe") != "second build" {
-		t.Fatalf("copy not refreshed: %q", h.text(".spacevibe/bin/spacevibe"))
+	if h.text(".spacevibe/bin/winch") != "second build" {
+		t.Fatalf("copy not refreshed: %q", h.text(".spacevibe/bin/winch"))
 	}
 	// Installing from the installed copy leaves it alone.
-	if h.install(dest); h.text(".spacevibe/bin/spacevibe") != "second build" {
+	if h.install(dest); h.text(".spacevibe/bin/winch") != "second build" {
 		t.Fatal("the copy was overwritten by itself")
 	}
 }
@@ -133,9 +133,9 @@ func TestInstallNeverDoubleWraps(t *testing.T) {
 	const user = `printf 'it'"'"'s mine'`
 	cases := map[string]string{
 		"legacy Swift collector":     Quote("/Users/me/.reins/bin/reins-statusline") + " --capture " + Quote("/Users/me/.reins") + " " + Quote("/Users/me/.claude") + " " + Quote(user),
-		"spacevibe, moved data root": Quote("/old/data/bin/spacevibe") + " statusline capture " + Quote("/old/data") + " " + Quote("/old/claude") + " " + Quote(user),
+		"winch, moved data root": Quote("/old/data/bin/winch") + " statusline capture " + Quote("/old/data") + " " + Quote("/old/claude") + " " + Quote(user),
 		"twice wrapped by Swift":     Quote("/a/bin/reins-statusline") + " --capture '/a' '/c' " + Quote(Quote("/b/bin/reins-statusline")+" --capture '/b' '/c' "+Quote(user)),
-		"legacy around a spacevibe":  Quote("/a/bin/reins-statusline") + " --capture '/a' '/c' " + Quote(Quote("/b/bin/spacevibe")+" statusline capture '/b' '/c' "+Quote(user)),
+		"legacy around a winch":  Quote("/a/bin/reins-statusline") + " --capture '/a' '/c' " + Quote(Quote("/b/bin/winch")+" statusline capture '/b' '/c' "+Quote(user)),
 		"the user's own, no wrapper": user,
 	}
 	for name, command := range cases {
@@ -196,7 +196,7 @@ func TestInstallStatusLineShapes(t *testing.T) {
 					t.Fatal("settings changed")
 				}
 				// A refused install leaves no copy of the executable and no journal entry behind.
-				if h.exists(".spacevibe/bin/spacevibe") || h.exists(".spacevibe/journal.json") {
+				if h.exists(".spacevibe/bin/winch") || h.exists(".spacevibe/journal.json") {
 					t.Fatal("a refused install left a copy or a journal behind")
 				}
 				return
@@ -215,17 +215,17 @@ func TestUnwrapIgnoresLookalikes(t *testing.T) {
 	for _, command := range []string{
 		"",
 		"echo hi",
-		Quote("/a/bin/spacevibe") + " statusline capture '/d' '/c'",                // too few words
-		Quote("/a/bin/spacevibe") + " statusline capture '/d' '/c' 'x' extra",      // too many
+		Quote("/a/bin/winch") + " statusline capture '/d' '/c'",                // too few words
+		Quote("/a/bin/winch") + " statusline capture '/d' '/c' 'x' extra",      // too many
 		Quote("/a/bin/other") + " statusline capture '/d' '/c' 'x'",                // another program
-		Quote("/a/spacevibe") + " statusline capture '/d' '/c' 'x'",                // not in a bin folder
-		Quote("bin/spacevibe") + " statusline capture '/d' '/c' 'x'",               // not absolute
-		Quote("/a/bin/spacevibe") + " statusline capture 'd' '/c' 'x'",             // data not absolute
-		Quote("/a/bin/spacevibe") + " statusline capture '/d' '/c' 'x' ; rm -rf /", // trailing command
-		Quote("/a/bin/spacevibe") + " statusline capture '/d' '/c' $(x)",           // not a Quote() word
-		Quote("/a/bin/spacevibe") + "  statusline capture '/d' '/c' 'x'",           // doubled space
-		Quote("/a/bin/spacevibe") + " statusline capture '/d' '/c' 'x' ",           // trailing space
-		Quote("/a/bin/spacevibe") + " statusline capture '/d' '/c' 'unterminated",  // open quote
+		Quote("/a/winch") + " statusline capture '/d' '/c' 'x'",                // not in a bin folder
+		Quote("bin/winch") + " statusline capture '/d' '/c' 'x'",               // not absolute
+		Quote("/a/bin/winch") + " statusline capture 'd' '/c' 'x'",             // data not absolute
+		Quote("/a/bin/winch") + " statusline capture '/d' '/c' 'x' ; rm -rf /", // trailing command
+		Quote("/a/bin/winch") + " statusline capture '/d' '/c' $(x)",           // not a Quote() word
+		Quote("/a/bin/winch") + "  statusline capture '/d' '/c' 'x'",           // doubled space
+		Quote("/a/bin/winch") + " statusline capture '/d' '/c' 'x' ",           // trailing space
+		Quote("/a/bin/winch") + " statusline capture '/d' '/c' 'unterminated",  // open quote
 		Quote("/a/bin/reins-statusline") + " --capture '/d' '/c' 'x' 'y'",          // too many for legacy
 	} {
 		if inner, ok := unwrapOnce(command); ok {
@@ -258,7 +258,7 @@ func TestInstallRollsBackSettingsWhenTheCopyFails(t *testing.T) {
 	h := newTempHome(t)
 	const settings = `{"keep":1}`
 	h.write(".claude/settings.json", settings)
-	if err := os.MkdirAll(h.path(".spacevibe/bin/spacevibe/blocker"), 0o700); err != nil {
+	if err := os.MkdirAll(h.path(".spacevibe/bin/winch/blocker"), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := Install(h.cfg(), h.roots(), h.write("bin", "x")); err == nil {
@@ -328,7 +328,7 @@ func TestUninstallRestoresTheOriginalAndKeepsLaterEdits(t *testing.T) {
 		t.Errorf("journal grew from %d to %d, want one entry", before, after)
 	}
 	// The installed copy of the executable stays, and a second uninstall has nothing to do.
-	if !h.exists(".spacevibe/bin/spacevibe") {
+	if !h.exists(".spacevibe/bin/winch") {
 		t.Error("the installed copy was removed")
 	}
 	if again, err := Uninstall(h.roots()); err != nil || again != nil {

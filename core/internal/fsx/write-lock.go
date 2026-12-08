@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/coreerr"
 )
 
 // LockFileName is the cross-process lock file inside the data folder.
@@ -28,9 +28,9 @@ const (
 // errLockTimeout is the cause of the wait deadline, to tell it from a cancel of the caller's context.
 var errLockTimeout = errors.New("write lock wait limit reached")
 
-// WithWriteLock runs fn while holding the one write lock around every write SpaceVibe makes to config,
+// WithWriteLock runs fn while holding the one write lock around every write Winch makes to config,
 // the journal and the trash: a process-wide lock, then an exclusive flock on <dataDir>/write.lock,
-// so a second SpaceVibe process (the Swift app, another core) is excluded too. fn's error is returned
+// so a second Winch process (the Swift app, another core) is excluded too. fn's error is returned
 // as is. If the lock cannot be taken within 30 s, fn does not run (fail closed) and the error is the fixed
 // "Could not lock" 500. WithWriteLockContext is the same for a caller that can be cancelled.
 // Ported from WriteLock.run (WriteLock.swift); the cross-process part is new (X-lock).
@@ -142,5 +142,5 @@ func waitFailure(parent context.Context) error {
 }
 
 func lockError() error {
-	return coreerr.NewStatus("Could not lock the SpaceVibe data folder, so nothing was changed.", coreerr.StatusInternalFailure)
+	return coreerr.NewStatus("Could not lock the Winch data folder, so nothing was changed.", coreerr.StatusInternalFailure)
 }

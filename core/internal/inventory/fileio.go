@@ -6,9 +6,9 @@ import (
 	"os"
 	"slices"
 
-	"spacevibe.dev/core/internal/fsx"
-	"spacevibe.dev/core/internal/ojson"
-	"spacevibe.dev/core/internal/textjs"
+	"winch.spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/ojson"
+	"winch.spacevibe.dev/core/internal/textjs"
 )
 
 const (

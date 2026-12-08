@@ -1,6 +1,6 @@
 package proc
 
-import "spacevibe.dev/core/internal/config"
+import "winch.spacevibe.dev/core/internal/config"
 
 // New picks the adapter, with the gating of AppEnvironment.live: under SPACEVIBE_TEST=1 the process
 // list is a fixture (the file at fixturePath, or empty when none is given), so test mode can never see

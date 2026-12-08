@@ -8,10 +8,10 @@ import (
 	"syscall"
 	"time"
 
-	"spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/fsx"
 )
 
-// The first-seen store: "Added" is the first time SpaceVibe saw an item id, not the modification time of its
+// The first-seen store: "Added" is the first time Winch saw an item id, not the modification time of its
 // file (any edit, or an archive tool, moves that). It lives in <data>/first-seen.json and is written only by
 // Service.Rows; the pure builders (AttachUsage, BuildLoadoutRows) take the times as an argument.
 //

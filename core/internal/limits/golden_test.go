@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"spacevibe.dev/core/internal/goldentest"
-	"spacevibe.dev/core/internal/hashes"
+	"winch.spacevibe.dev/core/internal/goldentest"
+	"winch.spacevibe.dev/core/internal/hashes"
 )
 
 // expectedGoldenCases is LimitsGoldenTests.expectedCases.

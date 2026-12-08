@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"spacevibe.dev/core/internal/config"
+	"winch.spacevibe.dev/core/internal/config"
 )
 
 // tempHome is a throwaway folder whose path has its symlinks resolved (macOS /var is a link), so

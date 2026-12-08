@@ -7,9 +7,9 @@ import (
 	"slices"
 	"strings"
 
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/fsx"
-	"spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/roots"
 )
 
 // Copying a skill folder (MutateItems.copyFolder). A link inside it is copied as a link (never followed) and .git is

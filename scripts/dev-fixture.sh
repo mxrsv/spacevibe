@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs SpaceVibe against a SYNTHETIC home, never the real ~/.claude and ~/.codex.
+# Runs Winch against a SYNTHETIC home, never the real ~/.claude and ~/.codex.
 #
 #   scripts/dev-fixture.sh                    build, then open the app window on a fresh synthetic home
 #   scripts/dev-fixture.sh --shots <dir>      build, then write headless screenshots (no window) into <dir>
@@ -37,17 +37,17 @@ esac
 SCRATCH="${SPACEVIBE_BUILD_PATH:-/tmp/spacevibe-build-dev-fixture}"
 echo "==> swift build (scratch ${SCRATCH})"
 swift build --scratch-path "${SCRATCH}"
-BIN="$(swift build --scratch-path "${SCRATCH}" --show-bin-path)/SpaceVibe"
+BIN="$(swift build --scratch-path "${SCRATCH}" --show-bin-path)/Winch"
 # The app's rpath is @executable_path/../Frameworks, the bundle layout build-app.sh makes. The raw binary sits beside
 # Sparkle.framework instead, so dyld is told where to look, or the binary aborts before main.
 export DYLD_FRAMEWORK_PATH="$(dirname "${BIN}")"
 # The raw binary is not a bundle, so the Go core goes next to it and SPACEVIBE_CORE_BINARY names it.
-export SPACEVIBE_CORE_BINARY="${SCRATCH}/spacevibe-core/spacevibe"
+export SPACEVIBE_CORE_BINARY="${SCRATCH}/winch-core/winch"
 scripts/build-core.sh "${SPACEVIBE_CORE_BINARY}"
 
 # Build first, then write the fixture: its ages are relative to the moment it is written.
 REAL_HOME="$(node -e 'process.stdout.write(require("os").userInfo().homedir)')"
-FIX="$(mktemp -d "${TMPDIR:-/tmp}/spacevibe-fixture.XXXXXX")"
+FIX="$(mktemp -d "${TMPDIR:-/tmp}/winch-fixture.XXXXXX")"
 FIX="$(cd "${FIX}" && pwd -P)"
 case "${FIX}/" in
   "${REAL_HOME}/"*) echo "refusing: ${FIX} is under the real home ${REAL_HOME}" >&2; rmdir "${FIX}"; exit 1 ;;
@@ -73,6 +73,6 @@ case "${MODE}" in
   shots)
     SPACEVIBE_SHOT_DIR="${SHOT_DIR}" "${BIN}" ;;
   run)
-    echo "==> starting SpaceVibe (the home is deleted when it quits)"
+    echo "==> starting Winch (the home is deleted when it quits)"
     "${BIN}" ;;
 esac

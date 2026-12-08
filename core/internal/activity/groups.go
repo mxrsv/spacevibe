@@ -5,9 +5,9 @@ import (
 	"sort"
 	"strings"
 
-	"spacevibe.dev/core/internal/hashes"
-	"spacevibe.dev/core/internal/redact"
-	"spacevibe.dev/core/internal/textjs"
+	"winch.spacevibe.dev/core/internal/hashes"
+	"winch.spacevibe.dev/core/internal/redact"
+	"winch.spacevibe.dev/core/internal/textjs"
 )
 
 // ActivityGroups.swift: turns per-log states into the two cross-session lists of the Activity tab.

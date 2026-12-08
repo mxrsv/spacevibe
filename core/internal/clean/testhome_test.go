@@ -7,12 +7,12 @@ import (
 	"testing"
 	"time"
 
-	"spacevibe.dev/core/internal/activity"
-	"spacevibe.dev/core/internal/config"
-	"spacevibe.dev/core/internal/fsx"
-	"spacevibe.dev/core/internal/goldentest"
-	"spacevibe.dev/core/internal/roots"
-	"spacevibe.dev/core/internal/usage"
+	"winch.spacevibe.dev/core/internal/activity"
+	"winch.spacevibe.dev/core/internal/config"
+	"winch.spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/goldentest"
+	"winch.spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/usage"
 )
 
 // TestMain arms the real-home write guard for the package: every test writes under t.TempDir() only, and the Trash is

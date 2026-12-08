@@ -5,14 +5,14 @@ import (
 	"errors"
 	"fmt"
 
-	"spacevibe.dev/core/internal/activity"
-	"spacevibe.dev/core/internal/clean"
-	"spacevibe.dev/core/internal/cliregistry"
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/findings"
-	"spacevibe.dev/core/internal/limits"
-	"spacevibe.dev/core/internal/mutate"
-	"spacevibe.dev/core/internal/rpc"
+	"winch.spacevibe.dev/core/internal/activity"
+	"winch.spacevibe.dev/core/internal/clean"
+	"winch.spacevibe.dev/core/internal/cliregistry"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/findings"
+	"winch.spacevibe.dev/core/internal/limits"
+	"winch.spacevibe.dev/core/internal/mutate"
+	"winch.spacevibe.dev/core/internal/rpc"
 )
 
 var errUnavailable = coreerr.NewStatus("The core could not start.", coreerr.StatusInternalFailure)
@@ -42,7 +42,7 @@ func (s *Services) noteFailure(name string, err error) {
 	if _, ok := coreerr.As(err); ok || errors.As(err, &re) || errors.Is(err, context.Canceled) {
 		return
 	}
-	fmt.Fprintf(s.log, "spacevibe: %s failed: %T\n", name, err)
+	fmt.Fprintf(s.log, "winch: %s failed: %T\n", name, err)
 }
 
 func (s *Services) buildHandlers() map[string]rpc.Handler {

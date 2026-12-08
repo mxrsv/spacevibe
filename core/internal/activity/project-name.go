@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"unicode/utf8"
 
-	"spacevibe.dev/core/internal/textjs"
+	"winch.spacevibe.dev/core/internal/textjs"
 )
 
 // projectMemo caches projectName answers within one read.

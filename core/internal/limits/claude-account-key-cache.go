@@ -5,9 +5,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"spacevibe.dev/core/internal/config"
-	"spacevibe.dev/core/internal/fsx"
-	"spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/config"
+	"winch.spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/roots"
 )
 
 // AccountKeyCacheFile is the name, inside SnapshotDir, of the one-object file in which a capture remembers the

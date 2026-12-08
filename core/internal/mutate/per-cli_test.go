@@ -9,10 +9,10 @@ import (
 	"strings"
 	"testing"
 
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/inventory"
-	"spacevibe.dev/core/internal/roots"
-	"spacevibe.dev/core/internal/usage"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/inventory"
+	"winch.spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/usage"
 )
 
 // RB-E3: loadout.copyTo and loadout.removeFrom. Every test writes under t.TempDir() (TestMain arms the real-home guard).
@@ -242,7 +242,7 @@ func TestRemoveFromOneCLIThenBothAndUndo(t *testing.T) {
 }
 
 // Codex reads ~/.agents/skills beside its own folder: turning Codex off removes both copies (RD-R11 "removes every file
-// it reads the item from"), they go to the SpaceVibe trash, and one Undo brings both back (RB-E2 findings F1, F4).
+// it reads the item from"), they go to the Winch trash, and one Undo brings both back (RB-E2 findings F1, F4).
 func TestRemoveFromCodexTakesTheSharedCopyToo(t *testing.T) {
 	h, r := twoCLIHome(t)
 	h.write(".agents/skills/foo/SKILL.md", skillMd("foo", "shared copy"))

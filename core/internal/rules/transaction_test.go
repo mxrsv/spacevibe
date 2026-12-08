@@ -10,9 +10,9 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"spacevibe.dev/core/internal/fsx"
-	"spacevibe.dev/core/internal/mutate"
-	"spacevibe.dev/core/internal/ojson"
+	"winch.spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/mutate"
+	"winch.spacevibe.dev/core/internal/ojson"
 )
 
 // seedTransaction is the "rule" slot of MutationTransactionTests.seed: a settings file with a deny, an empty journal,

@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"spacevibe.dev/core/internal/hashes"
-	"spacevibe.dev/core/internal/ojson"
+	"winch.spacevibe.dev/core/internal/hashes"
+	"winch.spacevibe.dev/core/internal/ojson"
 )
 
 // Swift: LimitsStatuslineTests.swift, read side. The Swift tests produce their snapshots by running the collector

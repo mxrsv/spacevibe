@@ -13,7 +13,7 @@ import (
 
 	"github.com/klauspost/compress/zstd"
 
-	"spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/roots"
 )
 
 // leakNeedleMinLength drops needles too short to mean anything ("/", a one-letter account).

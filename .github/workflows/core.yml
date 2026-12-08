@@ -40,6 +40,6 @@ jobs:
         run: |
           fail=0
           for t in darwin/arm64 darwin/amd64 linux/amd64 linux/arm64 windows/amd64 windows/arm64; do
-            CGO_ENABLED=0 GOOS=${t%/*} GOARCH=${t#*/} go build -o /dev/null ./cmd/spacevibe || { echo "FAIL $t"; fail=1; }
+            CGO_ENABLED=0 GOOS=${t%/*} GOARCH=${t#*/} go build -o /dev/null ./cmd/winch || { echo "FAIL $t"; fail=1; }
           done
           exit $fail

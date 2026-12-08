@@ -3,7 +3,7 @@
 package inventory
 
 import (
-	"spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/fsx"
 
 	"os"
 	"strings"
@@ -152,7 +152,7 @@ func TestPresenceKinds(t *testing.T) {
 	}
 }
 
-// Swift: ReadHardeningTests.swift "a project under a folder SpaceVibe cannot stat is listed and reported as not readable, not dropped"
+// Swift: ReadHardeningTests.swift "a project under a folder Winch cannot stat is listed and reported as not readable, not dropped"
 func TestDeniedProject(t *testing.T) {
 	requireNotRoot(t)
 	h := newTempHome(t)

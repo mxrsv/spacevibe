@@ -4,8 +4,8 @@ import (
 	"slices"
 	"time"
 
-	"spacevibe.dev/core/internal/cliregistry"
-	"spacevibe.dev/core/internal/usage"
+	"winch.spacevibe.dev/core/internal/cliregistry"
+	"winch.spacevibe.dev/core/internal/usage"
 )
 
 // GlobalScope is the countsByScope key of user-level configuration.

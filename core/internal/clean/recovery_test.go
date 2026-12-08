@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"spacevibe.dev/core/internal/mutate"
-	"spacevibe.dev/core/internal/usage"
+	"winch.spacevibe.dev/core/internal/mutate"
+	"winch.spacevibe.dev/core/internal/usage"
 )
 
 // crashAfterStaging runs a move of the CLI's old logs and ends it once every file is staged: nothing is in the Trash
@@ -76,7 +76,7 @@ func TestRecoveryLeavesARefusedListAlone(t *testing.T) {
 	}
 }
 
-// A staged path whose place was taken again goes on into the Trash as its own "SpaceVibe Clean" folder; the others go
+// A staged path whose place was taken again goes on into the Trash as its own "Winch Clean" folder; the others go
 // back.
 func TestRecoveryTrashesWhatCannotGoBack(t *testing.T) {
 	h := newHome(t)
@@ -95,7 +95,7 @@ func TestRecoveryTrashesWhatCannotGoBack(t *testing.T) {
 		t.Fatal("the staging folder stayed")
 	}
 	items := h.trashItems()
-	if len(items) != 1 || !strings.HasPrefix(items[0], "SpaceVibe Clean ") {
+	if len(items) != 1 || !strings.HasPrefix(items[0], "Winch Clean ") {
 		t.Fatalf("trash %v", items)
 	}
 	if data, err := os.ReadFile(filepath.Join(h.r.Trash, items[0], "claude/projects/p/b.jsonl")); err != nil || string(data) != claudeLog("y") {

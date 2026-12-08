@@ -6,10 +6,10 @@ import (
 	"slices"
 	"testing"
 
-	"spacevibe.dev/core/internal/activity"
-	"spacevibe.dev/core/internal/cliregistry"
-	"spacevibe.dev/core/internal/limits"
-	"spacevibe.dev/core/internal/usage"
+	"winch.spacevibe.dev/core/internal/activity"
+	"winch.spacevibe.dev/core/internal/cliregistry"
+	"winch.spacevibe.dev/core/internal/limits"
+	"winch.spacevibe.dev/core/internal/usage"
 )
 
 // The registry ids are the ids the rest of the protocol already uses for the two CLIs, in the same order, so

@@ -3,10 +3,10 @@ package mutate
 import (
 	"context"
 
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/inventory"
-	"spacevibe.dev/core/internal/roots"
-	"spacevibe.dev/core/internal/usage"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/inventory"
+	"winch.spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/usage"
 )
 
 // Service holds the write methods of the RPC surface: loadout.copyToOther, loadout.removeItem, loadout.removeDeadHooks,

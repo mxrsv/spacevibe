@@ -1,7 +1,7 @@
-# SpaceVibe: landing redesign, build plan
+# Winch: landing redesign, build plan
 
 Historical since 2026-11-28: the current status lives in the spec's [Status](../specs/2026-11-05-spacevibe-landing.md#status). Started 2026-11-27. Status: built (LR-T1 to LR-T8); the owner approved the built page by eye on 2026-11-28 (LR-T9, L40). The owner approved the build with four bands on 2026-11-27 ("Build with 4 bands", L39).
-Spec: [2026-11-05-spacevibe-landing](../specs/2026-11-05-spacevibe-landing.md) (ledger L21 to L38, LP-R9 to LP-R16, LP-A10 to LP-A14; LP-R4, LP-R6, LP-R7 and LP-A6 still hold). This plan does not repeat the requirements.
+Spec: [2026-11-05-winch-landing](../specs/2026-11-05-spacevibe-landing.md) (ledger L21 to L38, LP-R9 to LP-R16, LP-A10 to LP-A14; LP-R4, LP-R6, LP-R7 and LP-A6 still hold). This plan does not repeat the requirements.
 Mock picked by the owner (L38): `~/scratch/spacevibe/2026-11-27-landing-redesign/mock.html`, its page in `~/scratch/spacevibe/2026-11-27-landing-redesign/site/` (dev server `:3213`). Kanu renders the app drawings follow: `~/scratch/spacevibe-reins/2026-11-27-kanu-redesign/` (read only).
 Checkout: this repository on `main` (baseline `9fa2235`), one commit per task, nothing pushed. A branch switch is avoided because other sessions and the owner's dev server (`:3200`) use this checkout. Commit with `git commit -- <paths>`, never `git stash`.
 

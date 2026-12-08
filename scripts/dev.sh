@@ -5,9 +5,9 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-APP_NAME="SpaceVibe"
+APP_NAME="Winch"
 APP_BUNDLE="build/${APP_NAME}.app"
-EXECUTABLE_NAME="SpaceVibe"
+EXECUTABLE_NAME="Winch"
 
 scripts/build-app.sh
 
@@ -25,5 +25,5 @@ for attempt in 1 2 3; do
   sleep 1
 done
 
-echo "==> the app is not running after 3 attempts; check Console for dev.spacevibe.app" >&2
+echo "==> the app is not running after 3 attempts; check Console for dev.spacevibe.winch" >&2
 exit 1

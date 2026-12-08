@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"spacevibe.dev/core/internal/config"
-	"spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/config"
+	"winch.spacevibe.dev/core/internal/roots"
 )
 
 // tempHome is a throwaway HOME with its links resolved (macOS /var is a link). Tests never touch the real home.

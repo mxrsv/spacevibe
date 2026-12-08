@@ -4,8 +4,8 @@ import (
 	"slices"
 	"strings"
 
-	"spacevibe.dev/core/internal/cliregistry"
-	"spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/cliregistry"
+	"winch.spacevibe.dev/core/internal/roots"
 )
 
 // The readers map (RB-E2): loadout.rows lists every folder a row lives in, and every installed CLI's own global

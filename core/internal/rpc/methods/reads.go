@@ -4,10 +4,10 @@ import (
 	"context"
 	"encoding/json"
 
-	"spacevibe.dev/core/internal/clean"
-	"spacevibe.dev/core/internal/inventory"
-	"spacevibe.dev/core/internal/rpc"
-	"spacevibe.dev/core/internal/usage"
+	"winch.spacevibe.dev/core/internal/clean"
+	"winch.spacevibe.dev/core/internal/inventory"
+	"winch.spacevibe.dev/core/internal/rpc"
+	"winch.spacevibe.dev/core/internal/usage"
 )
 
 // shareProjects hands the project list of an inventory read to rules, so both see the same folders.

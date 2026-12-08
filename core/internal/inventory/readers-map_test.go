@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"spacevibe.dev/core/internal/cliregistry"
-	"spacevibe.dev/core/internal/goldentest"
-	"spacevibe.dev/core/internal/usage"
+	"winch.spacevibe.dev/core/internal/cliregistry"
+	"winch.spacevibe.dev/core/internal/goldentest"
+	"winch.spacevibe.dev/core/internal/usage"
 )
 
 // updateReadersMap rewrites golden/readers-map.json, a new golden of the redesign build (RB-E2). After a rewrite its

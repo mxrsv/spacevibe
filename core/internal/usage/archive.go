@@ -10,9 +10,9 @@ import (
 	"sort"
 	"strconv"
 
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/fsx"
-	"spacevibe.dev/core/internal/logs"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/logs"
 )
 
 // The usage archive (CL-R3): before Clean moves a session log to the Trash, the scan record of that log is kept in

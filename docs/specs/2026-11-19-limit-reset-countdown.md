@@ -1,4 +1,4 @@
-# SpaceVibe: Limit reset countdown
+# Winch: Limit reset countdown
 
 Date: 2026-11-19
 Status: decided. Intent confirmed and grilled with the owner on 2026-11-19 (chat); the owner picked the widget form on the [widget mock](2026-11-19-session-glance-widget.md#mock) the same day (LC10). The Limits page change follows the page's existing look. Built: LC-R1 to LC-R4 on 2026-11-19 (`b0e58cd`), LC-R5 to LC-R8 by the widget plan's GL-T13 (`104468e`); build review on 2026-11-20 fixed the palette entry, the page's tick phase and the 24 h shot. Waiting for the owner's eye in the running app.
@@ -32,10 +32,10 @@ Parent: [PRODUCT.md](../../PRODUCT.md) (Limits). Touches the [session glance wid
 - **LC-R1. Which windows count (LC2, LC4, LC6).** A window counts when its CLI is Claude Code or Codex, it is `active`, current at the display clock, has no `scope`, and either `minutes == 300` with at most 1 h to the reset, or `minutes == 10080` with at most the chosen weekly lead to the reset. Claude's `five_hour` and `session` both count as 5-hour.
 - **LC-R2. Clock text (LC5, LC7).** `H:MM:SS` from 1 h up (`23:12:05`), `MM:SS` below (`42:17`), tabular digits, updated every second while visible.
 - **LC-R3. Limits page (LC5, LC9).** In the Next resets card, every row keeps a fixed countdown slot before its clock time, so no column moves when a countdown starts or ends. While a window counts, the slot shows the clock in the window's tone and the clock time stays after it as quiet text. Only rows within a minute of their lead tick each second; the rest of the page keeps its 60 s refresh. At zero the slot empties, and the row leaves the card at the next refresh, as a passed reset does today.
-- **LC-R4. Setting (LC3).** Settings gets a "Limits" group with one control, "Weekly countdown": 24 h, 12 h, 5 h, 1 h, default 1 h, stored in the `dev.spacevibe.app` defaults. A change applies at once on the page and in the widget.
+- **LC-R4. Setting (LC3).** Settings gets a "Limits" group with one control, "Weekly countdown": 24 h, 12 h, 5 h, 1 h, default 1 h, stored in the `dev.spacevibe.winch` defaults. A change applies at once on the page and in the widget.
 - **LC-R5. Widget pill (LC1, LC6, LC7, LC9, LC10).** While any window counts, a pill of its own sits beside the widget, toward the screen centre (below it in a left or right edge slot); the widget itself keeps its size (GW-R3). The pill shows, for the window that resets first: a ring around the CLI logo that drains over the lead time, the clock, and `5h` or `Week` (the label is dropped in an edge slot, where the clock stacks as `23 / 12 / 05`). Ring and clock take the window's tone. The pill also shows beside the faint mark when no session runs, and leaves at zero.
 - **LC-R6. Widget popover (LC6, LC10).** Hovering the widget or the pill opens the same popover (GW-R5). A Limits group pinned at its bottom, on a background step, lists every counting window: the ring around the CLI logo, window name (`5-hour`, `Weekly`), clock, and the CLI with the reset's clock time (`Claude Code · resets at 21:12`). It stays visible when the session rows scroll. With no session the popover shows "No session running" above the group.
-- **LC-R7. Widget click.** Clicking the pill or a Limits row brings SpaceVibe forward on the Limits page with that window selected.
+- **LC-R7. Widget click.** Clicking the pill or a Limits row brings Winch forward on the Limits page with that window selected.
 - **LC-R8. Widget data (GW-R1 widened).** While the widget is on, the shell calls `limits.read` every 60 s; the clock counts down locally from `resetsAt`. The widget switch off stops those reads.
 
 ## Acceptance
@@ -48,7 +48,7 @@ Parent: [PRODUCT.md](../../PRODUCT.md) (Limits). Touches the [session glance wid
 | `LimitsCountdownTests`: default 1 h, a choice remembered, an unknown value read as 1 h, and a 24 h lead making a weekly row at 23 h count. `PaletteSearchTests`: "countdown" and "weekly" open Settings > Limits. The page picking up a change at once is checked in the running app. | LC-R4 |
 | Widget shots: the pill with sessions, beside the faint mark, in a vertical slot, with two counting windows (the first to reset wins), and no pill outside every lead; the widget's frame is the same with and without the pill. Placed beside the widget mock. | LC-R5 |
 | Widget shots: hovering the pill and hovering the widget open the same popover; its Limits group with two windows stays pinned with 12 sessions; no session plus a counting window. | LC-R6 |
-| Click the pill in the owner's runtime: SpaceVibe opens on Limits with that window selected. | LC-R7 |
+| Click the pill in the owner's runtime: Winch opens on Limits with that window selected. | LC-R7 |
 | With the widget off, no `limits.read` runs for it. | LC-R8 |
 | `scripts/test.sh` passes, including the style boundary tests. | all |
 

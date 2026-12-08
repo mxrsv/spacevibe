@@ -3,8 +3,8 @@ package activity
 import (
 	"context"
 
-	"spacevibe.dev/core/internal/logs"
-	"spacevibe.dev/core/internal/pricing"
+	"winch.spacevibe.dev/core/internal/logs"
+	"winch.spacevibe.dev/core/internal/pricing"
 )
 
 // tokenLineCap is the longest line LogTokens folds, the cap the engine's tail reads use.

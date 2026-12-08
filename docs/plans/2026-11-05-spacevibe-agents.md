@@ -1,6 +1,6 @@
-# SpaceVibe: Agents
+# Winch: Agents
 
-On hold and partly superseded, marked 2026-11-20. Nothing after A0b was built. Superseded by the [UI v5 build plan](2026-11-07-spacevibe-ui-v5-build.md) (D43 to D49, D68): A8, A10 and the UI half of A12. Moved: the engine tasks A1 to A6 would be written in the Go core, not in `Sources/SpaceVibeCore` (go-core plan D-5), and are not started. Waiting for the later phase the owner has not opened (D47, D48): A7, A9, A11. Its dependency, design language v4, is superseded. See the status of the [spec](../specs/2026-11-05-spacevibe-agents.md). The text below is kept as it stood.
+On hold and partly superseded, marked 2026-11-20. Nothing after A0b was built. Superseded by the [UI v5 build plan](2026-11-07-spacevibe-ui-v5-build.md) (D43 to D49, D68): A8, A10 and the UI half of A12. Moved: the engine tasks A1 to A6 would be written in the Go core, not in `Sources/WinchCore` (go-core plan D-5), and are not started. Waiting for the later phase the owner has not opened (D47, D48): A7, A9, A11. Its dependency, design language v4, is superseded. See the status of the [spec](../specs/2026-11-05-spacevibe-agents.md). The text below is kept as it stood.
 
 Spec: [2026-11-05-spacevibe-agents.md](../specs/2026-11-05-spacevibe-agents.md), AG1 to AG10.
 Depends on design language v4 (record removed 2026-11-22, in git history) V5 (the components) before any UI task here. The core tasks A1 to A6 can start now.
@@ -11,13 +11,13 @@ Started 2026-11-05. Status: the owner approved the write approach below on 2026-
 ## Approach
 
 ```
-Sources/SpaceVibeCore/   SecretMask, TOMLEdit, ClaudeSettingsEdit (any key path), ClaudeStateMCP (~/.claude.json), MCPFile
+Sources/WinchCore/   SecretMask, TOMLEdit, ClaudeSettingsEdit (any key path), ClaudeStateMCP (~/.claude.json), MCPFile
                      (.mcp.json), CodexConfigEdit, CodexRulesFile, CodexHooksFile, InstructionFile; every save goes
                      through Journal
-Sources/SpaceVibe/Components/  InspectorPanel (resize, footer, discard prompt), MarkdownEditor + Preview, CodeEditor (gutter,
+Sources/Winch/Components/  InspectorPanel (resize, footer, discard prompt), MarkdownEditor + Preview, CodeEditor (gutter,
                      masked values), MenuPicker; CardButton and the verdict picker come from v4
-Sources/SpaceVibe/Agents/      AgentsTab, AgentsScreen, AgentCard, one view per panel and CLI, AgentsModel (drafts, scopes, diff)
-Sources/SpaceVibe/App/LaunchMode, Shell/TabRegistry   the development switch SPACEVIBE_AGENTS=1
+Sources/Winch/Agents/      AgentsTab, AgentsScreen, AgentCard, one view per panel and CLI, AgentsModel (drafts, scopes, diff)
+Sources/Winch/App/LaunchMode, Shell/TabRegistry   the development switch SPACEVIBE_AGENTS=1
 ```
 
 ### Write approach and recovery (W9)
@@ -33,7 +33,7 @@ Sources/SpaceVibe/App/LaunchMode, Shell/TabRegistry   the development switch SPA
   - Just before the rename, read the file again. If any of the three changed, apply the same `mcpServers` edit to the new bytes and check again; give up after one retry with the spec's message.
   - The file's other keys are never parsed into a model.
 - **Secrets.**
-  - `SecretMask` finds secret spans by key path and returns masked text plus a span table that never leaves `SpaceVibeCore`.
+  - `SecretMask` finds secret spans by key path and returns masked text plus a span table that never leaves `WinchCore`.
   - On save it maps each placeholder back to its original span, and refuses a placeholder that moved.
   - Errors carry a position or a fixed reason, never content (S-R3).
   - The trash copies already hold whole files. They stay inside the app's data folder, whose mode is confirmed as 0600 in A1.
@@ -44,7 +44,7 @@ Sources/SpaceVibe/App/LaunchMode, Shell/TabRegistry   the development switch SPA
 - **Recovery.**
   - Every save can be undone from the toast or from the journal, after a relaunch too.
   - A failed write leaves the target untouched, because the temp file is removed before any rename.
-  - Tests run only against `TempHome` (S-R1). A manual check uses the synthetic home from `scripts/dev-fixture.sh --prepare`, opened with `open -n build/SpaceVibe.app --env HOME=… --env CLAUDE_CONFIG_DIR=… --env CODEX_HOME=… --env SPACEVIBE_HOME=… --env SPACEVIBE_TEST=1 --env SPACEVIBE_AGENTS=1`. `SPACEVIBE_TEST=1` keeps the S-R1 guard: `Roots.resolve` throws when a root resolves under the real home.
+  - Tests run only against `TempHome` (S-R1). A manual check uses the synthetic home from `scripts/dev-fixture.sh --prepare`, opened with `open -n build/Winch.app --env HOME=… --env CLAUDE_CONFIG_DIR=… --env CODEX_HOME=… --env SPACEVIBE_HOME=… --env SPACEVIBE_TEST=1 --env SPACEVIBE_AGENTS=1`. `SPACEVIBE_TEST=1` keeps the S-R1 guard: `Roots.resolve` throws when a root resolves under the real home.
   - The real `~/.claude` and `~/.codex` are never touched by this work.
 
 ## Tasks
@@ -87,8 +87,8 @@ Sources/SpaceVibe/App/LaunchMode, Shell/TabRegistry   the development switch SPA
   - MCP `env` and `headers`, plus a plain `DISABLE_TELEMETRY`;
   - a dead hook.
 
-  The variants are picked by `SPACEVIBE_FIXTURE_AGENTS=legacy|profiles|both`, which the `swift` workflow already loops over once `Sources/SpaceVibe/Agents` exists. Then write a "Test tomorrow" list in Handoff: one launch command per fixture, verified, and what to click.
-- [ ] A11. Real-CLI check, run with the owner like the parent plan's S0.5: a throwaway home needs the owner's sign-in, and real sessions spend their quota. `claude` and `codex` load a permission, a hook, an MCP server, a model and an instruction-file change written by SpaceVibe (AG9).
+  The variants are picked by `SPACEVIBE_FIXTURE_AGENTS=legacy|profiles|both`, which the `swift` workflow already loops over once `Sources/Winch/Agents` exists. Then write a "Test tomorrow" list in Handoff: one launch command per fixture, verified, and what to click.
+- [ ] A11. Real-CLI check, run with the owner like the parent plan's S0.5: a throwaway home needs the owner's sign-in, and real sessions spend their quota. `claude` and `codex` load a permission, a hook, an MCP server, a model and an instruction-file change written by Winch (AG9).
 - [ ] A12. Cut-over:
   - run `impeccable distill` and `clarify`, then get the owner's eye approval of the shots next to the mock (AG10);
   - in the same change, remove the switch, the Rules tab and its code, Loadout's hooks, and `mocks/agents/` once design language v4 V8 is approved (AG1);
@@ -105,4 +105,4 @@ Sources/SpaceVibe/App/LaunchMode, Shell/TabRegistry   the development switch SPA
 
 2026-11-05: the plan is written, and the owner approved the write approach and the secret rule. The owner picked the A0b mock. Next: design language v4 V2 to V5, then A1. Every failed save maps to an error toast in A8 and A9 (AG7).
 
-/goal Build the SpaceVibe Agents page per docs/specs/2026-11-05-spacevibe-agents.md and docs/plans/2026-11-05-spacevibe-agents.md: tasks A1 to A10 in order, one commit each, the UI behind SPACEVIBE_AGENTS=1 after design language v4 V5. Done means scripts/test.sh passes with the AG2 to AG8 tests against TempHome, and the agents shots render in light and dark. Leave A11 (the real-CLI check with the owner) and A12 (eye approval and cut-over) to the owner. Never push or release, and never touch the real ~/.claude or ~/.codex.
+/goal Build the Winch Agents page per docs/specs/2026-11-05-spacevibe-agents.md and docs/plans/2026-11-05-spacevibe-agents.md: tasks A1 to A10 in order, one commit each, the UI behind SPACEVIBE_AGENTS=1 after design language v4 V5. Done means scripts/test.sh passes with the AG2 to AG8 tests against TempHome, and the agents shots render in light and dark. Leave A11 (the real-CLI check with the owner) and A12 (eye approval and cut-over) to the owner. Never push or release, and never touch the real ~/.claude or ~/.codex.

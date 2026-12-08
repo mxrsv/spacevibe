@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"spacevibe.dev/core/internal/mutate"
-	"spacevibe.dev/core/internal/ojson"
-	"spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/mutate"
+	"winch.spacevibe.dev/core/internal/ojson"
+	"winch.spacevibe.dev/core/internal/roots"
 )
 
 // RulesTests.swift: the store tests (listing, writing, formatting, refusals, undo, cell writes, secrets). Every test runs on

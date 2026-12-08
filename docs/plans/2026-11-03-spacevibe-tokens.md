@@ -1,4 +1,4 @@
-# SpaceVibe: Tokens history and accounting
+# Winch: Tokens history and accounting
 
 Record: Active task plan
 Started: 2026-11-03
@@ -26,7 +26,7 @@ Owner eye approval stays at T8 after the implementation, not between tasks.
 | Coverage | [Activity](../../core/internal/activity/report.go) limits history to 14 days and tails large logs | **Reuse the fold, not Activity reports:** Tokens streams full supported logs through [logs](../../core/internal/logs/log-files.go) |
 | Persistence | [Atomic writes](../../core/internal/fsx/atomic-write.go), [write lock](../../core/internal/fsx/write-lock.go), [guarded roots](../../core/internal/roots/guard.go) exist | **Reuse:** no database, daemon or new persistence dependency initially |
 | Query and prices | [Pricing](../../core/internal/pricing/pricing.go) embeds [the table](../../core/internal/pricing/pricing.json); unknown price yields no estimate | **Adapt:** query priced subtotal and unpriced coverage separately; preserve Activity's cost contract |
-| UI | [TabRegistry](../../Sources/SpaceVibe/Shell/TabRegistry.swift) has Agents, Activity and Limits | **Adapt:** add TokenUsage as the fourth page after core/query integration |
+| UI | [TabRegistry](../../Sources/Winch/Shell/TabRegistry.swift) has Agents, Activity and Limits | **Adapt:** add TokenUsage as the fourth page after core/query integration |
 | Reference breadth | Online quotas, cloud and gamification are outside the target's requirements | **Skip:** no runtime architecture or feature expansion from TokenTracker |
 
 Reference revision: TokenTracker `a2483443ee2f1fe8d77955edccc96b21c8ac62ec`, MIT root license; ideas and fixture scenarios only, no copied code.
@@ -37,14 +37,14 @@ Source inspection established the following constraints, not measured runtime ac
 - [Compaction handling](https://github.com/xiufengsun/TokenTracker/blob/a2483443ee2f1fe8d77955edccc96b21c8ac62ec/src/lib/codex-usage-record.js#L39) and [tests](https://github.com/xiufengsun/TokenTracker/blob/a2483443ee2f1fe8d77955edccc96b21c8ac62ec/test/codex-token-usage-record.test.js#L211) identify useful cases. They do not make every reference heuristic correct.
 - [Claude dedup](https://github.com/xiufengsun/TokenTracker/blob/a2483443ee2f1fe8d77955edccc96b21c8ac62ec/src/lib/rollout.js#L3209) keeps the first usable snapshot. Do not replace the target's maxima with it.
 - [UTC half-hour buckets](https://github.com/xiufengsun/TokenTracker/blob/a2483443ee2f1fe8d77955edccc96b21c8ac62ec/src/lib/rollout.js#L4704) still lose local-day boundaries at quarter-hour timezone offsets. Preserve original timestamps instead.
-- Reference project aggregates require public-repository verification in that path and do not retain a model dimension. Use local session metadata for SpaceVibe projects; do not import that restriction.
-- Queue append and cursor generation commits are separate operations. SpaceVibe should publish rows and scan metadata in one atomic document.
+- Reference project aggregates require public-repository verification in that path and do not retain a model dimension. Use local session metadata for Winch projects; do not import that restriction.
+- Queue append and cursor generation commits are separate operations. Winch should publish rows and scan metadata in one atomic document.
 
 ## Approach
 
 ### Location and shared accounting
 
-New code follows the existing layout: planned `core/internal/tokens/` for accounting, ledger and query with adjacent Go tests; planned `Sources/SpaceVibe/TokenUsage/` for the screen and its model; planned `CoreTypesTokens.swift` under the existing shell `Core/`; Swift tests under `Tests/SpaceVibeTests/`.
+New code follows the existing layout: planned `core/internal/tokens/` for accounting, ledger and query with adjacent Go tests; planned `Sources/Winch/TokenUsage/` for the screen and its model; planned `CoreTypesTokens.swift` under the existing shell `Core/`; Swift tests under `Tests/WinchTests/`.
 These paths are proposed, not existing implementation. Use small responsibility-named files such as `counts.go`, `fold-claude.go`, `fold-codex.go`, `ledger.go`, `scan.go` and `query.go` only when their task needs them.
 The Go tokens package must not import Activity: Activity may consume its pure accounting functions, while its tools, failures and command text stay outside the ledger.
 Shared Swift chart primitives belong in the existing `Components/`, not styled inside the screen.
@@ -127,19 +127,19 @@ The shell owns presentation/filter state only; no token accounting, filesystem r
   - Verify: from `core/`, `SPACEVIBE_TEST=1 go test -count=1 ./internal/tokens ./internal/projectname ./internal/activity ./internal/pricing`, with fixed time, timezone and prices: UTC+07, +05:30, +05:45, DST, timezone change after log deletion, sessions spanning days/models, missing timestamps, empty data, no price and mixed price coverage. Existing frozen fixture values are not rewritten.
 
 - [ ] **T4 — RPC and Swift contract** (AC3, AC5, AC8, AC9)
-  - Files: existing [methods](../../core/internal/rpc/methods), [method list](../../core/internal/rpc/methods.go), [protocol](../internals/core-protocol.md), [CoreService](../../Sources/SpaceVibe/Core/CoreService.swift), [CoreClient](../../Sources/SpaceVibe/Core/CoreClient.swift), [CoreConnection](../../Sources/SpaceVibe/Core/CoreConnection.swift); new token DTOs/tests. Depends on: T3.
+  - Files: existing [methods](../../core/internal/rpc/methods), [method list](../../core/internal/rpc/methods.go), [protocol](../internals/core-protocol.md), [CoreService](../../Sources/Winch/Core/CoreService.swift), [CoreClient](../../Sources/Winch/Core/CoreClient.swift), [CoreConnection](../../Sources/Winch/Core/CoreConnection.swift); new token DTOs/tests. Depends on: T3.
   - Wire scan/query, lifecycle shutdown, cancellation, stale/pending/errors and request-correlated progress. Update the method table and test doubles as well as production callers.
-  - Add synthetic request/response examples to [RPC transcripts](../../core/testdata/rpc); extend [DTO tests](../../Tests/SpaceVibeTests/CoreTypesTests.swift). Existing transcripts advertise the complete method list during initialize: update those lists for the additive methods and inspect the diff, keeping all other legacy payloads unchanged. These protocol transcripts are distinct from the immutable files under `core/testdata/fixtures/`.
+  - Add synthetic request/response examples to [RPC transcripts](../../core/testdata/rpc); extend [DTO tests](../../Tests/WinchTests/CoreTypesTests.swift). Existing transcripts advertise the complete method list during initialize: update those lists for the additive methods and inspect the diff, keeping all other legacy payloads unchanged. These protocol transcripts are distinct from the immutable files under `core/testdata/fixtures/`.
   - Verify: `scripts/test.sh` → Go vet/tests, fixture hashes and a Swift test count above zero. Check compatibility of existing clients/transcripts, not merely new DTO decoding.
 
 - [ ] **T5 — Shared UI primitives** (AC5, AC6)
-  - Files: existing [Components](../../Sources/SpaceVibe/Components), [design tokens](../../Sources/SpaceVibe/Tokens), [gallery](../../Sources/SpaceVibe/Gallery). Depends on: T3's query shapes.
+  - Files: existing [Components](../../Sources/Winch/Components), [design tokens](../../Sources/Winch/Tokens), [gallery](../../Sources/Winch/Gallery). Depends on: T3's query shapes.
   - Reuse CLIMark, FilterChip, current layout/typography and accessible controls. Add only missing shared bar/axis/row primitives; do not import mock code or add Swift Charts.
   - Compose the approved Board arrangement using current design-language roles. New primitives land before the screen consumes them.
   - Verify: `scripts/test.sh` → style boundary, contrast, hue, pointer and relevant state checks pass; synthetic gallery rendering covers new primitives.
 
 - [ ] **T6 — Tokens page and screenshot integration** (AC5, AC6)
-  - Files: new `Sources/SpaceVibe/TokenUsage/` and Swift tests; existing [TabRegistry](../../Sources/SpaceVibe/Shell/TabRegistry.swift), [ShotRenderer](../../Sources/SpaceVibe/Gallery/ShotRenderer.swift), [fixture wrapper](../../scripts/dev-fixture.sh), [Swift workflow](../../.github/workflows/swift.yml). Depends on: T4, T5.
+  - Files: new `Sources/Winch/TokenUsage/` and Swift tests; existing [TabRegistry](../../Sources/Winch/Shell/TabRegistry.swift), [ShotRenderer](../../Sources/Winch/Gallery/ShotRenderer.swift), [fixture wrapper](../../scripts/dev-fixture.sh), [Swift workflow](../../.github/workflows/swift.yml). Depends on: T4, T5.
   - Build the spec's Board, filter chips, palette/keyboard actions and all pending/empty/partial/error/unpriced states. Add Tokens as the fourth page; preserve existing pages.
   - Register the Tokens screenshot selector and self-contained synthetic cases. New fixtures must not rewrite frozen fixture trees.
   - Run impeccable distill/clarify on the new surface. Update applicable living docs when the feature is actually wired, with code links; no claim of shipped behavior before then.
@@ -193,7 +193,7 @@ Do not compare cost or conversation_count. Preserve the spec's ±1% or stated-ca
 
 ## Handoff
 
-Checkout: `/Users/kyantran/Documents/Development/spacevibe-workspace/spacevibe-reins`, branch `main`; no task branch or PR.
+Checkout: `/Users/kyantran/Documents/Development/winch-workspace/spacevibe-reins`, branch `main`; no task branch or PR.
 Status: scout complete; this plan and the owning Tokens requirements updated in place. Implementation has not started.
 Next action: T1's synthetic matrix and behavior-preserving extraction, followed by T1a. Do not reopen the approved Board direction or add scout features outside this scope.
 Execution uses the current checkout by default, preserving unrelated work; commit only task paths. A PR requires an explicitly requested branch/worktree. The old cloud branch instruction is obsolete.

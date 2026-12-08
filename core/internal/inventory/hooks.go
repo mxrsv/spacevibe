@@ -5,11 +5,11 @@ import (
 	"strconv"
 	"strings"
 
-	"spacevibe.dev/core/internal/fsx"
-	"spacevibe.dev/core/internal/hashes"
-	"spacevibe.dev/core/internal/ojson"
-	"spacevibe.dev/core/internal/roots"
-	"spacevibe.dev/core/internal/textjs"
+	"winch.spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/hashes"
+	"winch.spacevibe.dev/core/internal/ojson"
+	"winch.spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/textjs"
 )
 
 // Hooks.
@@ -58,7 +58,7 @@ func parseHooks(config ojson.Value, cli CLI, owner *string, sourceFile string, p
 					continue
 				}
 				paths := ScriptPaths(command)
-				// Dead only when every script is known to be gone: a script under a folder SpaceVibe cannot stat
+				// Dead only when every script is known to be gone: a script under a folder Winch cannot stat
 				// may well work.
 				allMissing, anyUnknown := true, false
 				for _, p := range paths {
@@ -135,7 +135,7 @@ func timeoutOf(hook ojson.Value) *float64 {
 
 type plugin struct{ name, path string }
 
-// plugins are the enabled Claude plugins whose install folder still exists. Read-only: SpaceVibe never changes a
+// plugins are the enabled Claude plugins whose install folder still exists. Read-only: Winch never changes a
 // plugin. known is false when the set cannot be told: installed_plugins.json is there but unusable, or it lists
 // plugins while the settings file that enables them (read with settingsStatus) is unusable.
 func plugins(r roots.Roots, settings ojson.Value, settingsStatus jsonStatus, problems *[]string) (out []plugin, known bool) {

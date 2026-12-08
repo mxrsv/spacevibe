@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"spacevibe.dev/core/internal/proc"
+	"winch.spacevibe.dev/core/internal/proc"
 )
 
 // A log that exists but cannot be read is not "no rollout" / "no transcript": the row names the real problem with a

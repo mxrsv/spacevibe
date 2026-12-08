@@ -3,7 +3,7 @@ package logs
 import (
 	"bytes"
 
-	"spacevibe.dev/core/internal/textjs"
+	"winch.spacevibe.dev/core/internal/textjs"
 )
 
 // CodexForkCopyGapMs ends the copied run of a forked Codex rollout. A fork copies the parent's whole rollout into the

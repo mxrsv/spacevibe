@@ -7,7 +7,7 @@
 // result and `du` agree (CL-R6). docs/internals/clean.md holds the decisions and traps.
 package clean
 
-import "spacevibe.dev/core/internal/mutate"
+import "winch.spacevibe.dev/core/internal/mutate"
 
 // Ages are the "older than N days" buckets of the logs, in display order. A bucket holds every log last written
 // longer ago than its age, so 30 includes 90 and 180.

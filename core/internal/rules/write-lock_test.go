@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"spacevibe.dev/core/internal/mutate"
+	"winch.spacevibe.dev/core/internal/mutate"
 )
 
 // The cell write plans inside the write lock from the document it edits, and every write looks at ctx again inside the

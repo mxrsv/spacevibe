@@ -13,12 +13,12 @@ import (
 	"testing"
 	"time"
 
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/fsx"
-	"spacevibe.dev/core/internal/inventory"
-	"spacevibe.dev/core/internal/ojson"
-	"spacevibe.dev/core/internal/roots"
-	"spacevibe.dev/core/internal/usage"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/inventory"
+	"winch.spacevibe.dev/core/internal/ojson"
+	"winch.spacevibe.dev/core/internal/roots"
+	"winch.spacevibe.dev/core/internal/usage"
 )
 
 // Tests for the P1 follow-ups (G-fix.3 to G-fix.9, G-fix.16, G-fix.17). Each one fails on the Swift behavior it replaces.
@@ -35,7 +35,7 @@ func idOf(t *testing.T, r roots.Roots, name string, kind inventory.Kind, cli usa
 }
 
 // G-fix.3: a journal.json is a file anyone can edit; Undo must not move, write or remove anything outside the folders
-// SpaceVibe manages, and refuses before it changes anything.
+// Winch manages, and refuses before it changes anything.
 func TestUndoRefusesPathsOutsideTheManagedFolders(t *testing.T) {
 	h := newCopy(t)
 	r := h.r
@@ -103,7 +103,7 @@ func TestUndoStillAcceptsWhatTheEngineRecords(t *testing.T) {
 	if len(projects) == 0 {
 		t.Fatal("the fixture has no project")
 	}
-	file := filepath.Join(projects[0], ".claude", "spacevibe-test-undo.json")
+	file := filepath.Join(projects[0], ".claude", "winch-test-undo.json")
 	entry := must(EditJSON(h.r, file, "Added", nil, addRule("Read")))
 	must(Undo(h.r, entry.ID))
 	if exists(file) {

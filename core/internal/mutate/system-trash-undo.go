@@ -8,10 +8,10 @@ import (
 	"slices"
 	"strings"
 
-	"spacevibe.dev/core/internal/coreerr"
-	"spacevibe.dev/core/internal/fsx"
-	"spacevibe.dev/core/internal/ojson"
-	"spacevibe.dev/core/internal/usage"
+	"winch.spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/fsx"
+	"winch.spacevibe.dev/core/internal/ojson"
+	"winch.spacevibe.dev/core/internal/usage"
 )
 
 // The two op kinds of clean.move and their Undo. Both name the move's list (<data>/clean/<slot>.json, clean-list.go)
@@ -52,7 +52,7 @@ func parseTrashMove(op Op) (trashMove, error) {
 }
 
 // checkTrashMove is the containment rule of the op (journal.json is user-editable): the Trash folder is a direct child
-// of the Trash with the SpaceVibe Clean prefix, staging a direct child of <data>/clean named like a slot, the list that
+// of the Trash with the Winch Clean prefix, staging a direct child of <data>/clean named like a slot, the list that
 // staging path plus ".json". The list's own paths are checked when it is read (readCleanList).
 func (c *containment) checkTrashMove(op Op) error {
 	bad := fail(outsideManagedMessage, coreerr.StatusBadRequest)

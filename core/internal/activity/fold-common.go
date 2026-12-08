@@ -3,10 +3,10 @@ package activity
 import (
 	"strings"
 
-	"spacevibe.dev/core/internal/hashes"
-	"spacevibe.dev/core/internal/ojson"
-	"spacevibe.dev/core/internal/redact"
-	"spacevibe.dev/core/internal/textjs"
+	"winch.spacevibe.dev/core/internal/hashes"
+	"winch.spacevibe.dev/core/internal/ojson"
+	"winch.spacevibe.dev/core/internal/redact"
+	"winch.spacevibe.dev/core/internal/textjs"
 )
 
 // ActivityFold.swift: folds one session log (a Claude Code transcript or a Codex rollout) into a small state, one

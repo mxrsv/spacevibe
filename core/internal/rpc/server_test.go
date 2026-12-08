@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/coreerr"
 )
 
 const initLine = `{"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":1,"client":{"name":"t","version":"0"}}}` + "\n"

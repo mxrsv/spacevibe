@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/coreerr"
 )
 
 // PlainFoldersBelow checks every folder between root and the entry at rel (rel is relative to root): each one must be

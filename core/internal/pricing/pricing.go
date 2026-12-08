@@ -12,7 +12,7 @@ import (
 	"math"
 	"sync"
 
-	"spacevibe.dev/core/internal/coreerr"
+	"winch.spacevibe.dev/core/internal/coreerr"
 )
 
 //go:embed pricing.json

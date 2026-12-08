@@ -12,9 +12,9 @@ import (
 	"strings"
 	"testing"
 
-	"spacevibe.dev/core/internal/hashes"
-	"spacevibe.dev/core/internal/proc"
-	"spacevibe.dev/core/internal/textjs"
+	"winch.spacevibe.dev/core/internal/hashes"
+	"winch.spacevibe.dev/core/internal/proc"
+	"winch.spacevibe.dev/core/internal/textjs"
 )
 
 // Ported from the retired Swift core tests' ActivityTests.swift. Not ported here because their subject lives in another

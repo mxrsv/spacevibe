@@ -339,5 +339,5 @@ func (s *Server) writeLoop(w io.Writer) {
 }
 
 func (s *Server) logf(format string, args ...any) {
-	fmt.Fprintf(s.opts.Log, "spacevibe: "+format+"\n", args...)
+	fmt.Fprintf(s.opts.Log, "winch: "+format+"\n", args...)
 }
