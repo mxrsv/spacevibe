@@ -7,7 +7,7 @@ one of them is a security problem, not an ordinary bug.
 ## Reporting a vulnerability
 
 Report it privately through GitHub:
-[report a vulnerability](https://github.com/mxrsv/winch/security/advisories/new). Only the
+[report a vulnerability](https://github.com/spacevibe-lab/winch/security/advisories/new). Only the
 maintainer sees it. Do not open a public issue for a problem that is not fixed yet.
 
 Include what you can of:
@@ -31,7 +31,7 @@ Include what you can of:
 - An update that installs something not signed with the project's update key (B8).
 
 A wrong count, a missing row or a crash that changes nothing on disk is a normal bug:
-[open an issue](https://github.com/mxrsv/winch/issues/new/choose).
+[open an issue](https://github.com/spacevibe-lab/winch/issues/new/choose).
 
 ## What to expect
 

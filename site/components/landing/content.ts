@@ -5,9 +5,9 @@
  * real users. `site/tests/landing-facts.test.mjs` checks that every band has a drawing and a line per CLI.
  */
 
-// The same `mxrsv/winch` as GITHUB_REPO in scripts/release.sh (settled by the owner on 2026-11-21,
+// The same `spacevibe-lab/winch` as GITHUB_REPO in scripts/release.sh (settled by the owner on 2026-11-21,
 // SV ledger D-1). Change both together.
-export const GITHUB_URL = "https://github.com/mxrsv/winch";
+export const GITHUB_URL = "https://github.com/spacevibe-lab/winch";
 export const DOWNLOAD_URL = `${GITHUB_URL}/releases/latest`;
 export const WATCH_URL = `${GITHUB_URL}/releases`;
 

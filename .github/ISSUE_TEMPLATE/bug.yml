@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Remove real skill, project and path names you prefer not to share. If the app wrote outside
-        its own area, ran something or showed a secret, [report it privately](https://github.com/mxrsv/winch/security/advisories/new) instead.
+        its own area, ran something or showed a secret, [report it privately](https://github.com/spacevibe-lab/winch/security/advisories/new) instead.
   - type: textarea
     id: what-happened
     attributes:

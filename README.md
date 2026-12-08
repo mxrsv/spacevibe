@@ -1,6 +1,6 @@
 # Winch
 
-[![core](https://github.com/mxrsv/winch/actions/workflows/core.yml/badge.svg)](https://github.com/mxrsv/winch/actions/workflows/core.yml)
+[![core](https://github.com/spacevibe-lab/winch/actions/workflows/core.yml/badge.svg)](https://github.com/spacevibe-lab/winch/actions/workflows/core.yml)
 [![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue)](LICENSE)
 [![macOS 15+](https://img.shields.io/badge/macOS-15+-black?logo=apple)](#build-from-source)
 
@@ -49,7 +49,7 @@ Terms are fixed in [GLOSSARY.md](GLOSSARY.md): a CLI is Claude Code or Codex, an
 
 ## Contributing
 
-A bug or an idea: [open an issue](https://github.com/mxrsv/winch/issues/new/choose). A question: [Discussions](https://github.com/mxrsv/winch/discussions). A security problem goes privately, as the [security policy](SECURITY.md) describes. Pull requests are welcome; read [CONTRIBUTING](CONTRIBUTING.md) first, because the interface follows recorded decisions and the tests must never touch a real configuration.
+A bug or an idea: [open an issue](https://github.com/spacevibe-lab/winch/issues/new/choose). A question: [Discussions](https://github.com/spacevibe-lab/winch/discussions). A security problem goes privately, as the [security policy](SECURITY.md) describes. Pull requests are welcome; read [CONTRIBUTING](CONTRIBUTING.md) first, because the interface follows recorded decisions and the tests must never touch a real configuration.
 
 ## Licence
 

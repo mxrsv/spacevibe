@@ -18,7 +18,7 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Winc
 ## Rules for items here
 
 - Follow Winch's core principles in [PRODUCT.md](../PRODUCT.md), [GLOSSARY.md](../GLOSSARY.md) and [AGENTS.md](../AGENTS.md) (`S-R1`–`S-R6`): local-only data, honest numbers (never `0` for `Unmeasurable`), nothing executed, Undo on every write (except `Stop`), and SwiftUI shell owns presentation while the Go core owns reads, writes and locks.
-- Do not duplicate work already shipped on `main`. When an item changes an earlier decision (`D<n>`, `RD<n>`, `DS-R<n>`) or overlaps with an open issue (such as [#8](https://github.com/mxrsv/winch/issues/8)), tag it `decision` so the owner decides before implementation.
+- Do not duplicate work already shipped on `main`. When an item changes an earlier decision (`D<n>`, `RD<n>`, `DS-R<n>`) or overlaps with an open issue (such as [#8](https://github.com/spacevibe-lab/winch/issues/8)), tag it `decision` so the owner decides before implementation.
 
 ## Domains
 
@@ -89,9 +89,9 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Winc
   - [FocusBar.swift](../Sources/Winch/Components/FocusBar.swift) clips the 3 pt bar into a thin crescent on `.capsule` and circular buttons. → Adjust the `FocusBarMark` geometry for those shapes.
 - [ ] **BL-COMP-10** Switch reaches the minimum hit height (`DS-R5`) · `P1` `a11y` · from BL3
   - [FrameSwitch.swift](../Sources/Winch/Components/FrameSwitch.swift) is `20 pt` tall; the minimum is `24 pt`. → Wrap it in a `28 pt` hit cell with hover and press states.
-- [ ] **BL-COMP-11** `StatusBadge` primitive · `P2` `M` `ui` `decision` ([#8](https://github.com/mxrsv/winch/issues/8), `RD15`, `RD-R2`, `RD-R12`, `RD48`, `DS-R10`) · from BL6
+- [ ] **BL-COMP-11** `StatusBadge` primitive · `P2` `M` `ui` `decision` ([#8](https://github.com/spacevibe-lab/winch/issues/8), `RD15`, `RD-R2`, `RD-R12`, `RD48`, `DS-R10`) · from BL6
   - `ToneBadge` in [FilterPills.swift](../Sources/Winch/Components/FilterPills.swift) has tones but no `mono` (`LabelChip` went with the old Rules page), so scope, freshness, `Read-only`, `Dead`, `Never ran` and `Unmeasurable` are bare `·`-joined text. → Introduce `StatusBadge` (tones `.neutral`, `.attention`, `.critical`, `.ok`, `.quiet`; outlined or tinted; `isMono`) for metadata and status in rows and inspectors. Settle the unconfirmed mock choices first.
-- [ ] **BL-COMP-12** Per-CLI inspector rows replace the boxed tiles · `P2` `M` `ui` `decision` (`RD53`, [#8](https://github.com/mxrsv/winch/issues/8)) · from BL6
+- [ ] **BL-COMP-12** Per-CLI inspector rows replace the boxed tiles · `P2` `M` `ui` `decision` (`RD53`, [#8](https://github.com/spacevibe-lab/winch/issues/8)) · from BL6
   - [CLITileGrid.swift](../Sources/Winch/Components/CLITileGrid.swift) packs 5 overlapping layers into `72×60 pt` boxes with `2 pt` padding and clips large counts. → Compact rows, `[Logo 16] Name | ShareMeter + full count | Switch/Toggle`, in line with the bar comparison in [PRODUCT.md](../PRODUCT.md).
 - [ ] **BL-COMP-13** `CLILegend` explains every mark · `P2` `ui` · from BL9
   - `CLILegend` in [PopoverPanel.swift](../Sources/Winch/Components/PopoverPanel.swift) explains only `via` and `Unmeasurable`. → Add the amber `Never ran` dot, the read-only lock, the `Not supported` dash, the dimmed `Off` state and the `Last copy` note.
@@ -149,7 +149,7 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Winc
   - Ticking now happens in select mode ([EquipListCard.swift](../Sources/Winch/Skills/EquipListCard.swift)); the header's `Done` and the review's `Cancel` leave it, but no control clears the ticks while staying in select mode. → Decide whether `Done` covers it, or add a clear control to the review panel.
 - [ ] **BL-SKILLS-3** Empty `Never ran` filter says the right thing · `P1` `copy` · from BL4
   - With no row under `Never ran`, [EquipListModel.swift](../Sources/Winch/Skills/EquipListModel.swift) states "No Skill is loaded by these CLIs." → Say that every item of that kind has run.
-- [ ] **BL-SKILLS-4** `Never ran` count shows once · `P2` `ui` `decision` ([#8](https://github.com/mxrsv/winch/issues/8), `RD15`, `RD-R2`, `RD-R12`, `RD48`) · from BL6
+- [ ] **BL-SKILLS-4** `Never ran` count shows once · `P2` `ui` `decision` ([#8](https://github.com/spacevibe-lab/winch/issues/8), `RD15`, `RD-R2`, `RD-R12`, `RD48`) · from BL6
   - Skills and Subagents stack about 234 pt of chrome before row 1, repeat `N never ran` in `PageHero` and in `GroupHead` (against "a number shows once" in [PRODUCT.md](../PRODUCT.md)), and put `Never ran N` right above the most used rows in `All`. → Remove the repeated count on list pages; the 40 pt hero stays on Clean and Limits.
 - [ ] **BL-SKILLS-5** `Never ran` count follows the active filter · `P2` `bug` · from BL6
   - The audit recorded the fix only. → Scope the `neverRan` count to the active CLI filter and the search.

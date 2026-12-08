@@ -56,6 +56,6 @@ Code, comments and tests are English.
 
 ## Reporting
 
-- A bug or an idea: [open an issue](https://github.com/mxrsv/winch/issues/new/choose).
-- A question: [Discussions](https://github.com/mxrsv/winch/discussions).
+- A bug or an idea: [open an issue](https://github.com/spacevibe-lab/winch/issues/new/choose).
+- A question: [Discussions](https://github.com/spacevibe-lab/winch/discussions).
 - A security problem: privately, as the [security policy](SECURITY.md) describes.

@@ -15,7 +15,7 @@
 # checkout has other sessions' edits; a dirty tree is still refused so nothing is forgotten. Output goes to
 # build/distribution/v<version>-<sha7>/ (gitignored).
 # the repository name the owner settled on 2026-11-21 (SV ledger, D-1); shipped copies read this URL (B9)
-GITHUB_REPO="mxrsv/winch"
+GITHUB_REPO="spacevibe-lab/winch"
 
 set -euo pipefail
 
