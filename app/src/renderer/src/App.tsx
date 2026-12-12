@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 import type { CoreFailure, CoreIdentity } from '@shared/methods'
+import { SidebarProvider } from '@/components/ui/sidebar'
+import { Toaster } from '@/components/ui/sonner'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { ALL_PAGES, type PageKey } from './pages'
-import { Sidebar } from './Sidebar'
+import { AppSidebar } from './Sidebar'
 
 type CoreState = { kind: 'starting' } | { kind: 'ready'; identity: CoreIdentity } | { kind: 'failed'; message: string }
 
@@ -32,20 +35,23 @@ export function App() {
 
   const current = ALL_PAGES.find((p) => p.key === page) ?? ALL_PAGES[0]
   return (
-    <div className="app">
-      <Sidebar active={page} onSelect={setPage} />
-      <main className="main" data-page={page} data-core={core.kind}>
-        <header className="head">
-          <div>
-            <h1>{current.label}</h1>
-            <p>
-              {core.kind === 'starting' && 'Starting the engine…'}
-              {core.kind === 'ready' && `Engine ${core.identity.core.version} is running.`}
-              {core.kind === 'failed' && core.message}
-            </p>
-          </div>
-        </header>
-      </main>
-    </div>
+    <TooltipProvider>
+      <SidebarProvider className="h-full min-h-0">
+        <AppSidebar active={page} onSelect={setPage} />
+        <main className="flex min-w-0 flex-1 flex-col px-8 pb-6" data-page={page} data-core={core.kind}>
+          <header className="flex min-h-18 flex-none items-start justify-between gap-6 pt-4" data-drag>
+            <div>
+              <h1 className="h-8 text-title font-medium tracking-[-0.015em]">{current.label}</h1>
+              <p className="mt-1 leading-5 text-fg-2">
+                {core.kind === 'starting' && 'Starting the engine…'}
+                {core.kind === 'ready' && `Engine ${core.identity.core.version} is running.`}
+                {core.kind === 'failed' && core.message}
+              </p>
+            </div>
+          </header>
+        </main>
+      </SidebarProvider>
+      <Toaster />
+    </TooltipProvider>
   )
 }

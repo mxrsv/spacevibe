@@ -13,8 +13,9 @@ test('the app starts its core on the fixture home', async () => {
   })
   try {
     const page = await app.firstWindow()
-    await expect(page.locator('main.main')).toHaveAttribute('data-core', 'ready', { timeout: 20_000 })
-    await expect(page.locator('.side nav a')).toHaveCount(10)
+    await expect(page.locator('main[data-core]')).toHaveAttribute('data-core', 'ready', { timeout: 20_000 })
+    const nav = page.locator('[data-slot="sidebar-menu-button"]')
+    await expect(nav).toHaveCount(10)
 
     const isolated = await page.evaluate(() => ({
       require: typeof (globalThis as Record<string, unknown>).require,
@@ -33,8 +34,9 @@ test('the app starts its core on the fixture home', async () => {
     const rows = await page.evaluate(() => window.winch.call<{ items: unknown[] }>('loadout.rows').then((r) => r.items.length))
     expect(rows).toBeGreaterThan(0)
 
-    await page.locator('.side nav a', { hasText: 'Limits' }).click()
-    await expect(page.locator('.head h1')).toHaveText('Limits')
+    await nav.filter({ hasText: 'Limits' }).click()
+    await expect(page.locator('main h1')).toHaveText('Limits')
+    await expect(nav.filter({ hasText: 'Limits' })).toHaveAttribute('aria-current', 'page')
 
     if (process.env.WINCH_SHOT_DIR) {
       mkdirSync(process.env.WINCH_SHOT_DIR, { recursive: true })
