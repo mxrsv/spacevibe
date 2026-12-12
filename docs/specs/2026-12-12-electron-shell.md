@@ -1,0 +1,61 @@
+# Winch: replace the SwiftUI shell with an Electron shell
+
+Date: 2026-12-12
+Status: decided 2026-12-12 in two question rounds; the owner commanded the build in the same message ("tôi muốn chuyển đổi, build toàn bộ repo này bằng electron"). See `## Status` at the end.
+Parent: [PRODUCT.md](../../PRODUCT.md) (all four jobs). Supersedes the SwiftUI part of the [dark mock port spec](2026-12-05-dark-mock-to-swiftui.md); its look decisions carry over (see Requirements).
+
+## Intent
+
+- **Outcome:** Winch's window, overlays and glance widget run in Electron over the unchanged Go core; the SwiftUI shell is gone.
+- **User:** the owner first, then Claude Code and Codex users on macOS, later on Windows and Linux.
+- **Why:** one shell that can ship on several operating systems, and UI work in the same web stack as the approved HTML mocks.
+- **Success:** the Electron app, on the synthetic fixture home, shows every page of the approved dark mock set with the core's real data, every write still goes through the core and its journal, and the owner approves it by eye.
+- **Not done:** no change to the Go core's wire contract for this switch; the public site in `site/` is untouched; Windows and Linux builds come after macOS reaches parity (EL4).
+
+## Decisions
+
+| Id | Decision | Source |
+| --- | --- | --- |
+| EL1 | The shell is rebuilt in Electron, for two reasons together: running on more operating systems than macOS, and building UI faster in web technology. | owner, 2026-12-12: "cả 2" |
+| EL2 | The Go core stays as is. The Electron main process starts `winch rpc` and speaks the same JSON-RPC 2.0 over stdio the Swift shell spoke ([core-protocol.md](../internals/core-protocol.md)). Only the UI is rewritten. | owner, 2026-12-12 |
+| EL3 | Replace directly, no parallel run: the SwiftUI shell and its Swift tests are deleted, and the app may lack features until the Electron pages land. | owner, 2026-12-12: "Thay thẳng" |
+| EL4 | macOS first, to parity with what the SwiftUI shell did; Windows and Linux follow as their own phase, which includes porting the core's macOS-only parts (process reading through `ps` and `lsof`, the Trash). | owner, 2026-12-12 |
+| EL5 | The session glance widget (spec 2026-11-19) is kept, as a small always-on-top Electron window that never takes focus. Bringing the host app forward on click is macOS only at first. | owner, 2026-12-12 |
+
+## Requirements
+
+- **EL-R1. Layout.** The Electron app lives in `app/`, laid out the electron-vite way: `src/main` (window, core process, IPC), `src/preload` (the bridge), `src/renderer` (React and TypeScript). Its own `package.json` and lockfile, like `site/`.
+- **EL-R2. One core client.** One module in the main process owns the core child: spawn, line framing, `initialize`, request ids, notifications (`usage/progress`, `activity/report`, `clean/progress`), cancellation, restart after the child exits. The renderer never spawns anything and never touches Node; it calls the core only through the preload bridge, which forwards a fixed list of method names (the methods table in core-protocol.md) and nothing else.
+- **EL-R3. Security boundaries hold.** `contextIsolation` on, `nodeIntegration` off, `sandbox` on for every window; a Content Security Policy that allows no remote origin; no navigation away from the app and no new windows from content. S-R4 (the app starts only the core, plus what EL5 needs on macOS) and S-R5 (no listener, the only requests are the update check) keep their meaning; the dev server of `electron-vite dev` is a development tool, never in a built app.
+- **EL-R4. Look.** The approved dark mock set is the target, as in the port spec: PT1, PT4 (dark only), PT7 to PT10, PT-R3 to PT-R5 carry over unchanged. Tokens come from the mock's `system.md` section 1 as CSS variables in one file; screens use tokens and shared components only. PT5's Glass option is kept on macOS as Electron's sidebar vibrancy.
+- **EL-R5. Pages, in the port spec's order.** Frame skeleton first, then Skills, Inbox, Clean, Limits, Activity, Subagents, Hooks, Rules, Agents, Settings, then the shared states, overlays and compact sizes, then the glance widget (EL5).
+- **EL-R6. Tests and checks.** `scripts/test.sh` runs the Go core tests, then the app's typecheck and unit tests, then an Electron smoke test that launches the built app on a copy of the fixture home with `SPACEVIBE_TEST=1` and checks that the core answered. Screenshots for the eye come from a headless Electron run on the fixture home, the role `dev-fixture.sh --shots` had.
+- **EL-R7. Packaging and updates.** electron-builder makes the macOS app as `Winch.app` with bundle id `dev.spacevibe.winch` (B3) and the core at `Contents/Resources/core/winch`; Developer ID signing and notarization as before. Updates move from Sparkle to `electron-updater` reading GitHub releases. No Winch build has shipped yet (only the deprecated `v0.1.0` of the former product), so no installed copy needs a migration path.
+- **EL-R8. Docs follow.** The change that deletes the Swift shell also rewrites what describes it: AGENTS.md (stack, commands, B1 to B4, B8, B9, S-R4, S-R5), CLAUDE.md, PRODUCT.md's "native macOS app (Swift and SwiftUI)" line, [overview.md](../internals/overview.md), the "Swift client" section of core-protocol.md, [shell-data-flow.md](../internals/shell-data-flow.md) and the [release runbook](../operations/release.md).
+
+## Acceptance
+
+- **EL-A1.** `scripts/test.sh` passes: Go tests, app typecheck and unit tests, and the Electron smoke test.
+- **EL-A2.** For each page and state the mock draws, a headless shot at the mock's size beside `out/<name>.png` matches it in structure, order and type.
+- **EL-A3.** Every write a page offers goes through the core and returns a journal entry that Undo reverses; `build-review` passes once before the owner's eye pass.
+- **EL-A4.** The renderer has no Node access (checked by a test that `require` and `process` are undefined in it) and the bridge refuses a method outside the list.
+- **EL-A5.** The owner approves the built app by eye.
+
+## Inferred, not decided
+
+- **Stack:** electron-vite, React, TypeScript, electron-builder, electron-updater, Vitest for unit tests, Playwright's Electron driver for the smoke test and shots. Picked as the common, documented route; cheap to change before pages land.
+- **Folder name** `app/`.
+- **Delete order:** the Swift shell goes in the change right after the Electron frame talks to the core (EL3), not before, so `main` always has one app that starts.
+- **Glass** stays only on macOS (EL-R4); Windows and Linux draw Solid.
+
+## Out of scope
+
+- Any change to the Go core beyond what EL4's Windows and Linux phase needs.
+- The light theme (PT4).
+- The public site in `site/`.
+
+## Status
+
+- 2026-12-12: spec written. Next: layer 1, the `app/` scaffold with the core client, the bridge and the frame skeleton.
+
+/goal Replace the SwiftUI shell with the Electron app in `app/` over the unchanged Go core: `scripts/test.sh` passes (Go, app unit tests, Electron smoke), every mock page and state matches its shot, every write goes through the core journal, `build-review` passes, and the owner approves by eye (EL-A1 to EL-A5).
