@@ -11,8 +11,8 @@ The Go engine in `core/` (binary `winch`). Reads the CLIs' files, counts usage, 
 _Avoid_: backend, helper, daemon; engine in UI labels (docs may call the core "the engine")
 
 **Shell**:
-The SwiftUI app in `Sources/Winch`. Draws what the core reports and asks it for changes; holds no engine logic.
-_Avoid_: frontend, client (the shell's `CoreClient` is one class inside it)
+The Electron app in `app/`: the main process that starts and talks to the core, the preload bridge, and the renderer that draws what the core reports and asks it for changes. Holds no engine logic.
+_Avoid_: frontend, client (the shell's `CoreConnection` is one class inside it)
 
 ### Tools and pages
 

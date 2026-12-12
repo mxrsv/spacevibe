@@ -2,47 +2,47 @@
 
 [![core](https://github.com/spacevibe-lab/winch/actions/workflows/core.yml/badge.svg)](https://github.com/spacevibe-lab/winch/actions/workflows/core.yml)
 [![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue)](LICENSE)
-[![macOS 15+](https://img.shields.io/badge/macOS-15+-black?logo=apple)](#build-from-source)
+[![macOS 13+](https://img.shields.io/badge/macOS-13+-black?logo=apple)](#build-from-source)
 
-A native macOS app that shows and edits what Claude Code and Codex CLI are equipped with: every skill, subagent, hook and rule, joined to how often each one actually ran according to local logs. It answers three questions a pile of installed extras never does: what is never used, what one CLI has and the other lacks, and which hook command fires on which event. The full product record is [PRODUCT.md](PRODUCT.md).
+A macOS desktop app that shows and edits what Claude Code and Codex CLI are equipped with: every skill, subagent, hook and rule, joined to how often each one actually ran according to local logs. It answers three questions a pile of installed extras never does: what is never used, what one CLI has and the other lacks, and which hook command fires on which event. The full product record is [PRODUCT.md](PRODUCT.md).
 
-**Status: pre-release.** No public build exists yet. `v0.1.0` shipped under a former product name and is deprecated; it does not update to Winch ([B3, B9](AGENTS.md)).
+**Status: pre-release.** No public build exists yet. `v0.1.0` shipped under a former product name and is deprecated; it does not update to Winch ([B3, B9](AGENTS.md)). The app is being rebuilt in Electron over the unchanged Go core ([spec](docs/specs/2026-12-12-electron-shell.md)); Windows and Linux follow after macOS.
 
 ## What is in the app
 
-The shipped interface is described in the [design language](docs/DESIGN-LANGUAGE.md): three pages (Agents, Activity, Limits) plus Settings and the session widget, the same in development and distribution builds.
+Today the app is its frame only: the sidebar with every page and a page header that says whether the engine runs. No page shows data yet. The pages come back one by one in this order: Skills, Inbox, Clean, Limits, Activity, Subagents, Hooks, Rules, Agents, Settings, then the session widget ([EL-R5](docs/specs/2026-12-12-electron-shell.md)). When they are back, the app will:
 
-- **Agents**: Skills, Subagents, Hooks and Rules for both CLIs in one inventory, each row with its usage. Adding or removing is one step with Undo.
-- **Activity**: the Claude Code and Codex sessions running now, and `Stop` for one of them.
-- **Limits**: how much of each subscription usage limit window is left, from local data only, with a countdown before a 5-hour or weekly reset (lead for the weekly one in Settings > Limits).
-- **Session widget**: a small strip over every app, in a corner or edge slot you drag it to, with one state icon and CLI logo per live session; hover lists them, a click brings forward the app that runs the session. A pill beside it counts down to a limit reset. On by default, switched in Settings > Appearance.
+- list Skills, Subagents, Hooks and Rules for both CLIs in one inventory, each row with its usage, and add or remove one in one step with Undo;
+- show the Claude Code and Codex sessions running now, with `Stop` for one of them;
+- show how much of each subscription usage limit window is left, from local data only;
+- move old session logs and caches to the Trash with Clean, with Undo.
 
 ## What it does not do
 
-- It opens no network listener, and its only requests check for and download updates ([S-R5](AGENTS.md)). No account, no telemetry.
+- It opens no network listener and today makes no network request; once updates are built, checking for and downloading them will be its only requests ([S-R5](AGENTS.md)). No account, no telemetry.
 - It never executes a hook or a recorded command ([S-R4](AGENTS.md)).
 - It writes only to the skills, subagents, hooks, permission rules and status line entry of the two CLIs' configuration and to its own data folder ([where each write lands](docs/internals/mutations.md#where-each-write-lands)); it never writes MCP servers, the model, `CLAUDE.md` or `AGENTS.md`, and never reads secret values into the UI or a log ([S-R3](AGENTS.md), [PRODUCT.md](PRODUCT.md)).
 
 ## Build from source
 
-Requirements: macOS 15 or later, the Xcode Command Line Tools (Xcode itself is not needed) and Go 1.26.
+Requirements: macOS 13 or later, Go 1.26, Node.js with npm, and the Xcode Command Line Tools for `scripts/build-app.sh` (it renders the app icon; Xcode itself is not needed).
 
 | Command | Purpose |
 | --- | --- |
-| [`scripts/test.sh`](scripts/test.sh) | Go tests, then Swift tests, all against temporary folders. Never run bare `swift test` (B2) |
-| [`scripts/dev.sh`](scripts/dev.sh) | Build, sign and relaunch. It reads the real `~/.claude` and `~/.codex` unless the environment points elsewhere |
-| [`scripts/build-app.sh`](scripts/build-app.sh) | Release build into `build/Winch.app` |
+| [`scripts/test.sh`](scripts/test.sh) | Go tests, then the app's typecheck, unit tests and a smoke test of the built app, all against temporary folders |
+| [`scripts/dev.sh`](scripts/dev.sh) | Builds the core and runs the app with hot reload. It reads the real `~/.claude` and `~/.codex` unless the environment points elsewhere |
+| [`scripts/dev-fixture.sh`](scripts/dev-fixture.sh) | The same app on a synthetic home, safe for trying a write |
+| [`scripts/build-app.sh`](scripts/build-app.sh) | Packaged app into `build/electron/mac-arm64/Winch.app` |
 
-Every other command and the toolchain rules are in [AGENTS.md](AGENTS.md); the release steps are in the [release runbook](docs/operations/release.md).
+Every other command and the toolchain rules are in [AGENTS.md](AGENTS.md); why there is no release yet is in the [release runbook](docs/operations/release.md).
 
 ## Repository
 
 | Path | Holds |
 | --- | --- |
 | [`core/`](core) | The core: the Go engine, built as the `winch` binary |
-| [`Sources/Winch`](Sources/Winch) | The shell: the SwiftUI app, UI only |
-| [`Tests/WinchTests`](Tests/WinchTests) | Swift tests for app logic that needs no window |
-| [`site/`](site/README.md) | The public page for `winch.spacevibe.dev`, independent of the Swift build |
+| [`app/`](app) | The shell: the Electron app (main process, preload bridge, React renderer) and its tests |
+| [`site/`](site/README.md) | The public page for `winch.spacevibe.dev`, independent of the app's build |
 | [`docs/`](docs/README.md) | [Internals](docs/internals/README.md), the design language, the release runbook, specs and plans |
 
 Terms are fixed in [GLOSSARY.md](GLOSSARY.md): a CLI is Claude Code or Codex, and is never called an agent.
@@ -53,6 +53,6 @@ A bug or an idea: [open an issue](https://github.com/spacevibe-lab/winch/issues/
 
 ## Licence
 
-Winch is open source under [GPL-3.0-only](LICENSE) (SV18). The code is open; the Winch name and app icon are not, see the [trademark policy](TRADEMARK.md). Third-party notices are in [`Resources/Licenses`](Resources/Licenses) and in the app's About panel ([`Credits.swift`](Sources/Winch/App/Credits.swift)).
+Winch is open source under [GPL-3.0-only](LICENSE) (SV18). The code is open; the Winch name and app icon are not, see the [trademark policy](TRADEMARK.md). Third-party notices are in [`Resources/Licenses`](Resources/Licenses), which the packaged app carries in `Contents/Resources/Licenses`.
 
 Winch is an independent project. It is not affiliated with, endorsed by or sponsored by Anthropic or OpenAI; Claude Code and Codex are their products.

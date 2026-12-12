@@ -1,54 +1,23 @@
 # Release runbook
 
-How one committed revision becomes a signed, notarized DMG with a signed update feed, and what must be true before that. The rules an agent must never break are B8 and B9 in [AGENTS.md](../../AGENTS.md); this page holds the steps and the reasons. Decisions behind it: SV11, SV13 and SV14 in the [SV ledger](../specs/2026-11-07-core-port-and-spacevibe-identity-decisions.md).
+There is no release path today, so no Winch build ships (B9 in [AGENTS.md](../../AGENTS.md)). The app was rebuilt in Electron, and its update layer is not built yet ([EL-R7](../specs/2026-12-12-electron-shell.md)). Never publish a build, a tag or a GitHub release until the steps below exist. Decisions behind the identity: SV11 and SV14 in the [SV ledger](../specs/2026-11-07-core-port-and-spacevibe-identity-decisions.md).
 
-Nothing here publishes anything. [`release.sh`](../../scripts/release.sh) stops after writing the artifacts and prints the tag, the push and `gh release create`, which the owner runs by hand.
+## What exists
 
-## Before the first Winch release
+[`scripts/build-app.sh`](../../scripts/build-app.sh) packages the app with electron-builder ([`app/electron-builder.yml`](../../app/electron-builder.yml)) into `build/electron/mac-arm64/Winch.app`, with the core at `Contents/Resources/core/winch`, stamped with the app's version.
 
-These are one-time steps. Until all three are done, `release.sh` refuses; delete this section when they are.
+- **Signing.** The Developer ID identity is used when it is in the login keychain (name overridable with `SPACEVIBE_SIGNING_IDENTITY`); otherwise the build is ad-hoc signed, which is fine for development but makes macOS ask again for folder access after each rebuild. The hardened runtime is on.
+- **`--distribution`** refuses without the Developer ID identity and adds `Winch-<version>.dmg` beside the app. That DMG is not notarized, so it is for local testing only.
+- **Version.** `version` in [`app/package.json`](../../app/package.json) (0.2.0, unreleased). The app's version and the core's stamped version both come from it.
+- **Bundle id and team** are load-bearing (B3): `appId` `dev.spacevibe.winch` and the Developer ID team key macOS folder consent; changing either starts preferences and consent fresh.
 
-1. **Create the new update key.** `Resources/Info.plist` still carries the key of the old Sparkle account `dev.spacevibe.reins`, which belongs to the deprecated v0.1.0 and is never used for the new bundle. The owner creates the new pair once, with `.build/artifacts/sparkle/Sparkle/bin/generate_keys --account dev.spacevibe.winch`, pastes the printed public key into `SUPublicEDKey` in [Info.plist](../../Resources/Info.plist), and backs the private half up at once with `generate_keys --account dev.spacevibe.winch -x <file>` into the password manager. Agents never run `generate_keys`: it writes the Keychain.
-2. **Flip the signing account.** Set `SIGNING_ACCOUNT` in [`generate-update-feed.sh`](../../scripts/generate-update-feed.sh) and `SPARKLE_ACCOUNT` in [`test-update.sh`](../../scripts/test-update.sh) to `dev.spacevibe.winch`. Then delete the `DEPRECATED_UPDATE_KEY` constant and the check against it in [`check-update-key.sh`](../../scripts/check-update-key.sh).
-3. **Raise both version keys.** Info.plist holds `CFBundleShortVersionString` 0.1.0 and `CFBundleVersion` 1, the values the `v0.1.0` tag was cut from. `release.sh` derives the tag from the version and stops at "Tag v0.1.0 already exists" until the version is raised, and it refuses a build number that is not above the last tag's.
+## What the release layer still has to add
 
-## Preconditions for every release
+1. **Updates.** `electron-updater` reading the GitHub releases of `spacevibe-lab/winch`. The repository must stay public under that name once a build has shipped, or installed copies stop updating.
+2. **Notarization and stapling** of the app and the DMG. `build-app.sh` passes `-c.mac.notarize=false` today.
+3. **Release steps.** Raise `version` in `app/package.json` and commit on a clean `main`; build the distribution DMG from that committed revision; then the owner tags, pushes and runs `gh release create` by hand with the assets electron-updater needs. Agents never publish.
+4. **This page and B9** rewritten to those steps once they exist.
 
-| What | Why the script refuses without it |
-| --- | --- |
-| The tree is clean (`git status --porcelain` is empty) and the revision to ship is `HEAD` of `main` | The artifact is built from `git archive HEAD` in a temporary folder, so it equals one committed revision. The script checks the tree, not the branch name: being on `main` is the rule of B9, not something the script enforces |
-| `SUPublicEDKey` in the archived Info.plist is the new account's key | [`check-update-key.sh`](../../scripts/check-update-key.sh) runs on the archived plist before any build, signing or notarizing step and exits 1 on the deprecated key, a missing key or an empty one |
-| `CFBundleShortVersionString` names a tag that does not exist yet, and `CFBundleVersion` is a whole number above the build number of the last `v*` tag | `CFBundleVersion` is the number Sparkle compares; a build number that is not above the last one would never be offered to installed copies |
-| The Developer ID identity is in the login keychain (name overridable with `SPACEVIBE_SIGNING_IDENTITY`) | A release is signed with a secure timestamp; ad-hoc signing is for development builds only |
-| `SPACEVIBE_NOTARY_PROFILE` names a `notarytool` Keychain profile, created once with `xcrun notarytool store-credentials` (`--notarize` only) | Notarization runs through that profile |
-| The Keychain holds the private half of `SUPublicEDKey` under the signing account | [`generate-update-feed.sh`](../../scripts/generate-update-feed.sh) compares the Keychain's public key with Info.plist and writes no appcast when they differ |
+## Old copies
 
-## Steps
-
-1. Raise `CFBundleShortVersionString` and `CFBundleVersion` in [Info.plist](../../Resources/Info.plist) and commit.
-2. Optional local candidate: `scripts/release.sh --prepare`. It signs with a timestamp but does not notarize and writes no appcast; its `status.txt` says "NOT NOTARIZED". Never publish it.
-3. `SPACEVIBE_NOTARY_PROFILE=<profile> scripts/release.sh --notarize`. It runs [`build-app.sh --distribution`](../../scripts/build-app.sh) on the archived revision, notarizes and staples the app, builds and signs the DMG, notarizes and staples the DMG, and writes the signed `appcast.xml`. Anything but "Accepted" from notarization stops the release.
-4. The artifacts are in `build/distribution/<tag>-<short revision>/`: the DMG, `SHA256SUMS`, `appcast.xml`, the two notarization reports, `revision.txt` and `status.txt`. The script refuses to overwrite that folder; remove it to package the same revision again.
-5. Publish by hand, in the order the script prints: tag and push, then `gh release create <tag> <dmg> <appcast.xml>`, then download the DMG from the release page on another Mac, open it and launch the app once before announcing.
-
-## The update feed and the repository
-
-Shipped copies read the feed at `https://github.com/spacevibe-lab/winch/releases/latest/download/appcast.xml`. `GITHUB_REPO` in [`release.sh`](../../scripts/release.sh) is the one constant behind that URL. The owner settled the repository name on 2026-11-21 and the repository was renamed that day ([SV ledger](../specs/2026-11-07-core-port-and-spacevibe-identity-decisions.md#owner-answer-on-the-repo-name-2026-11-21)).
-
-- Every GitHub release carries the DMG plus an asset named exactly `appcast.xml`.
-- The repository must stay public under the name baked into shipped copies, or installed copies stop updating.
-- `SPACEVIBE_UPDATE_FEED_URL` and `SPACEVIBE_DOWNLOAD_PREFIX` override the feed URL and the download prefix for a test feed.
-- v0.1.0 copies (bundle id `dev.spacevibe.reins`) are not updated to the new app (SV11); that release stays, marked deprecated (SV14).
-
-## The update signing key
-
-The private half of `SUPublicEDKey` lives in the owner's login Keychain under the Sparkle account `dev.spacevibe.winch`.
-
-- **Never regenerate the key once a release has shipped.** Installed copies verify every update against the public key they were built with and would refuse every later update.
-- **Moving to another machine:** export with `generate_keys --account dev.spacevibe.winch -x <file>` and import with `-f <file>`.
-- **No build with the deprecated key may ship.** That is the reason `check-update-key.sh` runs first.
-- `Sparkle` is linked by the `Winch` target only, and [`build-app.sh`](../../scripts/build-app.sh) signs Sparkle's helpers inside out before the app.
-
-## Testing the update path
-
-[`scripts/test-update.sh`](../../scripts/test-update.sh) runs the whole path through a feed on 127.0.0.1: an update with a wrong signature is refused, one with the right signature installs. It needs the Developer ID identity and no running Winch.
+`v0.1.0` copies (bundle id `dev.spacevibe.reins`) are not updated to Winch (SV11); that release stays, marked deprecated (SV14). No Winch build has shipped, so no installed copy needs a migration path.

@@ -1,8 +1,8 @@
 # Rules
 
-The permission Rules of the CLIs: for Claude Code the `allow`, `ask` and `deny` entries of `settings.json` (list, add, remove, change verdict, and a capability grid derived from them, with a cell write), and for Codex a read-only summary of its permission keys. The Rules tab reads one `rules.snapshot` per scope and writes through the other `rules.*` methods. A Rule here is a permission entry (see [GLOSSARY.md](../../GLOSSARY.md)); `CLAUDE.md` and `AGENTS.md` are Instructions and no code under `core/internal` reads or writes them, so there is no import, size or token handling to document.
+The permission Rules of the CLIs: for Claude Code the `allow`, `ask` and `deny` entries of `settings.json` (list, add, remove, change verdict, and a capability grid derived from them, with a cell write), and for Codex a read-only summary of its permission keys. A shell reads one `rules.snapshot` per scope and writes through the other `rules.*` methods. A Rule here is a permission entry (see [GLOSSARY.md](../../GLOSSARY.md)); `CLAUDE.md` and `AGENTS.md` are Instructions and no code under `core/internal` reads or writes them, so there is no import, size or token handling to document.
 
-Code: [`core/internal/rules`](../../core/internal/rules); the eight `rules.*` handlers are wired in [`core/internal/rpc/methods`](../../core/internal/rpc/methods), which shares one project list with inventory. In the shell, `isEditable` in [RulesSnapshot.swift](../../Sources/Winch/Rules/RulesSnapshot.swift) decides whether a cell may be edited, and [RuleFamilies.swift](../../Sources/Winch/Rules/RuleFamilies.swift) holds the tool families judged by wide rules. The wire shape of each method is in [core-protocol.md](core-protocol.md); this page does not repeat it.
+Code: [`core/internal/rules`](../../core/internal/rules); the eight `rules.*` handlers are wired in [`core/internal/rpc/methods`](../../core/internal/rpc/methods), which shares one project list with inventory. The wire shape of each method is in [core-protocol.md](core-protocol.md); this page does not repeat it.
 
 ## Where each fact comes from
 
@@ -48,7 +48,7 @@ Write (`rules.add`, `remove`, `changeVerdict`, `changeVerdicts`, `removeMany`, `
 
 ## Failure behavior
 
-- **Unreadable is not empty.** A settings file or project folder that cannot be looked at, or a file over 16 MiB, sets `notReadable` with a fixed sentence in `problems`; Codex does the same in `warnings` (`config.toml`, the rules folder, a `.rules` file over 1 MiB). The core refuses writes through the write path; whether a cell is editable is decided by the shell (`RulesSnapshot.isEditable`: no problems, not unreadable, not mixed).
+- **Unreadable is not empty.** A settings file or project folder that cannot be looked at, or a file over 16 MiB, sets `notReadable` with a fixed sentence in `problems`; Codex does the same in `warnings` (`config.toml`, the rules folder, a `.rules` file over 1 MiB). The core refuses writes through the write path; whether a cell is editable is decided by the shell: only with no problems, not unreadable and not mixed.
 - **Invalid or wrong-shaped settings.** Not JSON, not an object, `permissions` not an object or a verdict list not an array: a problem when listing, 409 on every write and on a preview; the file is not touched and no message quotes content. A blank file lists as empty and a write treats it as `{}`.
 - **Not UTF-8.** Listing repairs the text; a write refuses (409).
 - **Project folder gone or unknown.** Unknown is 404 on every method except `rules.snapshot`, which reads global. A discovered folder deleted since is 404 when selected and a problem line when listed among several scopes. An undiscovered folder never gets a `.claude` created.
@@ -57,4 +57,4 @@ Write (`rules.add`, `remove`, `changeVerdict`, `changeVerdicts`, `removeMany`, `
 
 ## Verification
 
-`cd core && SPACEVIBE_TEST=1 go test -count=1 ./internal/rules/...` runs against temporary homes or the fixture home. `SPACEVIBE_SHOT_SCREEN=rules scripts/dev-fixture.sh --shots <dir>` writes screenshots of the Rules page on a synthetic home; it is not a test.
+`cd core && SPACEVIBE_TEST=1 go test -count=1 ./internal/rules/...` runs against temporary homes or the fixture home. `SPACEVIBE_SHOT_SCREEN=rules scripts/dev-fixture.sh --shots <dir>` writes the Rules page's shot on a synthetic home; it is not a test.

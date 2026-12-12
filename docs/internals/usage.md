@@ -1,6 +1,6 @@
 # Usage scan and pricing
 
-How the core finds out which skills, subagents and hooks ran, by reading both CLIs' session logs, and how it turns logged tokens into an estimated cost. The Agents page and its filter counts read the scan through the inventory join ([inventory.md](inventory.md)); the Activity page shows the cost of each session. The scan counts names, days and hook runs and never reads a token; tokens and cost belong to Activity, which only borrows the price table. Terms follow [GLOSSARY.md](../../GLOSSARY.md).
+How the core finds out which skills, subagents and hooks ran, by reading both CLIs' session logs, and how it turns logged tokens into an estimated cost. `loadout.rows` attaches the scan to each row through the inventory join ([inventory.md](inventory.md)); Activity reports the cost of each session. The scan counts names, days and hook runs and never reads a token; tokens and cost belong to Activity, which only borrows the price table. Terms follow [GLOSSARY.md](../../GLOSSARY.md).
 
 Code: [`core/internal/usage`](../../core/internal/usage) (line parsers, the scanner, the scan cache, aggregation), [`core/internal/logs`](../../core/internal/logs) (log discovery, line reading and the zstd stream; its offset readers serve Activity and Limits, not the scan) and [`core/internal/pricing`](../../core/internal/pricing) (the embedded price table).
 

@@ -47,11 +47,11 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Winc
 ## Frame
 
 - [x] **BL-FRAME-1** Toolbar spans the full width right of the sidebar (`RD57`) · `P1` `ui` · from BL1
-  - Superseded 2026-12-05 by the dark mock's skeleton (PT-R3): the toolbar is gone; the page header sits in the main column and the panel starts under it in [AppFrame.swift](../Sources/Winch/Shell/AppFrame.swift).
+  - Superseded 2026-12-05 by the dark mock's skeleton (PT-R3): the toolbar is gone; the page header sits in the main column and the panel starts under it in `AppFrame.swift`.
 - [x] **BL-FRAME-2** Inspector button has its own glyph · `P1` `ui` · from BL1
   - Superseded 2026-12-05 by PT-R3: the inspector button is gone; the panel is docked from 1100 pt and a sheet with its own close button below.
 - [ ] **BL-FRAME-3** List keeps keyboard focus after a page switch or a closed overlay · `P1` `bug` · from BL3
-  - Nested `.focusable()` between [AppFrame.swift](../Sources/Winch/Shell/AppFrame.swift) and [ListSelection.swift](../Sources/Winch/Components/ListSelection.swift) leaves `↑/↓/j/k/Space` dead after switching pages or closing a dialog or overlay, until the list is clicked. → Unify list focus coordination so both cases hand focus back to the active list.
+  - Nested `.focusable()` between `AppFrame.swift` and `ListSelection.swift` leaves `↑/↓/j/k/Space` dead after switching pages or closing a dialog or overlay, until the list is clicked. → Unify list focus coordination so both cases hand focus back to the active list.
 - [ ] **BL-FRAME-4** Selected row scrolls into view · `P1` `bug` · from BL3
   - None of the 8 redesign pages wraps its list in `ScrollViewReader`, so arrow traversal and glance widget deep links never bring the selected row into view. → Add `ScrollViewReader` with `scrollTo(selection)` to all 8 lists.
 - [ ] **BL-FRAME-5** Glass sidebar cutout animates with the sidebar on `⌃⌘S` · `P1` `ui` · from BL2
@@ -59,48 +59,48 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Winc
 - [ ] **BL-FRAME-6** No traffic-light clearance in full screen · `P1` `ui` · from BL2
   - The audit recorded the fix only. → Drop the clearance for the window buttons in full screen.
 - [ ] **BL-FRAME-7** Sidebar items say what their number means and show `⌘1–⌘8` · `P2` `ui` · from BL7
-  - `SidebarNavItem` in [SidebarParts.swift](../Sources/Winch/Components/SidebarParts.swift) renders bare numbers with no tooltip and no shortcut. → Add a tooltip per item and the `⌘1–⌘8` shortcuts.
+  - `SidebarNavItem` in `SidebarParts.swift` renders bare numbers with no tooltip and no shortcut. → Add a tooltip per item and the `⌘1–⌘8` shortcuts.
 - [ ] **BL-FRAME-8** Hide `0` counts in the sidebar · `P2` `ui` `decision` (`RD10`) · from BL7
   - The sidebar shows `0` on 6 pages. → Owner call: hide a `0` count or keep it.
 - [ ] **BL-FRAME-9** `⌘K`: Command Palette or Inbox `Keep` · `P2` `feature` `decision` (`RD39`, [GLOSSARY.md](../GLOSSARY.md)) · from BL7
   - `AppCommandPalette` was wired only in v5 and was deleted at the cut-over (RB-X1; it is in git history before 2026-11-30), while `⌘K` triggers Inbox `Keep` in the redesign. → Owner call: build a Command Palette on the design-system tokens and move Inbox `Keep` to `⇧⌘K`, or drop the Command Palette idea for good.
 - [ ] **BL-FRAME-10** Window button observer is released · `P4` `refactor` · from housekeeping
-  - The audit recorded the fix only. → Add `deinit { stopObserving() }` to [FrameWindowButtons.swift](../Sources/Winch/Shell/FrameWindowButtons.swift).
+  - The audit recorded the fix only. → Add `deinit { stopObserving() }` to `FrameWindowButtons.swift`.
 
 ## Components
 
 - [x] **BL-COMP-1** One `PageHeader`, aligned to the top (`RD58`) · `P1` `ui` · from BL1
   - Superseded by the dark mock port (PT-R4): every page's hero row is `HeroTileRow`, aligned to the top, and `PageHeader` is deleted.
 - [ ] **BL-COMP-2** Hero line height and gap · `P1` `ui` · from BL1
-  - The audit recorded the fix only. → Raise `TypeRole.hero` line height from `44` to `48` in [TypeRole.swift](../Sources/Winch/Tokens/TypeRole.swift) and the `PageHero` gap from `step2` to `step4`.
+  - The audit recorded the fix only. → Raise `TypeRole.hero` line height from `44` to `48` in `TypeRole.swift` and the `PageHero` gap from `step2` to `step4`.
 - [x] **BL-COMP-3** One surface per popover · `P1` `ui` · from BL2
   - Shipped with the overlays of the dark mock port (layer 4a): every menu is a `MenuCard` placed by `.anchoredOverlay(...)`, so no system popover adds its own chrome.
 - [ ] **BL-COMP-4** Solid inspector stands on `groupSurface` (`DS-R1`) · `P1` `ui` · from BL2
-  - [FrameSurfaces.swift](../Sources/Winch/Components/FrameSurfaces.swift) paints the Solid-look inspector with `canvasSurface`, so `tileLogoDisc` and `tileCheckDisc` read as mismatched stickers. → Use `ColorRole.groupSurface`.
+  - `FrameSurfaces.swift` paints the Solid-look inspector with `canvasSurface`, so `tileLogoDisc` and `tileCheckDisc` read as mismatched stickers. → Use `ColorRole.groupSurface`.
 - [ ] **BL-COMP-5** Glass stays on the sidebar, toolbar and overlays (`DS-R8`) · `P1` `ui` · from BL2
-  - [PushButtonStyle.swift](../Sources/Winch/Components/PushButtonStyle.swift) and [FrameSegmentedControl.swift](../Sources/Winch/Components/FrameSegmentedControl.swift) gate `.glassEffect` on control size only, which leaks Glass into `DialogSheet`, `PerCLISheet` and `SettingsPanes`. → Add `@Environment(\.controlSurface)` (`.toolbar` or `.content`, default `.content`; only `FrameToolbar` sets `.toolbar`) and make `FrameGlassSurface` paint `solid` when `when: false`.
+  - `PushButtonStyle.swift` and `FrameSegmentedControl.swift` gate `.glassEffect` on control size only, which leaks Glass into `DialogSheet`, `PerCLISheet` and `SettingsPanes`. → Add `@Environment(\.controlSurface)` (`.toolbar` or `.content`, default `.content`; only `FrameToolbar` sets `.toolbar`) and make `FrameGlassSurface` paint `solid` when `when: false`.
 - [ ] **BL-COMP-6** Group surface has an edge under Increase Contrast · `P1` `a11y` · from BL2
   - The audit recorded the fix only. → Add the `controlEdge` hairline to `GroupSurfaceGround`.
 - [ ] **BL-COMP-7** Sticky group headers have a bottom hairline · `P1` `ui` · from BL2
   - The audit recorded the fix only. → Add a bottom hairline to sticky `RowGroup` headers.
 - [ ] **BL-COMP-8** Search field has a clear button · `P1` `ui` · from BL3
-  - The header search ([PageTitleBar.swift](../Sources/Winch/Components/PageTitleBar.swift) `HeaderSearchBox`) has no `×`; `Esc` already clears it and gives focus back to the list. → Add the `×`.
+  - The header search (`PageTitleBar.swift` `HeaderSearchBox`) has no `×`; `Esc` already clears it and gives focus back to the list. → Add the `×`.
 - [ ] **BL-COMP-9** Focus bar fits round controls · `P1` `ui` · from BL3
-  - [FocusBar.swift](../Sources/Winch/Components/FocusBar.swift) clips the 3 pt bar into a thin crescent on `.capsule` and circular buttons. → Adjust the `FocusBarMark` geometry for those shapes.
+  - `FocusBar.swift` clips the 3 pt bar into a thin crescent on `.capsule` and circular buttons. → Adjust the `FocusBarMark` geometry for those shapes.
 - [ ] **BL-COMP-10** Switch reaches the minimum hit height (`DS-R5`) · `P1` `a11y` · from BL3
-  - [FrameSwitch.swift](../Sources/Winch/Components/FrameSwitch.swift) is `20 pt` tall; the minimum is `24 pt`. → Wrap it in a `28 pt` hit cell with hover and press states.
+  - `FrameSwitch.swift` is `20 pt` tall; the minimum is `24 pt`. → Wrap it in a `28 pt` hit cell with hover and press states.
 - [ ] **BL-COMP-11** `StatusBadge` primitive · `P2` `M` `ui` `decision` ([#8](https://github.com/spacevibe-lab/winch/issues/8), `RD15`, `RD-R2`, `RD-R12`, `RD48`, `DS-R10`) · from BL6
-  - `ToneBadge` in [FilterPills.swift](../Sources/Winch/Components/FilterPills.swift) has tones but no `mono` (`LabelChip` went with the old Rules page), so scope, freshness, `Read-only`, `Dead`, `Never ran` and `Unmeasurable` are bare `·`-joined text. → Introduce `StatusBadge` (tones `.neutral`, `.attention`, `.critical`, `.ok`, `.quiet`; outlined or tinted; `isMono`) for metadata and status in rows and inspectors. Settle the unconfirmed mock choices first.
+  - `ToneBadge` in `FilterPills.swift` has tones but no `mono` (`LabelChip` went with the old Rules page), so scope, freshness, `Read-only`, `Dead`, `Never ran` and `Unmeasurable` are bare `·`-joined text. → Introduce `StatusBadge` (tones `.neutral`, `.attention`, `.critical`, `.ok`, `.quiet`; outlined or tinted; `isMono`) for metadata and status in rows and inspectors. Settle the unconfirmed mock choices first.
 - [ ] **BL-COMP-12** Per-CLI inspector rows replace the boxed tiles · `P2` `M` `ui` `decision` (`RD53`, [#8](https://github.com/spacevibe-lab/winch/issues/8)) · from BL6
-  - [CLITileGrid.swift](../Sources/Winch/Components/CLITileGrid.swift) packs 5 overlapping layers into `72×60 pt` boxes with `2 pt` padding and clips large counts. → Compact rows, `[Logo 16] Name | ShareMeter + full count | Switch/Toggle`, in line with the bar comparison in [PRODUCT.md](../PRODUCT.md).
+  - `CLITileGrid.swift` packs 5 overlapping layers into `72×60 pt` boxes with `2 pt` padding and clips large counts. → Compact rows, `[Logo 16] Name | ShareMeter + full count | Switch/Toggle`, in line with the bar comparison in [PRODUCT.md](../PRODUCT.md).
 - [ ] **BL-COMP-13** `CLILegend` explains every mark · `P2` `ui` · from BL9
-  - `CLILegend` in [PopoverPanel.swift](../Sources/Winch/Components/PopoverPanel.swift) explains only `via` and `Unmeasurable`. → Add the amber `Never ran` dot, the read-only lock, the `Not supported` dash, the dimmed `Off` state and the `Last copy` note.
+  - `CLILegend` in `PopoverPanel.swift` explains only `via` and `Unmeasurable`. → Add the amber `Never ran` dot, the read-only lock, the `Not supported` dash, the dimmed `Off` state and the `Last copy` note.
 - [ ] **BL-COMP-14** CLI toggle strip grows with its lines · `P3` `ui` · from BL13
   - `CLILogoToggle.swift` was deleted with the Skills body of the dark mock port; the row's agent strip is now `AgentLogoStrip` in a fixed 40 pt row. → Check that strip at 11 or more agents, or close the item.
 - [ ] **BL-COMP-15** One icon renderer · `P4` `refactor` · from housekeeping
-  - [FrameGlyph.swift](../Sources/Winch/Components/FrameGlyph.swift) duplicates the icon rendering. → Collapse it into `WinchIcon(frame:size:)` and restore `.accessibilityAddTraits(.isImage)`.
+  - `FrameGlyph.swift` duplicates the icon rendering. → Collapse it into `WinchIcon(frame:size:)` and restore `.accessibilityAddTraits(.isImage)`.
 - [ ] **BL-COMP-16** `FrameRowAction` carries a loading state · `P4` `refactor` · from housekeeping
-  - `HooksRowActionButtons` duplicates [FrameRowActions.swift](../Sources/Winch/Shell/FrameRowActions.swift), and the Activity row `Stop…` gives no loading feedback. → Add `isLoading: Bool = false` to `FrameRowAction`, delete the two duplicates, and use it on `Stop…`.
+  - `HooksRowActionButtons` duplicates `FrameRowActions.swift`, and the Activity row `Stop…` gives no loading feedback. → Add `isLoading: Bool = false` to `FrameRowAction`, delete the two duplicates, and use it on `Stop…`.
 - [ ] **BL-COMP-17** One `Try Again` button · `P4` `refactor` · from housekeeping
   - 4 `Try Again` buttons differ. → Unify them into `FrameTryAgainButton`.
 - [ ] **BL-COMP-18** Shared clipboard, day and path helpers · `P4` `refactor` · from housekeeping
@@ -114,51 +114,51 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Winc
 - [x] **BL-COMP-22** `.pending` looks the same in both usage cells · `P4` `ui` · from housekeeping
   - `SessionsCell.swift` was deleted with the Skills body of the dark mock port; Skills and Subagents draw `.pending` as skeleton rows, and `RunsCell` rendered it differently. → Align them. Shipped with the Hooks body of the dark mock port: `RunsCell` is deleted and a Hook row draws `.pending` as a skeleton block too.
 - [ ] **BL-COMP-23** Pace tick lives in `ShareMeter` · `P4` `refactor` · from housekeeping
-  - `WindowMeter` draws its own pace tick. → Merge it into [ShareMeter.swift](../Sources/Winch/Components/ShareMeter.swift).
+  - `WindowMeter` draws its own pace tick. → Merge it into `ShareMeter.swift`.
 - [ ] **BL-COMP-24** Button size reaches the label through the environment · `P4` `refactor` · from housekeeping
   - The audit recorded the fix only. → Propagate `PushButtonStyle.Size` into `PushButtonLabel` via `@Environment`.
 - [ ] **BL-COMP-25** `StatusBanner` surface and progress · `P4` `bug` · from housekeeping
-  - [StatusBanner.swift](../Sources/Winch/Components/StatusBanner.swift) mishandles `.groupSurface()` and `progress: nil`. → Fix both.
+  - `StatusBanner.swift` mishandles `.groupSurface()` and `progress: nil`. → Fix both.
 - [ ] **BL-COMP-26** `InspectorFact.id` is unique · `P4` `bug` · from housekeeping
   - The audit recorded the fix only. → Make `InspectorFact.id` unique.
 - [ ] **BL-COMP-27** `InspectorTitle` aligns to the top · `P4` `ui` · from housekeeping
   - The audit recorded the fix only. → Align `InspectorTitle` to `.top`.
 - [ ] **BL-COMP-28** Text input takes its corner from the look · `P4` `refactor` · from housekeeping
-  - The audit recorded the fix only. → Use `RadiusRole.controlCorner(look)` in [TextInputField.swift](../Sources/Winch/Components/TextInputField.swift).
+  - The audit recorded the fix only. → Use `RadiusRole.controlCorner(look)` in `TextInputField.swift`.
 
 ## Inbox
 
 - [ ] **BL-INBOX-1** Keeping the first Balance finding no longer hides the rest · `P1` `bug` · from BL4
-  - [Findings.swift](../Sources/Winch/Shell/Findings.swift) picks one Balance finding before it filters `facts.kept`, so keeping that one hides every other Balance gap for good. → Filter the kept Balance ids inside `Findings.balance`.
+  - `Findings.swift` picks one Balance finding before it filters `facts.kept`, so keeping that one hides every other Balance gap for good. → Filter the kept Balance ids inside `Findings.balance`.
 - [x] **BL-INBOX-2** Selected row does not draw `Keep` over the evidence · `P1` `bug` · from BL4
   - A selected row in `FindingRowContent.swift` drew a transparent `Keep` over the `evidence` column. Shipped 2026-12-05: the dark mock's Inbox rows carry no buttons; Keep sits in the panel.
 - [ ] **BL-INBOX-3** `Remove` selects the next row · `P1` `bug` · from BL4
-  - `Remove` in [InboxRegion.swift](../Sources/Winch/Inbox/InboxRegion.swift) jumps the selection back to row 0. → Advance with `CurrentRow.neighbour`.
+  - `Remove` in `InboxRegion.swift` jumps the selection back to row 0. → Advance with `CurrentRow.neighbour`.
 - [ ] **BL-INBOX-4** Inbox and Skills share one inspector · `P2` `M` `refactor` · from BL9
-  - [InboxPanel.swift](../Sources/Winch/Inbox/InboxPanel.swift) now draws Skills' agent rows (`EquipPanelFacts.agents`) and offers Keep and Remove on every kind, but it still drops `SharedFileConfirmation` ("Copy first, then remove") and spins every agent row of the item on one click. → Share one tile-toggle handler with [EquipPanel.swift](../Sources/Winch/Skills/EquipPanel.swift).
+  - `InboxPanel.swift` now draws Skills' agent rows (`EquipPanelFacts.agents`) and offers Keep and Remove on every kind, but it still drops `SharedFileConfirmation` ("Copy first, then remove") and spins every agent row of the item on one click. → Share one tile-toggle handler with `EquipPanel.swift`.
 - [ ] **BL-INBOX-5** `Balance is off` opens Settings · `P2` `ui` · from BL9
-  - [InboxListCard.swift](../Sources/Winch/Inbox/InboxListCard.swift) says nothing when Balance is off (fewer than two pins), so the owner cannot tell why no Balance group shows. → Add an `Open Settings › CLIs` line.
+  - `InboxListCard.swift` says nothing when Balance is off (fewer than two pins), so the owner cannot tell why no Balance group shows. → Add an `Open Settings › CLIs` line.
 - [ ] **BL-INBOX-6** Remove dead `InboxWording.removableMembers` · `P4` `refactor` · from housekeeping
   - Nothing calls it. → Delete it.
 
 ## Skills and Subagents
 
 - [x] **BL-SKILLS-1** `Space` ticks a row · `P1` `bug` · from BL3
-  - [EquipListCard.swift](../Sources/Winch/Skills/EquipListCard.swift) now ticks the selected row on `Space` in select mode, as Inbox and Clean do.
+  - `EquipListCard.swift` now ticks the selected row on `Space` in select mode, as Inbox and Clean do.
 - [ ] **BL-SKILLS-2** `Clear Selection` is reachable · `P1` `bug` · from BL4
-  - Ticking now happens in select mode ([EquipListCard.swift](../Sources/Winch/Skills/EquipListCard.swift)); the header's `Done` and the review's `Cancel` leave it, but no control clears the ticks while staying in select mode. → Decide whether `Done` covers it, or add a clear control to the review panel.
+  - Ticking now happens in select mode (`EquipListCard.swift`); the header's `Done` and the review's `Cancel` leave it, but no control clears the ticks while staying in select mode. → Decide whether `Done` covers it, or add a clear control to the review panel.
 - [ ] **BL-SKILLS-3** Empty `Never ran` filter says the right thing · `P1` `copy` · from BL4
-  - With no row under `Never ran`, [EquipListModel.swift](../Sources/Winch/Skills/EquipListModel.swift) states "No Skill is loaded by these CLIs." → Say that every item of that kind has run.
+  - With no row under `Never ran`, `EquipListModel.swift` states "No Skill is loaded by these CLIs." → Say that every item of that kind has run.
 - [ ] **BL-SKILLS-4** `Never ran` count shows once · `P2` `ui` `decision` ([#8](https://github.com/spacevibe-lab/winch/issues/8), `RD15`, `RD-R2`, `RD-R12`, `RD48`) · from BL6
   - Skills and Subagents stack about 234 pt of chrome before row 1, repeat `N never ran` in `PageHero` and in `GroupHead` (against "a number shows once" in [PRODUCT.md](../PRODUCT.md)), and put `Never ran N` right above the most used rows in `All`. → Remove the repeated count on list pages; the 40 pt hero stays on Clean and Limits.
 - [ ] **BL-SKILLS-5** `Never ran` count follows the active filter · `P2` `bug` · from BL6
   - The audit recorded the fix only. → Scope the `neverRan` count to the active CLI filter and the search.
 - [ ] **BL-SKILLS-6** Scanning banner shows progress · `P2` `ui` · from BL8
-  - [FrameStore.swift](../Sources/Winch/Shell/FrameStore.swift) passes `progress: nil` to `usage.scan`, so the banner is indeterminate. → Wire `usage/progress` (`done / total`) into it.
+  - `FrameStore.swift` passes `progress: nil` to `usage.scan`, so the banner is indeterminate. → Wire `usage/progress` (`done / total`) into it.
 - [ ] **BL-SKILLS-7** `Never ran` names its evidence window · `P2` `ui` · from BL8
   - `FrameStore` discards `UsageResult` (`sessions`, `windows.oldest/newest`, `files`), so the user cannot see what `Never ran` was counted across. → Show a quiet footnote, for example "Counted across 1,240 sessions since Oct 2025".
 - [ ] **BL-SKILLS-8** Daily usage sparkline in the inspector · `P2` `ui` · from BL8
-  - [cli-cells.go](../core/internal/inventory/cli-cells.go) already sends `cliCells[].days`; [EquipPanel.swift](../Sources/Winch/Skills/EquipPanel.swift) never draws it. → Add a compact neutral-bar sparkline. No core change.
+  - [cli-cells.go](../core/internal/inventory/cli-cells.go) already sends `cliCells[].days`; `EquipPanel.swift` never draws it. → Add a compact neutral-bar sparkline. No core change.
 - [ ] **BL-SKILLS-9** `Show in Finder` per file · `P2` `ui` · from BL9
   - `Show in Finder` opens only `items.first?.path`. → Offer it for each file.
 - [ ] **BL-SKILLS-10** Read-only preview of `SKILL.md` and subagent files · `P2` `M` `feature` · from BL9
@@ -179,9 +179,9 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Winc
 - [x] **BL-HOOKS-3** `Script missing` wins over 7-day errors · `P1` `bug` · from BL4
   - `statusLine` let `errorsLastWeek` hide a `dead` hook. → Check `.dead` first. Shipped: a dead Hook carries the missing-script marker in the list and the panel checks dead before failing.
 - [x] **BL-HOOKS-4** Sidebar severity matches the rows · `P1` `bug` · from BL4
-  - [FrameWorld.swift](../Sources/Winch/Shell/FrameWorld.swift) marked the sidebar Hooks item `.critical` when the rows were only `neverRan`. → Use `.attention` when no hook is dead. Shipped: the Hooks figure is the dead Hooks (the page's hero), critical only when one is dead.
+  - `FrameWorld.swift` marked the sidebar Hooks item `.critical` when the rows were only `neverRan`. → Use `.attention` when no hook is dead. Shipped: the Hooks figure is the dead Hooks (the page's hero), critical only when one is dead.
 - [ ] **BL-HOOKS-5** 7-day runs and errors sparkline in the inspector · `P2` `ui` · from BL8
-  - `cliCells[].last7Days` is on the wire; the Hooks panel ([HooksPanel.swift](../Sources/Winch/Hooks/HooksPanel.swift)) shows only its error total. → Add a compact neutral-bar sparkline. No core change.
+  - `cliCells[].last7Days` is on the wire; the Hooks panel (`HooksPanel.swift`) shows only its error total. → Add a compact neutral-bar sparkline. No core change.
 - [ ] **BL-HOOKS-6** Reveal a hook's script in Finder · `P2` `ui` · from BL9
   - `hook.paths` is returned by [types.go](../core/internal/inventory/types.go) and not shown, dead paths included; the panel's `Reveal in Finder` shows only the settings file. → Show the script paths and reveal the script.
 - [ ] **BL-HOOKS-7** Inspector shows `timeout`, `async`, `skillOverride` and read-only · `P2` `ui` · from BL9
@@ -192,28 +192,28 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Winc
 ## Rules
 
 - [x] **BL-RULES-1** Projects with the same folder name are reachable · `P1` `bug` · from BL4
-  - The Project menu matched projects by basename, so `~/work/web` and `~/personal/web` collided. → Each file row of [RulesListCard.swift](../Sources/Winch/Rules/RulesListCard.swift) is keyed by its full `dir` path.
+  - The Project menu matched projects by basename, so `~/work/web` and `~/personal/web` collided. → Each file row of `RulesListCard.swift` is keyed by its full `dir` path.
 - [x] **BL-RULES-2** Capabilities grid stays on an empty scope · `P2` `ui` `decision` (`RD-R13`) · from BL10
-  - The old list hid the grid when a writable project scope had 0 rules. → [RulesPanel.swift](../Sources/Winch/Rules/RulesPanel.swift) shows "What this file permits" for every readable file.
+  - The old list hid the grid when a writable project scope had 0 rules. → `RulesPanel.swift` shows "What this file permits" for every readable file.
 - [ ] **BL-RULES-3** A capability row filters the rules behind it · `P2` `M` `feature` · from BL10
   - A `Mixed` cell explains the conflict as "any: / scoped: / own:" and cannot show the rules that cause it. → Clicking a capability row filters or highlights its rules, with the conflict in plain English.
 - [ ] **BL-RULES-4** Add sheet warns before a whole-tool `Allow` · `P2` `ui` · from BL10
-  - [RulesAddSheet.swift](../Sources/Winch/Rules/RulesAddSheet.swift) does not warn before the write. → Show the `Whole tool` warning live, with clickable pattern examples.
+  - `RulesAddSheet.swift` does not warn before the write. → Show the `Whole tool` warning live, with clickable pattern examples.
 - [x] **BL-RULES-5** Header CLI summary lines are links · `P2` `ui` · from BL10
   - The `Codex` summary in the header could not be clicked. → Codex is a row of the file list that opens its read-only summary.
 - [x] **BL-RULES-6** Project menu flags a project with a wide allow · `P2` `ui` · from BL10
   - "1 in a project" did not say which project. → Each file row shows its wide allows in amber.
 - [ ] **BL-RULES-7** Bulk Allow, Ask or Deny · `P2` `M` `feature` · from BL10
-  - `rules.changeVerdicts` drives the panel's `Change N Wide Allows to Ask` only; select mode in [RulesPanel.swift](../Sources/Winch/Rules/RulesPanel.swift) offers Remove, no bulk Allow, Ask or Deny. → Add them: one Journal entry, one Undo.
+  - `rules.changeVerdicts` drives the panel's `Change N Wide Allows to Ask` only; select mode in `RulesPanel.swift` offers Remove, no bulk Allow, Ask or Deny. → Add them: one Journal entry, one Undo.
 - [ ] **BL-RULES-8** Codex page shows the full settings · `P2` `ui` · from BL10
-  - [codex.go](../core/internal/rules/codex.go) returns `profiles`, `granular`, `writableRoots` and `projects`; [RulesReadOnlyPage.swift](../Sources/Winch/Rules/RulesReadOnlyPage.swift) shows none of them. → Render them.
+  - [codex.go](../core/internal/rules/codex.go) returns `profiles`, `granular`, `writableRoots` and `projects`; `RulesReadOnlyPage.swift` shows none of them. → Render them.
 - [x] **BL-RULES-9** `toggleAll` keeps ticks outside the search · `P4` `bug` · from housekeeping
-  - `toggleAll` dropped the ticks the search hid. → It went with the old rule table; [RulesPageState.swift](../Sources/Winch/Rules/RulesPageState.swift) ticks one rule at a time.
+  - `toggleAll` dropped the ticks the search hid. → It went with the old rule table; `RulesPageState.swift` ticks one rule at a time.
 
 ## Clean
 
 - [ ] **BL-CLEAN-1** Lock popover leads to Activity · `P2` `ui` · from BL9
-  - The lock popover is gone: the panel in [CleanPanel.swift](../Sources/Winch/Clean/CleanPanel.swift) shows the core's sentence and `In Use by N Sessions`, which opens Activity, with the session selected when one holds the lock. Left: when several sessions hold it, Activity opens unfiltered. → List the holding sessions in the panel as clickable rows (capped at 5).
+  - The lock popover is gone: the panel in `CleanPanel.swift` shows the core's sentence and `In Use by N Sessions`, which opens Activity, with the session selected when one holds the lock. Left: when several sessions hold it, Activity opens unfiltered. → List the holding sessions in the panel as clickable rows (capped at 5).
 - [x] **BL-CLEAN-2** `⌘F` search · `P3` `feature` · from BL13
   - Clean has no search. → Enable `⌘F`.
 - [x] **BL-CLEAN-3** Equipment rows sort by size · `P3` `ui` · from BL13
@@ -230,7 +230,7 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Winc
 ## Limits
 
 - [ ] **BL-LIMITS-1** Install command is visible before it is copied · `P2` `ui` · from BL11
-  - [LimitsFrame.swift](../Sources/Winch/Limits/LimitsFrame.swift) hides the status-line install command behind a blind `Copy Install Command`. → Show a read-only `CommandBlock` above the button; it stays copy-only (`S-R4`, `RD24`).
+  - `LimitsFrame.swift` hides the status-line install command behind a blind `Copy Install Command`. → Show a read-only `CommandBlock` above the button; it stays copy-only (`S-R4`, `RD24`).
 - [ ] **BL-LIMITS-2** Stale readings do not read `Unmeasurable` · `P2` `ui` `decision` (`RD-R2`, `RD30`) · from BL11
   - When every window is stale (over 6 h) the hero tile shows `?` and `Unmeasurable` right above readable rows. → Show "Last reading Nh ago" and the `/usage` refresh hint.
 - [x] **BL-LIMITS-3** Countdown and pace note agree · `P2` `bug` · from BL11
@@ -241,9 +241,9 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Winc
 ## Activity
 
 - [x] **BL-ACT-1** `Show Terminal` on a session row · `P1` `bug` · from BL4
-  - [ActivityPage.swift](../Sources/Winch/Activity/ActivityPage.swift) omits `Show Terminal` (`⇧⌘T`) from `actions(for: ActivitySessionRow)`, so the destructive `Stop…` is the only row, context, Item and overlay action on a `Waiting` session. → Add it, first on `Waiting`.
+  - `ActivityPage.swift` omits `Show Terminal` (`⇧⌘T`) from `actions(for: ActivitySessionRow)`, so the destructive `Stop…` is the only row, context, Item and overlay action on a `Waiting` session. → Add it, first on `Waiting`.
 - [x] **BL-ACT-2** No blank line under a tool with no target · `P1` `bug` · from BL4
-  - `toolBlock` in [ActivityPageData.swift](../Sources/Winch/Activity/ActivityPageData.swift) appends an empty line when `target` is empty. → Drop it.
+  - `toolBlock` in `ActivityPageData.swift` appends an empty line when `target` is empty. → Drop it.
 - [x] **BL-ACT-3** Failure rows have a tooltip and `Dismiss` in their menus · `P1` `ui` · from BL4
   - The old `ActivityFailuresList.swift` had no hover tooltip and no `Dismiss` in the context and Item menus. → Add `.help` and the action.
 - [ ] **BL-ACT-4** A hook failure links to Hooks · `P2` `ui` · from BL9
@@ -257,12 +257,12 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Winc
 - [ ] **BL-ACT-8** Narrow Activity keeps `Current tool` · `P2` `ui` · from BL11
   - The column disappears at narrow widths. → Fold it under the row instead.
 - [x] **BL-ACT-9** Stop alert uses the singular for one session · `P2` `copy` · from BL11
-  - [StopAlert.swift](../Sources/Winch/Components/StopAlert.swift) used plural copy for 1 session. → Add the singular.
+  - `StopAlert.swift` used plural copy for 1 session. → Add the singular.
 
 ## Settings
 
 - [ ] **BL-SET-1** CLIs pane shows a skeleton while loading · `P2` `ui` · from BL11
-  - [SettingsPanes.swift](../Sources/Winch/Settings/SettingsPanes.swift) flashes "No CLIs yet" before the data arrives. → Show loading skeletons.
+  - `SettingsPanes.swift` flashes "No CLIs yet" before the data arrives. → Show loading skeletons.
 - [ ] **BL-SET-2** Disabled `Show` and `Balance` switches say why · `P2` `ui` · from BL11
   - They have no tooltip. → Add one.
 - [ ] **BL-SET-3** Copy toast names what was copied · `P2` `copy` · from BL11
@@ -275,11 +275,11 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Winc
 ## Undo and Journal
 
 - [ ] **BL-UNDO-1** Toasts in the Journal window keep their width · `P1` `bug` · from BL1
-  - [JournalWindow.swift](../Sources/Winch/Settings/JournalWindow.swift) uses the default `windowMargin: 160` inside a `660 pt` window, which crushes toasts to `340 pt`. → Pass `BlockRole.settingsToastWindowMargin` to `FrameToastHost`.
+  - `JournalWindow.swift` uses the default `windowMargin: 160` inside a `660 pt` window, which crushes toasts to `340 pt`. → Pass `BlockRole.settingsToastWindowMargin` to `FrameToastHost`.
 - [ ] **BL-UNDO-2** `Edit › Undo` names the write · `P2` `ui` · from BL7
-  - The menu item in [FrameCommands.swift](../Sources/Winch/Shell/FrameCommands.swift) is a static "Undo" and is never disabled. → Show "Undo: <label>", disabled when there is nothing to undo.
+  - The menu item in `FrameCommands.swift` is a static "Undo" and is never disabled. → Show "Undo: <label>", disabled when there is nothing to undo.
 - [x] **BL-UNDO-3** Write toast shows the shortcut (`RD39`) · `P2` `ui` · from BL7
-  - Shipped with the toast card of the dark mock port (layer 4a): Undo carries its `⌘Z` hint ([FrameToastHost.swift](../Sources/Winch/Shell/FrameToastHost.swift)).
+  - Shipped with the toast card of the dark mock port (layer 4a): Undo carries its `⌘Z` hint (`FrameToastHost.swift`).
 - [ ] **BL-UNDO-4** Journal has a menu item · `P2` `ui` · from BL7
   - Journal is three clicks deep in Settings › Data. → Add `Window/Edit › Journal…` (`⇧⌘J`).
 - [ ] **BL-UNDO-5** Journal times stay current · `P2` `bug` · from BL7
@@ -288,9 +288,9 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Winc
 ## Glance
 
 - [ ] **BL-GLANCE-1** Empty strip is clickable and has a menu · `P2` `ui` · from BL11
-  - The empty strip in [GlanceStripParts.swift](../Sources/Winch/Components/GlanceStripParts.swift) cannot be clicked and has no right-click menu. → Make it open the app, with a menu of `Open Winch`, `Settings…`, `Hide`.
+  - The empty strip in `GlanceStripParts.swift` cannot be clicked and has no right-click menu. → Make it open the app, with a menu of `Open Winch`, `Settings…`, `Hide`.
 - [ ] **BL-GLANCE-2** Glance icon is Phosphor Bold · `P2` `ui` · from BL11
-  - [GlanceListParts.swift](../Sources/Winch/Components/GlanceListParts.swift) draws a v5 Duotone icon. → Use the Bold set.
+  - `GlanceListParts.swift` draws a v5 Duotone icon. → Use the Bold set.
 - [ ] **BL-GLANCE-3** Router is bound at launch · `P2` `bug` · from BL11
   - Glance binds to `model.router` lazily in `AppFrame.onAppear`. → Bind eagerly in `WinchFrameApp.init`.
 
@@ -311,11 +311,11 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Winc
 ## Store and performance
 
 - [ ] **BL-PERF-1** `FrameWorld` is memoized · `P1` `perf` · from BL5
-  - [FrameStore.swift](../Sources/Winch/Shell/FrameStore.swift) builds a fresh `FrameWorld` on every `world(now:)` call, 4 to 7 times per render pass across Skills, Hooks, Rules and Activity. → Memoize by `(snapshotGen, factsGen, minuteBucket)`.
+  - `FrameStore.swift` builds a fresh `FrameWorld` on every `world(now:)` call, 4 to 7 times per render pass across Skills, Hooks, Rules and Activity. → Memoize by `(snapshotGen, factsGen, minuteBucket)`.
 - [ ] **BL-PERF-2** Item lookups are O(N) · `P1` `perf` · from BL5
-  - [ItemReaders.swift](../Sources/Winch/Shell/ItemReaders.swift) scans `loadout.items + extraItems` per row on the main thread: about 540k iterations per search keystroke with 152 skills. → Build `foldersByPath` and `itemsByRealPath` once and pass derived list models from the page containers.
+  - `ItemReaders.swift` scans `loadout.items + extraItems` per row on the main thread: about 540k iterations per search keystroke with 152 skills. → Build `foldersByPath` and `itemsByRealPath` once and pass derived list models from the page containers.
 - [ ] **BL-PERF-3** Formatters and calendars are cached · `P1` `perf` · from BL5
-  - [ActivityFormat.swift](../Sources/Winch/Activity/ActivityFormat.swift), [LimitsClockWording.swift](../Sources/Winch/Limits/LimitsClockWording.swift) and `EquipListModel.utc` allocate them inside hot loops. → Keep `DateFormatter`, `ISO8601DateFormatter` and `Calendar` as statics.
+  - `ActivityFormat.swift`, `LimitsClockWording.swift` and `EquipListModel.utc` allocate them inside hot loops. → Keep `DateFormatter`, `ISO8601DateFormatter` and `Calendar` as statics.
 - [x] **BL-PERF-4** Host app lookup leaves `body` · `P1` `perf` · from BL5
   - The old `ActivityInspector.swift` called `HostAppResolver.hostApp(of:)` synchronously in `body`. → Cache the lookup by `pid`.
 - [ ] **BL-PERF-5** Drop the unused `inventory.read` · `P1` `perf` · from BL5
@@ -329,18 +329,18 @@ Candidate UI/UX improvements, bug fixes, refactors and feature upgrades for Winc
 - [ ] **BL-PERF-9** No `Report.Files` work on polls · `P4` `perf` · from BL16
   - `D70` retired the Activity Files tab, yet [report.go](../core/internal/activity/report.go) still computes and serializes up to 300 modified files on each `activity.subscribe` poll. → Skip it, and show a quiet note when `report.stats.truncated > 0`. Core and shell.
 - [ ] **BL-PERF-10** Live sessions return without an extra `Task` · `P4` `refactor` · from housekeeping
-  - [CoreConnection.swift](../Sources/Winch/Core/CoreConnection.swift) wraps the live sessions in a new `Task`. → Return them directly.
+  - `CoreConnection.swift` wraps the live sessions in a new `Task`. → Return them directly.
 
 ## Cut-over and wire
 
 The v5 shell is deleted (`RB-X1`, owner's yes 2026-11-30). What is left is the wire it used and the glance widget's second limits read.
 
 - [x] **BL-CUT-1** Redesign app boots without `ShellModel` · `P3` `M` `refactor` · from BL14
-  - [WinchApp.swift](../Sources/Winch/App/WinchApp.swift) booted an unused v5 `ShellModel`. → Gone: the app holds an `AppearanceStore` and the frame's router.
+  - `WinchApp.swift` booted an unused v5 `ShellModel`. → Gone: the app holds an `AppearanceStore` and the frame's router.
 - [ ] **BL-CUT-2** Glance reads limits from the store · `P3` `refactor` · from BL14
-  - [GlanceLimitsFeed.swift](../Sources/Winch/Glance/GlanceLimitsFeed.swift) runs a second 60 s `limits.read` poll. → Share the `FrameStore` limits data.
+  - `GlanceLimitsFeed.swift` runs a second 60 s `limits.read` poll. → Share the `FrameStore` limits data.
 - [x] **BL-CUT-3** `StatuslineCommand.capture` leaves the v5 file · `P3` `refactor` · from BL14
-  - It lived in v5 `LimitsCanvas.swift`. → Extracted to [StatuslineCommand.swift](../Sources/Winch/Limits/StatuslineCommand.swift).
+  - It lived in v5 `LimitsCanvas.swift`. → Extracted to `StatuslineCommand.swift`.
 - [x] **BL-CUT-4** Delete the v5 shell (`RB-X1`) · `P3` `L` `refactor` `decision` (`RB-A1`, `RB-X1`) · from BL14
   - v5 and the redesign shipped side by side. → Deleted the v5-only files, `LaunchMode.Surface` / `SPACEVIBE_REDESIGN` and the v5 shot runs; `StyleBoundaryTests.v5Files` shrank to the files the frame still builds on (they keep the v5 tokens until moved onto the design-system tokens).
 - [ ] **BL-CUT-7** Move the leftover v5-era files onto the design-system tokens or delete them · `P3` `L` `refactor` · from RB-X1

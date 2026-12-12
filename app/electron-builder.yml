@@ -1,0 +1,26 @@
+# Packaging for scripts/build-app.sh (EL-R7). Everything the renderer and main use is bundled by electron-vite into
+# out/, so the app carries no node_modules. The core binary and the licence texts come in as extra resources.
+appId: dev.spacevibe.winch # B3: load-bearing, macOS keys folder consent on it
+productName: Winch
+copyright: Copyright © 2026 Winch contributors
+directories:
+  output: ../build/electron
+  buildResources: build-resources
+files:
+  - out/**
+  - package.json
+extraResources:
+  # The core the main process spawns (src/main/index.ts coreBinary): <Resources>/core/winch.
+  - from: ../.build/app-core/winch
+    to: core/winch
+  - from: ../Resources/Licenses
+    to: Licenses
+asar: true
+mac:
+  category: public.app-category.developer-tools
+  icon: ../.build/app-icon/AppIcon.icns
+  hardenedRuntime: true
+  target:
+    - dir
+dmg:
+  artifactName: Winch-${version}.dmg

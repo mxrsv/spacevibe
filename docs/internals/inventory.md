@@ -1,6 +1,6 @@
 # Inventory
 
-What is installed for Claude Code and Codex: skills, subagents and hooks, read from disk without running anything, then joined to usage so each row can say whether it ran. The Agents page, the filter counts and the delete and warning actions all read this snapshot. Terms follow [GLOSSARY.md](../../GLOSSARY.md).
+What is installed for Claude Code and Codex: skills, subagents and hooks, read from disk without running anything, then joined to usage so each row can say whether it ran. `loadout.rows`, its filter counts and the copy and remove writes all start from this snapshot. Terms follow [GLOSSARY.md](../../GLOSSARY.md).
 
 Code: [`core/internal/inventory`](../../core/internal/inventory), [`core/internal/roots`](../../core/internal/roots) (where each CLI's config, logs and Winch's own data live; it refuses a real home under `SPACEVIBE_TEST=1`, S-R1) and [`core/internal/hashes`](../../core/internal/hashes).
 
@@ -27,7 +27,7 @@ Settings are read only for hooks, plugin flags and skill overrides. No other val
 ## Rules that are easy to get wrong
 
 - **Row identity.** An item's `key` is kind, project and bare name, so the same skill in both CLIs is one matrix row. A hook's `key` is project and hash. Its `id` differs: a global hook id hashes owner, event, matcher and command; a project hook id also hashes its file, so the same hook in two files has two ids but one `key`.
-- **Split rows.** The core's `key` can hold two members of one CLI (a user skill and a plugin skill of one name; two hooks of one hash with different matchers). The core still builds `cells` and `rowFlags` per `key`, last member wins, so a consumer that wants one row per member cannot rely on `cells` alone: the frame reads `cliCells` and the member ids instead. The deleted v5 shell split such a group by owner class and numbered the parts `<key>#<n>`; nothing in the app does that now, and the `cells` and `rowFlags` per `key` stay as they are until BL-CUT-5.
+- **Split rows.** The core's `key` can hold two members of one CLI (a user skill and a plugin skill of one name; two hooks of one hash with different matchers). The core still builds `cells` and `rowFlags` per `key`, last member wins, so a consumer that wants one row per member cannot rely on `cells` alone: it reads `cliCells` and the member ids instead. The `cells` and `rowFlags` per `key` stay as they are until BL-CUT-5.
 - **Hook hash is event plus command.** Hashing the command alone inflates run counts, because the same command is often wired to several events ([hashes.go](../../core/internal/hashes/hashes.go)). The logs do not say which file a hook came from, so a hook in a global and a project file shares one count.
 - **Dead hook.** A hook is dead only when its command names at least one script path and every path is missing. A path Winch cannot stat is not "missing": the hook is not marked dead and a problem sentence says so.
 - **Plugin names.** A plugin-qualified name (`plugin:skill`) is matched by its part after the last `:` ([`hashes.Bare`](../../core/internal/hashes/hashes.go)).
@@ -39,7 +39,7 @@ Settings are read only for hooks, plugin flags and skill overrides. No other val
 
 ## Usage cell states
 
-`AttachUsage` gives each row one `Cell` per CLI, whose state is counted, pending, unmeasurable or missing. `pending` is current behaviour of the core. [D63](../specs/2026-11-06-spacevibe-linear-identity-decisions.md) decided that it stops being a state and becomes a note on `Never ran`: the frame shows it that way (it maps an "Added…" reason to Never ran with the note, "No logs scanned" to unmeasurable and an unfinished scan to loading), and the core's state has not been removed.
+`AttachUsage` gives each row one `Cell` per CLI, whose state is counted, pending, unmeasurable or missing. `pending` is current behaviour of the core. [D63](../specs/2026-11-06-spacevibe-linear-identity-decisions.md) decided that it stops being a state and becomes a note on `Never ran`: a shell shows it that way (it maps an "Added…" reason to Never ran with the note, "No logs scanned" to unmeasurable and an unfinished scan to loading), and the core's state has not been removed.
 
 - **Missing**: the row is not installed in that CLI.
 - **Unmeasurable**: a Codex hook; Codex logs no hook runs.
@@ -66,7 +66,7 @@ Settings are read only for hooks, plugin flags and skill overrides. No other val
 What a maintainer would get wrong:
 
 - **Unknown is per kind and user-level only.** A denied `~/.claude/skills` makes the Claude skill cells unknown and leaves Claude agent cells missing. Project rows hold Claude members only (Codex project folders are not read), so a project row's Codex cell stays missing. A single `SKILL.md` or agent file that cannot be read is a problem line but not unknown: its name, and so its row, cannot be known.
-- **The two-CLI `cells` never take these states.** They stay as the v5 shell decodes them: an unreadable folder still reads missing there.
+- **The two-CLI `cells` never take these states.** They keep the v5 shape: an unreadable folder still reads missing there.
 
 ## Readers map
 
@@ -82,7 +82,7 @@ What the shell computes, all from the wire:
 
 What a maintainer would get wrong:
 
-- **v5 fields exclude `~/.agents/skills` until BL-CUT-5 and BL-CUT-6.** The v5 shell splits a key with two members of one CLI into two rows, so a skill in both Codex folders would show twice, and a skill only in `~/.agents/skills` would appear as a new row (FE-P9, plan AR1). So `inventory.read` and the v5 members of `loadout.rows` (`items`, `hooks`, `cells`, `inOther`, `countsByScope`, `rowFlags`, `problems`) are exactly what they were without that folder (`TestV5FieldsIgnoreAgentsSkills`). Its skills go to `extraItems`, the lines about it to `extraProblems`, and they count in every row's `cliCells`: the Codex cliCell of a Claude skill whose only Codex copy is there reads present while its v5 `cells.codex` stays missing. The new frame reads `items` and `extraItems` together.
+- **v5 fields exclude `~/.agents/skills` until BL-CUT-5 and BL-CUT-6.** A v5 reader splits a key with two members of one CLI into two rows, so a skill in both Codex folders would show twice, and a skill only in `~/.agents/skills` would appear as a new row (FE-P9, plan AR1). So `inventory.read` and the v5 members of `loadout.rows` (`items`, `hooks`, `cells`, `inOther`, `countsByScope`, `rowFlags`, `problems`) are exactly what they were without that folder (`TestV5FieldsIgnoreAgentsSkills`). Its skills go to `extraItems`, the lines about it to `extraProblems`, and they count in every row's `cliCells`: the Codex cliCell of a Claude skill whose only Codex copy is there reads present while its v5 `cells.codex` stays missing. A caller reads `items` and `extraItems` together.
 - **`~/.agents/skills` is Codex's second skills folder, read only while the Codex root exists.** Without `~/.codex` nothing says Codex is installed, so the folder is not read. Its skills are Codex items with the id tag `agents` (`codex:skill:agents:<entry>`), so a skill in both Codex folders has two ids in one row; an extra item carries `cliCells` but no `cells`. A denied `~/.agents/skills` makes absent Codex skills unknown in `cliCells`, like a denied `~/.codex/skills`. In `loadout.rows` they are not `removable`, and the v5 write methods look ids up through `inventory.Read`, which leaves them out, so `loadout.removeItem` and `loadout.copyToOther` answer 404 for them. `loadout.copyTo`, `removeFrom` and `removeMany` read [`ReadMembers`](../../core/internal/inventory/write-members.go) instead: the same items and folder table, with the shared skills `Removable` (they are user files), so they can be removed with their readers named ([mutations.md](mutations.md#rules-that-are-easy-to-get-wrong)). `copyTarget` is false there: a copy into Codex writes into `~/.codex/skills`.
 - **`.system` is not listed.** `$CODEX_HOME/skills/.system` holds the skills Codex ships and manages; like every dot-named entry it is skipped, so it is neither a row nor a folder of the table.
 - **Project folders other than `.claude` are not read.** Codex also lists `<repo>/.codex/skills` and `<repo>/.agents/skills`; project reading stays as it was, so those folders and their readers are not in the map.

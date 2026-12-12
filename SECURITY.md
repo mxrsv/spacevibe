@@ -12,7 +12,7 @@ maintainer sees it. Do not open a public issue for a problem that is not fixed y
 
 Include what you can of:
 
-- the Winch version (About panel) or the commit you built from;
+- the Winch version or the commit you built from;
 - the macOS version;
 - the exact steps, with a temporary home folder rather than your real `~/.claude` or `~/.codex`
   (set `HOME`, `CLAUDE_CONFIG_DIR`, `CODEX_HOME` and `SPACEVIBE_HOME`, rule S-R1);
@@ -27,8 +27,10 @@ Include what you can of:
 - The app executing a hook or a recorded command (S-R4), or signalling a process other than the
   session the user chose to stop (S-R6).
 - A secret value from a settings file shown in the interface or written to a log (S-R3).
-- Any network request other than the update check and download, or any listening socket (S-R5).
-- An update that installs something not signed with the project's update key (B8).
+- Any network request, or any listening socket (S-R5). Once updates are built, the update check
+  and download are the only allowed requests.
+- Renderer code reaching Node, starting a process, or calling a core method outside the bridge's
+  fixed list (S-R4).
 
 A wrong count, a missing row or a crash that changes nothing on disk is a normal bug:
 [open an issue](https://github.com/spacevibe-lab/winch/issues/new/choose).

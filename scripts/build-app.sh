@@ -1,127 +1,67 @@
 #!/usr/bin/env bash
-# Builds, assembles and signs `Winch.app` into build/.
+# Builds and signs the Electron app `Winch.app` (EL-R7) into build/electron/mac-<arch>/.
 #
-#   scripts/build-app.sh                 development build: Developer ID when present, else ad-hoc; no timestamp; compiled
-#                                        with SPACEVIBE_DEVELOPMENT_TOOLS, so gallery and screenshot entry points work
-#   scripts/build-app.sh --distribution  release candidate: Developer ID required, secure timestamp (notarization
-#                                        rejects a signature without one), SPACEVIBE_UPDATE_FEED_URL required
+#   scripts/build-app.sh                 development build: Developer ID when present, else ad-hoc
+#   scripts/build-app.sh --distribution  release candidate: Developer ID required, plus a DMG beside the app
 #
 # Signing: the Developer ID identity is used when it is in the keychain (override the name with
-# SPACEVIBE_SIGNING_IDENTITY). In a development build it is never required: without it the bundle is ad-hoc signed,
-# which runs fine but makes macOS ask again for folder access (Documents, Desktop) after each rebuild.
-#
-# Updates: SPACEVIBE_UPDATE_FEED_URL is written to the bundle as SUFeedURL. Without it the app has no update source and makes
-# no request. HTTPS only; plain http is accepted for 127.0.0.1, which is what scripts/test-update.sh serves.
-# SPACEVIBE_BUNDLE_DIR puts the bundle somewhere other than build/.
+# SPACEVIBE_SIGNING_IDENTITY). Without it a development build is ad-hoc signed, which runs fine but makes macOS ask
+# again for folder access (Documents, Desktop) after each rebuild. Notarization and the update feed belong to the
+# release path, which the Electron shell does not have yet (spec 2026-12-12-electron-shell, EL-R7).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
 DISTRIBUTION=0
-TIMESTAMP_OPTION="--timestamp=none"
-BUILD_FLAGS=()
 case "${1:-}" in
-  # Only development builds enable gallery and screenshot entry points; distribution builds never get the flag.
-  "") BUILD_FLAGS=(-Xswiftc -DSPACEVIBE_DEVELOPMENT_TOOLS) ;;
-  --distribution) DISTRIBUTION=1; TIMESTAMP_OPTION="--timestamp" ;;
+  "") ;;
+  --distribution) DISTRIBUTION=1 ;;
   --help) echo "Usage: scripts/build-app.sh [--distribution]"; exit 0 ;;
   *) echo "Unknown build option: $1" >&2; exit 2 ;;
 esac
 if [[ $# -gt 1 ]]; then echo "Too many build arguments" >&2; exit 2; fi
 
-APP_NAME="Winch"
-EXECUTABLE_NAME="Winch"
-BUILD_DIR="${SPACEVIBE_BUNDLE_DIR:-build}"
-APP_BUNDLE="${BUILD_DIR}/${APP_NAME}.app"
 SIGNING_IDENTITY="${SPACEVIBE_SIGNING_IDENTITY:-Developer ID Application: VAN BINH TRAN (DJDD3T8LH7)}"
-UPDATE_FEED_URL="${SPACEVIBE_UPDATE_FEED_URL:-}"
+VERSION="$(node -p 'require("./app/package.json").version')"
 
-case "${UPDATE_FEED_URL}" in
-  ""|https://*|http://127.0.0.1:*) ;;
-  *) echo "SPACEVIBE_UPDATE_FEED_URL must be HTTPS (or http://127.0.0.1:<port> for a local test)." >&2; exit 2 ;;
-esac
-if [[ "${DISTRIBUTION}" == 1 ]]; then
-  case "${UPDATE_FEED_URL}" in
-    https://*) ;;
-    *) echo "A distribution build needs SPACEVIBE_UPDATE_FEED_URL set to the public HTTPS appcast URL." >&2; exit 2 ;;
-  esac
-fi
+[ -d app/node_modules ] || (cd app && npm ci)
 
-echo "==> swift build -c release"
-swift build -c release ${BUILD_FLAGS[@]+"${BUILD_FLAGS[@]}"}
-BINARY_DIR="$(swift build -c release ${BUILD_FLAGS[@]+"${BUILD_FLAGS[@]}"} --show-bin-path)"
-BINARY="${BINARY_DIR}/${EXECUTABLE_NAME}"
+# The core goes in as an extra resource (app/electron-builder.yml), stamped with the app's version.
+scripts/build-core.sh .build/app-core/winch "${VERSION}"
 
-echo "==> assembling ${APP_BUNDLE}"
-rm -rf "${APP_BUNDLE}"
-mkdir -p "${APP_BUNDLE}/Contents/MacOS" "${APP_BUNDLE}/Contents/Resources" "${APP_BUNDLE}/Contents/Frameworks" "${APP_BUNDLE}/Contents/Helpers"
-cp "${BINARY}" "${APP_BUNDLE}/Contents/MacOS/${EXECUTABLE_NAME}"
-cp Resources/Info.plist "${APP_BUNDLE}/Contents/Info.plist"
-# The Go core, in Helpers/ and not MacOS/: `winch` and the app's executable would collide on a case-insensitive volume.
-APP_VERSION="$(plutil -extract CFBundleShortVersionString raw "${APP_BUNDLE}/Contents/Info.plist")"
-scripts/build-core.sh "${APP_BUNDLE}/Contents/Helpers/winch" "${APP_VERSION}"
-if [[ -n "${UPDATE_FEED_URL}" ]]; then
-  plutil -insert SUFeedURL -string "${UPDATE_FEED_URL}" "${APP_BUNDLE}/Contents/Info.plist"
-  echo "    update feed: ${UPDATE_FEED_URL}"
-else
-  echo "    updates off: SPACEVIBE_UPDATE_FEED_URL is not set"
-fi
-ditto "${BINARY_DIR}/Sparkle.framework" "${APP_BUNDLE}/Contents/Frameworks/Sparkle.framework"
-# Inter, the only typeface (OFL); InterFont registers it from here at launch.
-mkdir -p "${APP_BUNDLE}/Contents/Resources/Fonts"
-cp Resources/Fonts/InterVariable.woff2 Resources/Fonts/OFL.txt "${APP_BUNDLE}/Contents/Resources/Fonts/"
-# Licence texts that must travel with the app (Lucide's ISC and Feather MIT notices, Sparkle, Go; Credits names each file).
-mkdir -p "${APP_BUNDLE}/Contents/Resources/Licenses"
-cp Resources/Licenses/*.txt "${APP_BUNDLE}/Contents/Resources/Licenses/"
-# The CLI brand marks Limits draws (CLIMark reads them from here).
-mkdir -p "${APP_BUNDLE}/Contents/Resources/Brand"
-cp Resources/Brand/*.svg "${APP_BUNDLE}/Contents/Resources/Brand/"
-printf 'APPL????' > "${APP_BUNDLE}/Contents/PkgInfo"
-# The app icon, rendered from the mark on every build so the artwork has one source. Resources and frameworks are
-# copied here, before codesign: anything added to a signed bundle invalidates the signature.
+# The app icon, rendered from the mark on every build so the artwork has one source.
+echo "==> icon"
 ICON_WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/winch-icon.XXXXXX")"
 trap 'rm -rf "${ICON_WORK_DIR}"' EXIT
 swift scripts/build-icon.swift Resources/AppIcon.svg "${ICON_WORK_DIR}/AppIcon.iconset"
-iconutil -c icns "${ICON_WORK_DIR}/AppIcon.iconset" -o "${APP_BUNDLE}/Contents/Resources/AppIcon.icns"
+mkdir -p .build/app-icon
+iconutil -c icns "${ICON_WORK_DIR}/AppIcon.iconset" -o .build/app-icon/AppIcon.icns
 
-echo "==> deployment target"
-# Guards the -10825 failure: a binary built for a newer macOS than the host will not launch.
-vtool -show-build-version "${APP_BUNDLE}/Contents/MacOS/${EXECUTABLE_NAME}" | sed -n '2,6p'
-echo "    helper:"
-vtool -show-build-version "${APP_BUNDLE}/Contents/Helpers/winch" | sed -n '2,6p'
+echo "==> electron-vite build"
+(cd app && npm run --silent build)
 
-echo "==> codesign"
+TARGETS=(--mac dir)
+[[ "${DISTRIBUTION}" == 1 ]] && TARGETS=(--mac dir dmg)
+SIGN=()
 if security find-identity -v -p codesigning | grep -qF "\"${SIGNING_IDENTITY}\""; then
-  echo "    identity: ${SIGNING_IDENTITY} (${TIMESTAMP_OPTION})"
-  SIGN_ARGS=(--options runtime "${TIMESTAMP_OPTION}" --sign "${SIGNING_IDENTITY}")
+  echo "==> signing with ${SIGNING_IDENTITY}"
+  SIGN=(-c.mac.identity="${SIGNING_IDENTITY#Developer ID Application: }")
 elif [[ "${DISTRIBUTION}" == 1 ]]; then
   echo "A distribution build needs the Developer ID identity in the keychain: ${SIGNING_IDENTITY}" >&2
   exit 1
 else
-  echo "    identity not found in the keychain: ad-hoc signature (folder consent will not survive a rebuild)"
-  SIGN_ARGS=(--sign -)
+  echo "==> identity not found in the keychain: ad-hoc signature (folder consent will not survive a rebuild)"
+  SIGN=(-c.mac.identity=-)
 fi
-# Inside out: Sparkle launches these helpers to install and relaunch an update.
-SPARKLE_FRAMEWORK="${APP_BUNDLE}/Contents/Frameworks/Sparkle.framework"
-for component in \
-  "${SPARKLE_FRAMEWORK}/Versions/B/Autoupdate" \
-  "${SPARKLE_FRAMEWORK}/Versions/B/Updater.app" \
-  "${SPARKLE_FRAMEWORK}/Versions/B/XPCServices/Downloader.xpc" \
-  "${SPARKLE_FRAMEWORK}/Versions/B/XPCServices/Installer.xpc" \
-  "${SPARKLE_FRAMEWORK}"; do
-  codesign --force --preserve-metadata=identifier,entitlements "${SIGN_ARGS[@]}" "${component}"
-done
-codesign --force "${SIGN_ARGS[@]}" "${APP_BUNDLE}/Contents/Helpers/winch"
-codesign --force "${SIGN_ARGS[@]}" "${APP_BUNDLE}"
+
+echo "==> electron-builder ${TARGETS[*]}"
+rm -rf build/electron
+(cd app && CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder "${TARGETS[@]}" "${SIGN[@]}" -c.mac.notarize=false --publish never)
+
+APP_BUNDLE="$(ls -d build/electron/mac*/Winch.app | head -1)"
+echo "==> verify ${APP_BUNDLE}"
 codesign --verify --deep --strict --verbose=2 "${APP_BUNDLE}"
-
-echo "==> font"
-ls "${APP_BUNDLE}/Contents/Resources/Fonts"
-
-echo "==> licences"
+codesign -dv "${APP_BUNDLE}" 2>&1 | grep -E '^(Identifier|Authority|TeamIdentifier)=' | head -3
+test -x "${APP_BUNDLE}/Contents/Resources/core/winch"
 ls "${APP_BUNDLE}/Contents/Resources/Licenses"
-
-echo "==> designated requirement"
-codesign -d -r- "${APP_BUNDLE}" 2>&1 | sed -n '/designated/,$p'
-
 echo "==> built ${APP_BUNDLE}"

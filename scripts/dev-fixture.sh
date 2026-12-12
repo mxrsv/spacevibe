@@ -1,16 +1,12 @@
 #!/usr/bin/env bash
 # Runs Winch against a SYNTHETIC home, never the real ~/.claude and ~/.codex.
 #
-#   scripts/dev-fixture.sh                    build, then open the app window on a fresh synthetic home
-#   scripts/dev-fixture.sh --shots <dir>      build, then write headless screenshots (no window) into <dir>
-#   scripts/dev-fixture.sh --prepare          build and print the environment, do not start the app
+#   scripts/dev-fixture.sh                    build the core, then open the app (electron-vite dev) on a fresh synthetic home
+#   scripts/dev-fixture.sh --shots <dir>      build, then write headless screenshots (no window) into <dir>, one per page
+#   scripts/dev-fixture.sh --prepare          build the core and print the environment, do not start the app
 #
-# SPACEVIBE_BUILD_PATH overrides the build scratch path. SPACEVIBE_SHOT_SCREEN selects
-# shell (default: every page, then the gallery), inbox, clean, skills, subagents, hooks, rules, activity, limits, agents,
-# settings (the page keys draw the frame, their compact window too), overlays, states (the shared states sheet), gallery or
-# glance.
-# SPACEVIBE_FIXTURE_ACTIVITY=empty|loading and SPACEVIBE_FIXTURE_LIMITS=typical|edge select synthetic states.
-# Screenshot runs draw the frame's pages from the synthetic home or from in-memory page states.
+# SPACEVIBE_SHOT_SCREEN picks the pages to shoot, a comma list of page keys (inbox, skills, subagents, hooks, rules,
+# clean, limits, activity, agents, settings); every page by default. Shots are 1440x900.
 #
 # What the fake process list says (written by fixture-home.mjs to <home>/.spacevibe/activity-proc.json, used because
 # SPACEVIBE_TEST=1 and SPACEVIBE_PROC_FIXTURE name it; the pids are made up and only the fake answers for them):
@@ -19,8 +15,8 @@
 #   codex thread 52003          a Codex process with no rollout yet (not measurable)
 # Nothing real is started or signalled; Stop in this mode only edits the in-memory list.
 #
-# Refuses to run when the folder it made is under the real home. The app itself refuses a root under the real home when
-# SPACEVIBE_TEST=1 (Roots.resolve).
+# Refuses to run when the folder it made is under the real home. The core itself refuses a root under the real home
+# when SPACEVIBE_TEST=1 (roots.Resolve).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -34,15 +30,8 @@ case "${1:-}" in
   *) echo "usage: scripts/dev-fixture.sh [--shots <dir> | --prepare]" >&2; exit 2 ;;
 esac
 
-SCRATCH="${SPACEVIBE_BUILD_PATH:-/tmp/spacevibe-build-dev-fixture}"
-echo "==> swift build (scratch ${SCRATCH})"
-swift build --scratch-path "${SCRATCH}"
-BIN="$(swift build --scratch-path "${SCRATCH}" --show-bin-path)/Winch"
-# The app's rpath is @executable_path/../Frameworks, the bundle layout build-app.sh makes. The raw binary sits beside
-# Sparkle.framework instead, so dyld is told where to look, or the binary aborts before main.
-export DYLD_FRAMEWORK_PATH="$(dirname "${BIN}")"
-# The raw binary is not a bundle, so the Go core goes next to it and SPACEVIBE_CORE_BINARY names it.
-export SPACEVIBE_CORE_BINARY="${SCRATCH}/winch-core/winch"
+[ -d app/node_modules ] || (cd app && npm ci)
+export SPACEVIBE_CORE_BINARY="${PWD}/.build/winch-core/winch"
 scripts/build-core.sh "${SPACEVIBE_CORE_BINARY}"
 
 # Build first, then write the fixture: its ages are relative to the moment it is written.
@@ -68,11 +57,11 @@ export SPACEVIBE_PROC_FIXTURE="${FIX}/.spacevibe/activity-proc.json"
 
 case "${MODE}" in
   prepare)
-    for v in HOME CLAUDE_CONFIG_DIR CODEX_HOME SPACEVIBE_HOME SPACEVIBE_TEST SPACEVIBE_PROC_FIXTURE SPACEVIBE_CORE_BINARY; do printf "export %s='%s'\n" "$v" "${!v}"; done
-    echo "# binary: ${BIN}" ;;
+    for v in HOME CLAUDE_CONFIG_DIR CODEX_HOME SPACEVIBE_HOME SPACEVIBE_TEST SPACEVIBE_PROC_FIXTURE SPACEVIBE_CORE_BINARY; do printf "export %s='%s'\n" "$v" "${!v}"; done ;;
   shots)
-    SPACEVIBE_SHOT_DIR="${SHOT_DIR}" "${BIN}" ;;
+    case "${SHOT_DIR}" in /*) ;; *) SHOT_DIR="${PWD}/${SHOT_DIR}" ;; esac
+    (cd app && npm run --silent build && WINCH_SHOT_DIR="${SHOT_DIR}" WINCH_FIXTURE_HOME="${FIX}" npx playwright test -c playwright.shots.config.ts) ;;
   run)
     echo "==> starting Winch (the home is deleted when it quits)"
-    "${BIN}" ;;
+    (cd app && npm run dev) ;;
 esac
