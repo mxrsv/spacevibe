@@ -57,5 +57,6 @@ Parent: [PRODUCT.md](../../PRODUCT.md) (all four jobs). Supersedes the SwiftUI p
 ## Status
 
 - 2026-12-12: spec written. Next: layer 1, the `app/` scaffold with the core client, the bridge and the frame skeleton.
+- 2026-12-12, layer 1 on `main`: `app/` (electron-vite, React, TypeScript) with the core client in the main process (`src/main/core`: framing, handshake, read-resend and write-never-resent rule, cancel, Activity resubscribe after a restart), the sandboxed preload bridge with the method list, a CSP with no remote origin, and the frame skeleton (sidebar groups and order from the mock, the mock's `base.css` as `styles/system.css`). `scripts/test.sh` now also runs the app's typecheck, 9 Vitest tests against the built core, and a Playwright smoke test of the built app on a fixture home; full run passed (Go, app, Swift 945 tests). Next: layer 2, delete the Swift shell and move `test.sh`, `dev-fixture.sh`, `build-app.sh` and the docs onto `app/` (EL3, EL-R8).
 
 /goal Replace the SwiftUI shell with the Electron app in `app/` over the unchanged Go core: `scripts/test.sh` passes (Go, app unit tests, Electron smoke), every mock page and state matches its shot, every write goes through the core journal, `build-review` passes, and the owner approves by eye (EL-A1 to EL-A5).

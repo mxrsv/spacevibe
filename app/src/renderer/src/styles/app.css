@@ -1,0 +1,13 @@
+/* Electron-only additions on top of the mock system. */
+@font-face {
+  font-family: "Inter";
+  font-weight: 100 900;
+  font-style: normal;
+  src: url("../assets/InterVariable.woff2") format("woff2");
+}
+#root { height: 100%; }
+/* macOS draws the real traffic lights in this row (titleBarStyle hiddenInset); the row drags the window. */
+.lights { -webkit-app-region: drag; }
+.side nav a, .side-search, .ws { -webkit-app-region: no-drag; }
+.head { -webkit-app-region: drag; }
+.head button, .head input, .head a { -webkit-app-region: no-drag; }

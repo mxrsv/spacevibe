@@ -37,5 +37,9 @@ export SPACEVIBE_CORE_BINARY="${PWD}/.build/winch-core/winch"
 scripts/build-core.sh "${SPACEVIBE_CORE_BINARY}"
 # The frozen goldens (SV5) must be byte-identical to the committed hashes.
 (cd core/testdata/fixtures && shasum -a 256 -c --quiet SHA256SUMS)
+# The Electron shell (app/, spec 2026-12-12-electron-shell): typecheck, unit tests against the built core, then the
+# built app launched on a synthetic home.
+[ -d app/node_modules ] || (cd app && npm ci)
+(cd app && npm run --silent typecheck && npm test --silent && npm run --silent build && npx playwright test)
 # The `+` form: bash 3.2 with `set -u` treats an empty array as unbound, which is the Xcode case above.
 exec swift test ${FLAGS[@]+"${FLAGS[@]}"} "$@"

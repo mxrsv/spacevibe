@@ -13,3 +13,5 @@ Package.resolved
 
 # Test fixtures may contain a synthetic project settings.local.json; a global ignore of that name must not hide them.
 !core/testdata/fixtures/**/.claude/settings.local.json
+test-results/
+playwright-report/
