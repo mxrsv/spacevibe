@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-12T10:11:07.103Z",
+        "reason": "Owner decision: Inter is Winch's only typeface (AGENTS.md design language, mock D23)."
+      }
+    ]
+  }
+}
